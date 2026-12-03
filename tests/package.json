@@ -1,0 +1,1 @@
+{ "name": "gpo-tests", "private": true, "type": "module", "scripts": { "test": "node rls.test.mjs && node precisao.test.mjs", "mock": "node mock-supabase.mjs" }, "devDependencies": { "@electric-sql/pglite": "^0.2.0" } }

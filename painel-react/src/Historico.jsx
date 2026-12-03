@@ -1,0 +1,106 @@
+/* Histórico de observações: mesmos modelos e design system do painel (classes de web/index.html),
+   montados em React; evolução e roscas desenhadas com Apache ECharts. */
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Chart from './Chart.jsx';
+import { alturaDistribuicao, distribuicaoOpc, evolucaoHist, nomeSituacao, roscaItem } from './opcoesHist.js';
+import { pct, num } from './opcoes.js';
+
+function Capitulo({ n, titulo, children }) {
+  return <section className="ch"><div className="ch-h"><span className="ch-n">{n}</span><div><h3>{titulo}</h3></div></div>{children}</section>;
+}
+function Legenda({ d }) {
+  return <div className="legend">{['P', 'S', 'N', 'X'].map(g => <span key={g}><b style={{ background: d.cores[g] }} />{d.grupos[g]}</span>)}</div>;
+}
+function Kpi({ tipo = '', l, v, c }) {
+  return <div className={'kpi ' + tipo}><div className="l">{l}</div><div className="v">{v}</div><div className="c">{c}</div></div>;
+}
+
+/* distribuição por situação: barras em ECharts, na ordem do método e coloridas por grupo */
+function Distribuicao({ d }) {
+  const caixa = useRef(null), [estreito, setEstreito] = useState(false), [todas, setTodas] = useState(false);
+  useEffect(() => {
+    const ro = new ResizeObserver(e => setEstreito(e[0].contentRect.width < 560));
+    ro.observe(caixa.current); return () => ro.disconnect();
+  }, []);
+  const zeradas = d.dist.filter(r => !r.v).length;
+  const vis = useMemo(() => todas || zeradas === d.dist.length ? d : { ...d, dist: d.dist.filter(r => r.v) }, [d, todas, zeradas]);
+  const option = useMemo(() => distribuicaoOpc(vis, estreito), [vis, estreito]);
+  const totais = ['P', 'S', 'N', 'X'].map(g => ({ g, p: d.dist.filter(r => r.g === g).reduce((a, r) => a + r.p, 0) })).filter(t => t.g !== 'X' || t.p > 0);
+  return <div ref={caixa}>
+    <div className="legend">{totais.map(t => <span key={t.g}><b style={{ background: d.cores[t.g] }} />{d.grupos[t.g]} <strong>{pct(t.p)}</strong></span>)}</div>
+    <Chart option={option} height={alturaDistribuicao(vis)} label={'Distribuição por situação: ' + vis.dist.map(r => r.cod + ' ' + nomeSituacao(r) + ' ' + pct(r.p)).join('; ')} />
+    {zeradas > 0 && zeradas < d.dist.length && <button type="button" className="btn s" aria-pressed={todas} onClick={() => setTodas(!todas)} style={{ marginTop: 8 }}>{todas ? 'Ocultar situações sem registro' : 'Mostrar situações sem registro (' + zeradas + ')'}</button>}
+  </div>;
+}
+
+function Ranking({ d, itens }) {
+  if (!itens.length) return <div className="empty">Sem dados para este filtro.</div>;
+  const mx = Math.max(d.ref, ...itens.map(i => i.wt)) * 1.2;
+  return <>
+    <div className="rk-leg"><span className="rk-refk" />Referência {num(d.ref * 100, 0)}%<span className="rk-qh">Coletas</span></div>
+    <div className="rk">{itens.map((i, n) => <div className="rk-r" key={i.nome}><span className="rk-p">{n + 1}</span><span className="rk-n" title={i.nome}>{i.nome}</span>
+      <div className="rk-c"><div className="rk-t"><i style={{ width: i.wt / mx * 100 + '%', background: i.cor }} /><span className="rk-v" style={{ left: `calc(${i.wt / mx * 100}% + 6px)` }}>{pct(i.wt)}</span><b className="rk-ref" style={{ left: d.ref / mx * 100 + '%' }} /></div></div><span className="rk-q" title="Quantidade de coletas">{num(i.base, 0)}</span></div>)}</div>
+  </>;
+}
+
+function Rosca({ d, item, pos }) {
+  const option = useMemo(() => roscaItem(d, item), [d, item]);
+  return <div className="dn" title={`${item.nome} · Horas Prod. ${pct(item.wt)} · Util ${pct(item.util)}`}>
+    <Chart option={option} height={132} label={`${item.nome}: Horas Produtivas ${pct(item.wt)}`} />
+    <span className="dn-n">{item.nome}</span>{pos > 0 && <b className="dn-p" title={`Posição ${pos} no ranking`}>{pos}</b>}
+  </div>;
+}
+function Roscas({ d, itens, todos }) {
+  if (!todos.length) return <div className="empty">Sem dados para este filtro.</div>;
+  return <div className="donuts">{todos.map((i, n) => <Rosca key={i.nome} d={d} item={i} pos={n < itens.length ? n + 1 : 0} />)}</div>;
+}
+
+/* níveis Mês e Ano do eixo X, em células abaixo do gráfico */
+function Niveis({ itens, nomes }) {
+  const niveis = (itens[0]?.g || []).map((_, lv) => {
+    const L = [];
+    itens.forEach(it => { const k = it.g.slice(lv).join('|'), u = L[L.length - 1]; if (u && u.k === k) u.n++; else L.push({ k, t: it.g[lv], n: 1 }); });
+    return L;
+  });
+  return <div className="hr-niveis"><b>{nomes[0]}</b>{niveis.map((L, lv) => <div className="hr-nivel" key={lv}><span>{nomes[lv + 1]}</span><div>{L.map(c => <i key={c.k} style={{ flex: c.n }}>{c.t}</i>)}</div></div>)}</div>;
+}
+function Evolucao({ d }) {
+  const { option, tend } = useMemo(() => evolucaoHist(d), [d]);
+  if (!d.itens.length) return <div className="empty">Sem dados para este filtro.</div>;
+  return <div className="lchart">
+    <div className="lc-leg">{d.dias.length > 1 && <span><i className="lg-d" />Diário</span>}<span><i className="lg-w" />Semanal</span>
+      {tend && <span><i className="lg-t" />Tendência (regressão linear: {tend.b >= 0 ? '+' : ''}{num(tend.b * 100, 2)} p.p./semana · R² {num(tend.r2, 2)})</span>}
+      {d.itens.some(i => i.mv != null) && <span><i className="lg-m" />Média do mês</span>}</div>
+    <Chart option={option} height={248} label="Evolução das Horas Produtivas" />
+    <Niveis itens={d.itens} nomes={['Semana', 'Mês', 'Ano']} />
+  </div>;
+}
+
+export default function Historico({ d }) {
+  const k = d.kpi, dev = k.wt - d.ref;
+  const bloco = (titulo, primeiro) => <h3 className="sub" style={primeiro ? undefined : { marginTop: 'var(--space-3)' }}>{titulo}</h3>;
+  return <>
+    <div className="grid k faixa">
+      <Kpi tipo="key" l="Horas Produtivas" v={pct(k.wt)} c={<>Meta {num(d.ref * 100, 0)}% · <span className={dev >= 0 ? 'ok' : 'bad'}>{dev >= 0 ? '+' : ''}{num(dev * 100)} p.p.</span></>} />
+      <Kpi l="Utilização (01+02)" v={pct(k.util)} c="Trabalhando + planejando" />
+      <Kpi tipo="S" l="Suplementar (03–10)" v={pct(k.sup)} c={num(k.s, 0) + ' coletas'} />
+      <Kpi tipo="N" l="Não produtivo (11–12)" v={pct(k.np)} c={num(k.n, 0) + ' coletas'} />
+      <Kpi l="Coletas" v={num(k.base, 0)} c={<span title={k.origem}>{k.periodo}</span>} />
+    </div>
+    {d.abaixoKpi ? <div style={{ marginTop: 'var(--space-3)' }} dangerouslySetInnerHTML={{ __html: d.abaixoKpi }} /> : null}
+    <Capitulo n="1" titulo="Para onde vai o tempo">
+      <h3 className="sub">Distribuição por situação (método Solomon)</h3><div className="card"><Distribuicao d={d} /></div>
+    </Capitulo>
+    <Capitulo n="2" titulo="Como evoluiu">
+      <h3 className="sub">Horas Produtivas por dia (linha fina), semana (linha) e média do mês (tracejada)</h3><div className="card"><Evolucao d={d} /></div>
+    </Capitulo>
+    <Capitulo n="3" titulo="Onde está o resultado">
+      <div className="ch-g ch-rd">
+        <div>{bloco('Ranking por área (Horas Produtivas)', true)}<div className="card"><Ranking d={d} itens={d.areas.ranking} /></div>
+          {bloco('Ranking por disciplina (Horas Produtivas)')}<div className="card"><Ranking d={d} itens={d.disciplinas.ranking} /></div></div>
+        <div>{bloco('Composição do tempo por área', true)}<div className="card"><Legenda d={d} /><Roscas d={d} itens={d.areas.ranking} todos={d.areas.roscas} /></div>
+          {bloco('Composição do tempo por disciplina')}<div className="card"><Legenda d={d} /><Roscas d={d} itens={d.disciplinas.ranking} todos={d.disciplinas.roscas} /></div></div>
+      </div>
+    </Capitulo>
+  </>;
+}

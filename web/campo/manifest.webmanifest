@@ -1,0 +1,13 @@
+{
+  "name": "GPO · Gestão de Performance Operacional",
+  "short_name": "GPO",
+  "description": "Apontamento de campo em tempo real: rotina, impactos e Gantt (método Solomon).",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#1f5036",
+  "background_color": "#f6f7f5",
+  "icons": [{ "src": "icone_campo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

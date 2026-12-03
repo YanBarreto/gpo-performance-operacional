@@ -1,0 +1,21 @@
+# segredos e dados: nunca vão para o GitHub
+.env
+.env.*
+dados/
+DadosPlanilha/
+*.db
+*.pdf
+*.pptx
+*.xlsx
+
+# ferramentas
+node_modules/
+__pycache__/
+.playwright-mcp/
+supabase/.temp/
+.vscode/
+test-results/
+
+# cópias de segurança
+*.bak
+*.bak_*
