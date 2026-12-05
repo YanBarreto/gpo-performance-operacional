@@ -197,6 +197,23 @@ header.kw-banner{position:sticky;top:var(--nav-h,0px);z-index:25;display:flex;al
 .sidenav{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;background:var(--band);color:var(--on-band);display:flex;flex-direction:column}
 .sn-brand{padding:var(--space-4) var(--space-4) var(--space-3);border-bottom:1px solid var(--on-dark-line)}
 .sn-brand .kw-logo{width:130px}
+/* usuário conectado (canto superior direito): nome + menu com a área Sistema (só admin) e Sair */
+.kw-user{position:relative}
+.um-btn{display:flex;align-items:center;gap:8px;min-height:38px;padding:4px 10px;border:1px solid rgba(255,255,255,.25);border-radius:999px;background:rgba(255,255,255,.08);color:var(--on-primary);font:inherit;cursor:pointer}
+.um-btn:hover{background:rgba(255,255,255,.16)}
+.um-av{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--amber-400,#faac3d);color:#1f5036;font-size:12px;font-weight:700}
+.um-nome{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600}
+.um-btn .um-chev{width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-top:-3px}
+.um-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:60;min-width:240px;padding:6px;background:var(--surface,#fff);color:var(--ink,#1c1f1d);border:1px solid var(--border,#d8ddd9);border-radius:var(--radius-lg,10px);box-shadow:0 12px 32px rgba(0,0,0,.22);text-align:left}
+.um-id{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-bottom:1px solid var(--border,#d8ddd9);margin-bottom:6px}
+.um-id b{font-size:14px}.um-id small{color:var(--ink-muted,#5c615d);font-size:12px}
+.um-g{margin:6px 10px 2px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-muted,#5c615d)}
+.um-menu button{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:6px 10px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.um-menu button:hover{background:var(--primary-subtle,#eef5f0)}
+.um-menu .ico{color:var(--primary,#1f5036)}
+.um-sep{border-top:1px solid var(--border,#d8ddd9);margin:6px 0}
+.um-menu .um-sair{color:#b42318}.um-menu .um-sair:hover{background:#fbeae8}.um-menu .um-sair .ico{color:#b42318}
+@media(max-width:640px){.um-nome{display:none}.um-btn{padding:4px 8px}}
 .app-main{min-width:0;display:flex;flex-direction:column}
 nav.band{display:flex;flex-direction:column;padding:var(--space-2) 0}
 nav.band button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;height:42px;padding:0 var(--space-4);border:0;border-left:4px solid transparent;border-radius:0;background:transparent;color:var(--on-band);font:var(--text-label);cursor:pointer;white-space:nowrap}
@@ -239,6 +256,9 @@ input[data-ik="minutos"][readonly]{background:var(--neutral-100);color:#0b57b0;f
 .sidenav .fgrid .f input,.sidenav .fgrid .f select{width:100%;background:#fff}
 .sidenav .fgrid .f select:disabled{opacity:.6}
 .sidenav .fgrid>.fclear{align-self:stretch}.sidenav .fgrid>.fclear .btn{width:100%}
+.fpside .fsair{margin-top:10px}
+.fpside .fsair .btn{width:100%;min-height:36px;background:var(--danger);border-color:var(--danger);color:#fff;font-weight:600}
+.fpside .fsair .btn:hover{background:#9a1c12}
 .fptoggle .chev{width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-right:4px}
 .fptoggle[aria-expanded="true"] .chev{transform:rotate(-135deg)}
 .fgrid>.fclear .btn{min-height:34px}
@@ -641,7 +661,7 @@ tr[data-act=map-row]{cursor:pointer}
   .hb{grid-template-columns:110px 1fr 100px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-@media print{.sidenav,#fpside,header.kw-banner .kw-st,.tools,.btn,footer{display:none}body{background:#fff}}
+@media print{.sidenav,#fpside,header.kw-banner .kw-st,header.kw-banner .kw-user,.tools,.btn,footer{display:none}body{background:#fff}}
 /* linhas de grade em todas as tabelas (fica no fim da folha para valer sobre os estilos de cada uma) */
 :root{--grade:#c3c8bf}
 th,td,.scroll,.dtab,.dtab td,.rk,.rk-r,.rk-r>*{border-color:var(--grade)}
@@ -748,6 +768,42 @@ table thead th :is(small,.muted,.sub,a){color:inherit}
 @media(max-width:480px){.dados .fatos div+div dt,.dados .fatos div+div dd{border-left:0}}
 /* Critérios Solomon no mesmo padrão: aba atual e quadros em verde 700 com filete âmbar; grupo em verde 100; título de linha em verde 50 */
 .criterios .tabs{border-bottom:3px solid var(--gt-filete)}.criterios .tabs button{border-bottom:0}.criterios .tabs button.on{background:var(--gt-cab);color:#fff;border-radius:var(--radius-md) var(--radius-md) 0 0}
+/* ---------- Configurações (API corporativa) e Docs ---------- */
+.sw{position:relative;display:inline-block;width:36px;height:20px;flex:none;vertical-align:middle}
+.sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.sw i{position:absolute;inset:0;border-radius:var(--radius-full);background:var(--neutral-400);transition:background .15s ease-out}
+.sw i::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s ease-out}
+.sw input:checked+i{background:var(--primary)}
+.sw input:checked+i::after{left:18px}
+.sw input:focus-visible+i{outline:2px solid var(--focus-ring);outline-offset:1px}
+.sw input:disabled+i{opacity:.5}
+.prov{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) 0}
+.prov+.prov{border-top:1px solid var(--border)}
+.prov .pr-t{flex:1;min-width:0}.prov .pr-t b{display:block}.prov .pr-t .muted{font-size:11px}
+.cfgrade{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--space-2) var(--space-3);margin:var(--space-2) 0}
+.cfgrade label{display:flex;flex-direction:column;gap:4px;font:var(--text-label)}
+.cfgrade label.larga{grid-column:1/-1}
+.cfgrade .chk{flex-direction:row;align-items:center;gap:8px;font:var(--text-body)}
+.cfgmsg:empty{display:none}.cfgmsg{margin-top:var(--space-2)}
+.implog{background:var(--neutral-900);color:var(--green-100);font:12px/1.6 Consolas,'Courier New',monospace;border-radius:var(--radius-md);padding:var(--space-3);max-height:280px;overflow:auto;white-space:pre-wrap;margin-top:var(--space-2)}
+.implog:empty{display:none}
+.docs h3{margin:var(--space-5) 0 var(--space-2)}
+.docs .card h3:first-child{margin-top:0}
+.docs table,table.docs-t{width:100%;border-collapse:collapse;margin:var(--space-2) 0;font:var(--text-body)}
+.docs th,table.docs-t th{background:var(--band);color:var(--on-band);text-align:left;padding:6px 8px;font:var(--text-label);border-bottom:3px solid var(--accent)}
+.docs td,table.docs-t td{border-bottom:1px solid var(--border);padding:6px 8px;vertical-align:top}
+.docs tbody tr:nth-child(even),table.docs-t tbody tr:nth-child(even){background:var(--surface-raised)}
+.docs code,.cfg-corpo code{background:var(--surface-raised);border:1px solid var(--border);border-radius:3px;padding:0 4px;font:11px Consolas,'Courier New',monospace}
+.docs .diag{overflow:auto;background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius-md);padding:var(--space-2)}
+.docs ol,.docs ul{padding-left:20px}.docs li{margin:4px 0}
+.selo{display:inline-block;padding:0 6px;border-radius:var(--radius-full);font-size:10px;font-weight:700;vertical-align:1px}
+.selo.pk{background:var(--green-100);color:var(--green-900)}.selo.fk{background:var(--amber-50);color:var(--amber-800)}
+.gate-op{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border:1px solid #d9dcd6;border-radius:6px;background:#fff;cursor:pointer;font:inherit;text-align:left}
+.gate-op:hover:not(:disabled){background:#eef6f1}
+.gate-op:disabled{opacity:.55;cursor:not-allowed}
+.gate-op .gi{flex:none;width:34px;height:34px;border-radius:50%;background:#eef6f1;color:#276342;display:flex;align-items:center;justify-content:center;font-weight:700}
+.gate-op.pri .gi{background:#276342;color:#fff}
+.gate-op small{display:block;color:#4f534d;font-weight:400}
 .criterios .card h4{padding-top:8px;padding-bottom:8px;background:var(--gt-cab);color:#fff;border-bottom:3px solid var(--gt-filete)}
 .criterios .sit-g p{padding:5px 8px;background:var(--gt-n1);color:var(--green-900);border-radius:var(--radius-sm);text-transform:uppercase}
 .criterios .regras-c{padding-bottom:0}.criterios .regras-c h4{margin-bottom:0}.criterios .regras{margin:0 calc(-1*var(--panel-pad));border:0;border-radius:0 0 var(--radius-md) var(--radius-md);overflow:hidden}
@@ -778,6 +834,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
   <div><h1>Gestão de <b>Performance Operacional</b></h1><p class="kw-sub">Rotina diária<i></i>Impactos<i></i>Método Solomon<i></i>Histórico</p></div>
   <span class="kw-grow"></span>
   <button class="kw-st" id="st" type="button" data-act="nav" data-v="dados" title="Banco de dados e sincronização"></button>
+  <div class="kw-user" id="kwuser"></div>
 </header>
 <aside id="fpside" class="fpside" hidden aria-label="Filtros"></aside>
 <main id="main"></main>
@@ -926,20 +983,146 @@ async function syncNow(){
     setState('off'); }
   finally { syncBusy = false; }
 }
-/* ---------- entrada (somente administradores) ---------- */
+/* =====================================================================
+   API CORPORATIVA (backend/api): login híbrido — senha local (admin), LDAP/AD,
+   código por e-mail e Microsoft Entra ID — servida pelo nginx no mesmo endereço (/api).
+   No GitHub Pages (sem API) o painel continua entrando por matrícula + senha (Supabase).
+   ===================================================================== */
+const API = { on:false, user:null, provedores:[] };
+async function apiFetch(caminho, corpo, metodo){
+  const opt = { method: metodo || (corpo!==undefined ? 'POST' : 'GET'), credentials:'same-origin' };
+  if(corpo!==undefined){ opt.headers = {'Content-Type':'application/json'}; opt.body = JSON.stringify(corpo); }
+  let r; try{ r = await fetch('/api/v1'+caminho, opt); }catch(e){ throw Object.assign(new Error('Sem conexão com a API.'), {status:0}); }
+  let j=null; const t=await r.text(); try{ j = t?JSON.parse(t):null; }catch(e){ j = {detail:t}; }
+  if(!r.ok) throw Object.assign(new Error((j&&(j.detail||j.message))||('HTTP '+r.status)), {status:r.status});
+  return j;
+}
+async function apiForm(caminho, form){
+  let r; try{ r = await fetch('/api/v1'+caminho, {method:'POST', credentials:'same-origin', body:form}); }catch(e){ throw Object.assign(new Error('Sem conexão com a API.'), {status:0}); }
+  let j=null; const t=await r.text(); try{ j = t?JSON.parse(t):null; }catch(e){ j = {detail:t}; }
+  if(!r.ok) throw Object.assign(new Error((j&&(j.detail||j.message))||('HTTP '+r.status)), {status:r.status});
+  return j;
+}
+async function apiDetectar(){
+  try{ API.provedores = await apiFetch('/auth/provedores'); API.on = true; }
+  catch(e){ API.on = false; API.provedores = []; }
+  return API.on;
+}
+/* dados pelo login corporativo: a API decide a fonte (Supabase ao vivo pela chave secreta, ou a
+   cópia local) e NENHUM token do Supabase chega ao navegador — GPO.rpc/fn/tabela passam pela API. */
+async function apiSessaoSupabase(){
+  const s = await apiFetch('/supabase/sessao');
+  GPO.sessaoExterna({ fonte: s.fonte });
+  return s;
+}
+async function entrarPelaApi(usuario){
+  API.user = usuario || await apiFetch('/me');
+  /* o painel é só para administradores e visualizadores; operador usa o app de campo */
+  if(API.user.perfil==='operador'){
+    apiFetch('/auth/sair', {}).catch(()=>{}); API.user = null;
+    throw Object.assign(new Error('O painel é restrito a administradores e visualizadores. '
+      + 'O seu perfil usa o aplicativo de campo: ' + location.origin + '/campo/'), {status:403});
+  }
+  /* sem a chave secreta cadastrada (e sem cópia local), o login ainda vale: o painel abre em
+     modo local e o administrador cadastra a chave em Configurações → Conexão Supabase */
+  let avisoBanco = '';
+  try{ await apiSessaoSupabase(); }catch(e){ avisoBanco = e.message; }
+  if(GPO.logado()){
+    Object.assign(SRV, { url:(GPO.config.url||'').replace(/\/+$/,''), user:(API.user.nome||API.user.email),
+                         matricula:'', papel:API.user.perfil, viaApi:true });
+    lsSet('app_perf_srv', SRV);
+  }
+  const g = $('#gate'); if(g) g.remove();
+  HIST.base=null; HIST.baseTried=false; HIST.dados=null; HIST.key='';
+  if(GPO.logado()){ setState('sync'); await syncNow(); }
+  else {
+    setState('local'); toast('Entrou no sistema, mas o banco ainda não está conectado.');
+    if(API.user.perfil==='administrador'){ UI.view='configuracoes'; UI.cfgTab='conexao'; }
+  }
+  render();
+}
+
+/* ---------- entrada: formas de login da API ou, sem API, matrícula + senha (Supabase) ---------- */
+const GATE = { passo:'ms', email:'', espera:0, info:null };   // entrada padrão: só o botão Microsoft
 function mostrarGate(msg){
   let g = $('#gate'); if(!g){ g = document.createElement('div'); g.id = 'gate'; document.body.appendChild(g); }
   g.style.cssText = 'position:fixed;inset:0;z-index:100;background:#1f5036;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
-  g.innerHTML = `<form id="gate-form" style="background:#fff;border-radius:8px;border-top:4px solid #faac3d;padding:24px;width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px">
+  const entraOn = API.on && API.provedores.some(p => p.tipo==='entra_id' && p.habilitado);
+  if(!API.on) GATE.passo = 'supabase';
+  else if(GATE.passo==='ms' && !entraOn) GATE.passo = 'op';   // sem Microsoft habilitada, vai direto à lista
+  const volta = API.on ? '<button class="btn" type="button" id="gate-volta" style="align-self:flex-start">‹ Outras formas de entrada</button>' : '';
+  const F = {
+    ms: () => `<p class="muted" style="margin:0">Entre com sua conta Microsoft corporativa.</p>
+      <button type="button" data-prov="entra_id" style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:11px;background:#fff;border:1px solid #8c8c8c;border-radius:8px;color:#5e5e5e;font-size:15px;font-weight:600;cursor:pointer">
+        <svg width="20" height="20" viewBox="0 0 21 21" aria-hidden="true"><rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/><rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/></svg>
+        Entrar com a Microsoft</button>
+      <button class="lk" type="button" id="gate-outras" style="align-self:center;border:0;background:transparent;color:#1f5036;text-decoration:underline;cursor:pointer;font:inherit;font-size:13px">Outras maneiras de entrar</button>`,
+    op: () => {
+      const SUB = { senha:'Conta local do administrador', ldap:'Usuário e senha da rede Windows (Active Directory)',
+                    email_codigo:'Código temporário enviado ao seu e-mail corporativo', entra_id:'Entrada integrada com a conta Microsoft corporativa' };
+      const GL = { senha:'A', ldap:'R', email_codigo:'@', entra_id:'M' };
+      const ops = API.provedores.map(p => `<button class="gate-op ${p.ordem===1?'pri':''}" type="button" data-prov="${p.tipo}" ${p.habilitado?'':'disabled'}>
+          <span class="gi">${GL[p.tipo]||'·'}</span><span><b>${esc(p.rotulo)}</b><small>${p.habilitado ? (SUB[p.tipo]||'') : 'Não habilitado'}</small></span></button>`).join('');
+      return `${entraOn?'<button class="btn" type="button" id="gate-volta-ms" style="align-self:flex-start">‹ Entrar com a Microsoft</button>':''}
+        <p class="muted" style="margin:0">Escolha como entrar.</p>${ops}
+        <button class="btn" type="button" data-prov="supabase" style="align-self:flex-start">Entrar por matrícula (modo direto)</button>`;
+    },
+    senha: () => `${volta}<p class="muted" style="margin:0"><b>Senha do administrador</b> — conta local do sistema.</p>
+      <form id="gate-form"><label class="f">Usuário<input id="gate-u" value="admin" autocomplete="username" autocapitalize="off"></label>
+      <label class="f">Senha<input id="gate-p" type="password" autocomplete="current-password"></label>
+      <button class="btn p" type="submit">Entrar</button></form>`,
+    ldap: () => `${volta}<p class="muted" style="margin:0"><b>Rede corporativa</b> — o mesmo usuário e senha do Windows.</p>
+      <form id="gate-form"><label class="f">Usuário da rede<input id="gate-u" autocomplete="username" autocapitalize="off" placeholder="nome.sobrenome"></label>
+      <label class="f">Senha<input id="gate-p" type="password" autocomplete="current-password"></label>
+      <button class="btn p" type="submit">Entrar</button></form>`,
+    email: () => `${volta}<p class="muted" style="margin:0"><b>Código por e-mail</b> — enviamos um código temporário ao seu e-mail corporativo.</p>
+      <form id="gate-form"><label class="f">E-mail corporativo<input id="gate-u" type="email" value="${esc(GATE.email)}" autocomplete="email" placeholder="nome@kwbrasil.com.br"></label>
+      <button class="btn p" type="submit">Enviar código</button></form>`,
+    codigo: () => `${volta}<p class="muted" style="margin:0">Código enviado para <b>${esc(GATE.email)}</b>${GATE.info?` (vale ${GATE.info.validade_min} min)`:''}.</p>
+      <form id="gate-form"><label class="f">Código<input id="gate-p" inputmode="numeric" autocomplete="one-time-code" style="font-family:Consolas,monospace;letter-spacing:6px;font-size:18px"></label>
+      <button class="btn p" type="submit">Confirmar</button></form>
+      <button class="btn" type="button" id="gate-reenvia">Reenviar código</button>`,
+    supabase: () => `${API.on?volta:''}<p class="muted" style="margin:0">${API.on?'<b>Modo direto</b> — matrícula e senha do banco (Supabase).':'Acesso restrito a administradores cadastrados.'}</p>
+      <form id="gate-form"><label class="f">Matrícula<input id="gate-u" autocomplete="username" autocapitalize="off" value="${esc(SRV.matricula||'')}"></label>
+      <label class="f">Senha<input id="gate-p" type="password" autocomplete="current-password"></label>
+      <button class="btn p" type="submit">Entrar</button></form>`
+  };
+  g.innerHTML = `<div style="background:#fff;border-radius:8px;border-top:4px solid #faac3d;padding:24px;width:100%;max-width:400px;display:flex;flex-direction:column;gap:12px">
     <img src="logo_kw.png" alt="KW Brasil" style="height:34px;background:#1f5036;padding:6px 10px;border-radius:4px;align-self:flex-start">
     <h2 style="margin:0;font-size:20px">GPO · Painel</h2>
-    <p class="muted" style="margin:0">Acesso restrito a administradores cadastrados.</p>
-    <label class="f">Matrícula<input id="gate-mat" autocomplete="username" autocapitalize="off" value="${esc(SRV.matricula||'')}"></label>
-    <label class="f">Senha<input id="gate-pwd" type="password" autocomplete="current-password"></label>
-    <div id="gate-msg" class="bad" style="min-height:18px">${esc(msg||'')}</div>
-    <button class="btn p" type="submit">Entrar</button></form>`;
-  $('#gate-form').onsubmit = ev => { ev.preventDefault(); entrar($('#gate-mat').value, $('#gate-pwd').value); };
-  setTimeout(() => ($('#gate-mat').value ? $('#gate-pwd') : $('#gate-mat')).focus(), 50);
+    ${(F[GATE.passo]||F.op)()}
+    <div id="gate-msg" class="bad" style="min-height:18px">${esc(msg||'')}</div></div>`;
+  const gmsg = t => { const m = $('#gate-msg'); if(m) m.textContent = t; };
+  const ocupado = (sim, rotulo) => { const b = $('#gate-form button[type=submit]'); if(b){ b.disabled = sim; if(rotulo) b.textContent = rotulo; } };
+  g.querySelectorAll('[data-prov]').forEach(b => b.onclick = () => {
+    const p = b.dataset.prov;
+    if(p==='entra_id'){ location.href = '/api/v1/auth/entra/iniciar'; return; }
+    GATE.passo = {senha:'senha', ldap:'ldap', email_codigo:'email', supabase:'supabase'}[p] || 'op';
+    mostrarGate();
+  });
+  const bv = $('#gate-volta'); if(bv) bv.onclick = () => { GATE.passo = 'op'; mostrarGate(); };
+  const bo = $('#gate-outras'); if(bo) bo.onclick = () => { GATE.passo = 'op'; mostrarGate(); };
+  const bm = $('#gate-volta-ms'); if(bm) bm.onclick = () => { GATE.passo = 'ms'; mostrarGate(); };
+  const br = $('#gate-reenvia'); if(br) br.onclick = async () => {
+    try{ GATE.info = await apiFetch('/auth/codigo/enviar', {email:GATE.email}); gmsg(''); toast('Código reenviado.'); }
+    catch(e){ gmsg(e.message); } };
+  const f = $('#gate-form');
+  if(f) f.onsubmit = async ev => {
+    ev.preventDefault(); gmsg('');
+    const u = $('#gate-u') ? $('#gate-u').value.trim() : '', p = $('#gate-p') ? $('#gate-p').value : '';
+    try {
+      if(GATE.passo==='supabase'){ await entrar(u, p); return; }
+      ocupado(true, 'Entrando…');
+      if(GATE.passo==='senha') await entrarPelaApi(await apiFetch('/auth/senha', {usuario:u, senha:p}));
+      else if(GATE.passo==='ldap') await entrarPelaApi(await apiFetch('/auth/ldap', {usuario:u, senha:p}));
+      else if(GATE.passo==='email'){ GATE.email = u; GATE.info = await apiFetch('/auth/codigo/enviar', {email:u}); GATE.passo = 'codigo'; mostrarGate(); return; }
+      else if(GATE.passo==='codigo') await entrarPelaApi(await apiFetch('/auth/codigo/verificar', {email:GATE.email, codigo:p}));
+    } catch(e){
+      ocupado(false, GATE.passo==='email' ? 'Enviar código' : GATE.passo==='codigo' ? 'Confirmar' : 'Entrar');
+      gmsg(e.status===502||e.status===503 ? e.message : (e.status===401 ? e.message || 'Usuário ou senha incorretos.' : e.message));
+    }
+  };
+  setTimeout(() => { const el = $('#gate-u') && !$('#gate-u').value ? $('#gate-u') : $('#gate-p'); if(el) el.focus(); }, 50);
 }
 async function entrar(mat, senha){
   const msg = t => { const m = $('#gate-msg'); if(m) m.textContent = t; };
@@ -955,7 +1138,7 @@ async function entrar(mat, senha){
   } catch(e){ msg(e.status===401 ? 'Matrícula ou senha inválida.' : 'Não foi possível falar com o servidor. Confira a conexão.'); }
   finally { const b2 = $('#gate-form button'); if(b2){ b2.disabled = false; b2.textContent = 'Entrar'; } }
 }
-function sairDoServidor(){ GPO.logout(); SRV.url=''; SRV.papel=''; lsSet('app_perf_srv',SRV); SY.rev=0; SY.first=true; SY.outbox=[]; SY.ultimo=''; saveSY(); setState('local'); mostrarGate(); }
+function sairDoServidor(){ if(SRV.viaApi){ apiFetch('/auth/sair', {}).catch(()=>{}); API.user=null; } GPO.logout(); SRV.url=''; SRV.papel=''; SRV.viaApi=false; lsSet('app_perf_srv',SRV); SY.rev=0; SY.first=true; SY.outbox=[]; SY.ultimo=''; saveSY(); setState('local'); UI.umenu=false; renderUsuario(); GATE.passo='ms'; mostrarGate(); }
 
 /* =====================================================================
    MÉTODO – 12 SITUAÇÕES (padrão da planilha / Solomon) e catálogo de impactos
@@ -1108,6 +1291,8 @@ function apSlices(ap){ const out=[]; (ap.etapas||[]).forEach(et => calcEtapa(ap,
 const UI = { view:'painel', draft:null, cadTab:'clientes', crudEdit:{}, f:{ de:'', ate:'', ano:'', mes:'', clienteId:'', contratoId:'', areaId:'', disciplinaId:'', responsavelId:'' },
              rotArea:'', apF:{ de:'', ate:'', ano:'', mes:'', areaId:'', responsavelId:'' }, tree:{ node:'q1', path:[] }, hf:{ de:'', ate:'', ano:'', mes:'', planta:'', especialidade:'', amostrador:'' },
              mapSel:[], mapOpen:true, map:{ src:'app', metric:'wt', nivel:'area', de:'', ate:'', ano:'', mes:'' } };
+/* a área Sistema (Configurações e Docs) saiu do menu lateral: vive no menu do usuário (canto
+   superior direito), visível só para administradores */
 const NAV = [['_g','Resultados'],['painel','Painel de resultados'],['gantt','Gantt'],['_g','Operação'],['apontamentos','Apontamento diário'],['rotinas','Rotina por área'],['_g','Parametrização'],['cadastros','Cadastros'],['criterios','Critérios Solomon'],['dados','Dados / backup']];
 /* ícones de navegação (traço 1,8 em grade de 24); a cor acompanha o texto do botão */
 const ICONES = {
@@ -1126,13 +1311,37 @@ const ICONES = {
   usuarios:'<rect x="7" y="2.500" width="10" height="19" rx="2"/><circle cx="12" cy="9" r="2.200"/><path d="M9.500 15c.5-1.400 1.4-2 2.500-2s2 .6 2.500 2M11 18.500h2"/>',
   campo:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/>',
   imp:'<path d="M12 3.500 2.500 20h19zM12 10v4.500M12 17.200v.1"/>',
-  sit:'<rect x="3.500" y="3.500" width="7" height="7" rx="1"/><rect x="13.500" y="3.500" width="7" height="7" rx="1"/><rect x="3.500" y="13.500" width="7" height="7" rx="1"/><rect x="13.500" y="13.500" width="7" height="7" rx="1"/>'
+  sit:'<rect x="3.500" y="3.500" width="7" height="7" rx="1"/><rect x="13.500" y="3.500" width="7" height="7" rx="1"/><rect x="3.500" y="13.500" width="7" height="7" rx="1"/><rect x="13.500" y="13.500" width="7" height="7" rx="1"/>',
+  configuracoes:'<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  docs:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-2.5"/><path d="M9 7.5h7M9 11h7"/>',
+  sair:'<path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5M10 17l-5-5 5-5M5 12h11"/>'
 };
 const icone = n => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONES[n]||''}</svg>`;
 function renderNav(){
   $('#nav').innerHTML = NAV.map(n => n[0]==='_g' ? `<span class="ngrp">${n[1]}</span>` : n[0]==='__' ? `<span class="sep" role="separator"></span>` : `<button type="button" data-act="nav" data-v="${n[0]}" aria-selected="${UI.view===n[0]}">${icone(n[0])}<span>${n[1]}</span></button>`).join('');
 }
-function go(v){ UI.view=v; if(v!=='apontamentos') UI.draft=null; render(); window.scrollTo(0,0); }
+/* quem está conectado (API corporativa ou modo direto) e se pode ver a área Sistema */
+function ehAdmin(){ return API.user ? API.user.perfil==='administrador' : SRV.papel==='admin'; }
+function renderUsuario(){
+  const el = $('#kwuser'); if(!el) return;
+  const nome = API.user ? (API.user.nome || API.user.email) : (SRV.url ? (SRV.user || SRV.matricula) : '');
+  if(!nome){ el.innerHTML=''; return; }
+  const ini = nome.trim().split(/\s+/).map(p=>p[0]).filter(Boolean).slice(0,2).join('').toUpperCase();
+  const perfil = API.user ? API.user.perfil : (SRV.papel==='admin' ? 'administrador' : SRV.papel);
+  const menu = `<div class="um-menu" role="menu" aria-label="Menu do usuário">
+    <div class="um-id"><b>${esc(nome)}</b>${API.user&&API.user.email&&API.user.email!==nome?`<small>${esc(API.user.email)}</small>`:''}${perfil?`<small>${esc(perfil)}</small>`:''}</div>
+    ${ehAdmin()?`<p class="um-g">Sistema</p>
+      <button type="button" role="menuitem" data-act="nav" data-v="configuracoes">${icone('configuracoes')}<span>Configurações</span></button>
+      <button type="button" role="menuitem" data-act="nav" data-v="docs">${icone('docs')}<span>Docs</span></button>
+      <div class="um-sep"></div>`:''}
+    <button type="button" role="menuitem" class="um-sair" data-act="srv-off">${icone('sair')}<span>Sair</span></button></div>`;
+  el.innerHTML = `<button type="button" class="um-btn" data-act="umenu" aria-haspopup="menu" aria-expanded="${!!UI.umenu}" title="${esc(nome)}">
+    <span class="um-av" aria-hidden="true">${esc(ini)}</span><span class="um-nome">${esc(nome)}</span><i class="um-chev" aria-hidden="true"></i></button>${UI.umenu?menu:''}`;
+}
+document.addEventListener('click', e => {   // clique fora fecha o menu do usuário
+  if(UI.umenu && !(e.target.closest && e.target.closest('.kw-user'))){ UI.umenu=false; renderUsuario(); }
+});
+function go(v){ UI.view=v; UI.umenu=false; if(v!=='apontamentos') UI.draft=null; render(); window.scrollTo(0,0); }
 /* seleção no mapa ↔ filtros de área: um reflete o outro, então tudo (dados e mapa) acompanha o que você escolhe */
 function filtroDeArea(kind, v){   // dropdown de área mudou → seleciona a área no mapa
   const n = v ? (kind==='hf' ? v : v.startsWith('h:') ? v.slice(2) : nm('areas', v)) : '', ar = n ? S.areas.find(x => x.nome===n) : null;
@@ -1203,8 +1412,8 @@ function render(){
   queueMicrotask(() => document.querySelectorAll('[data-lista]').forEach(el => filtrarLista(el.dataset.lista)));
   if(UI.view==='historico') UI.view = 'painel';   // histórico e mapa de calor fazem parte da mesma página do painel
   if(UI.view==='mapa'){ UI.view = 'painel'; UI.mapOpen = true; UI.mapGrande = true; }
-  mapaParaFiltros(); if(UI.view==='painel') sincHist(); renderNav();
-  const V = { painel:vPainel, gantt:vGantt, apontamentos:vApontamentos, rotinas:vRotinas, cadastros:vCadastros, criterios:vCriterios, dados:vDados }[UI.view];
+  mapaParaFiltros(); if(UI.view==='painel') sincHist(); renderNav(); renderUsuario();
+  const V = { painel:vPainel, gantt:vGantt, apontamentos:vApontamentos, rotinas:vRotinas, cadastros:vCadastros, criterios:vCriterios, dados:vDados, configuracoes:vConfiguracoes, docs:vDocs }[UI.view];
   const y = window.scrollY;
   FP = ''; let html = V();
   if(UI.view==='painel' || (UI.view==='apontamentos' && !UI.draft && UI.mapAp))
@@ -1214,7 +1423,7 @@ function render(){
   { const slot = $('#mapslot'); if(slot && mapaECharts() && !slot.classList.contains('plantaslot')) PainelReact.montarMapa(slot, {}, acoesMapa); }
   const fs = $('#fpside');   // filtros na barra superior da coluna principal
   const stV = UI.view==='painel' || UI.view==='gantt' ? UI.f : UI.view==='apontamentos' ? UI.apF : {}, nAt = contaFiltros(stV);
-  fs.hidden = !FP; fs.innerHTML = FP ? `<button type="button" class="fptoggle" data-act="fp-mobile" aria-expanded="${!!UI.fpMobile}"><span>Filtros${nAt ? ' · '+nAt+(nAt>1?' ativos':' ativo') : ''}</span><i class="chev" aria-hidden="true"></i></button><div class="fpbody${UI.fpMobile?' open':''}">${FP}</div>` : '';
+  fs.hidden = !FP; fs.innerHTML = FP ? `<button type="button" class="fptoggle" data-act="fp-mobile" aria-expanded="${!!UI.fpMobile}"><span>Filtros${nAt ? ' · '+nAt+(nAt>1?' ativos':' ativo') : ''}</span><i class="chev" aria-hidden="true"></i></button><div class="fpbody${UI.fpMobile?' open':''}">${FP}</div>` : '';   /* o Sair vive no menu do usuário (canto superior direito) */
   ajustaTopo(); ajustaGraficos(); pvIniciar(); rotulaControles();
   window.scrollTo(0,y);
   $('#foot').textContent = 'Fonte dos dados: ' + (SRV.url ? 'banco compartilhado ('+SRV.url+')' : 'banco local deste dispositivo') + ' · ' + S.apontamentos.length + ' apontamento(s) · APP Performance · KW Brasil';
@@ -2848,6 +3057,687 @@ function importJSON(file){
 }
 
 /* =====================================================================
+   VIEW: CONFIGURAÇÕES (governança do sistema — depende da API corporativa)
+   ===================================================================== */
+const CFG_MENU = [
+  ['Acesso', [['autenticacao','Autenticação'],['usuarios-api','Usuários e perfis']]],
+  ['Integração e dados', [['conexao','Conexão Supabase'],['copia','Cópia local e fonte'],['psuite','Matrículas (efetivo)'],['migracao','Migração legada']]],
+  ['Sistema', [['backup','Backup do sistema'],['auditoria','Auditoria']]]
+];
+const CD = { ok:{}, prov:null, smtp:null, entra:null, ldap:null, usu:null, chave:null, cop:null, copDet:null, copEv:null, ps:null, psPrev:null, imp:null, aud:null, erro:'' };
+const okmsg = t => `<div class="okmsg">${esc(t)}</div>`;
+const errmsg = t => `<div class="banner">${esc(t)}</div>`;
+function cfgMsg(id, html){ const el = document.getElementById(id); if(el) el.innerHTML = html||''; }
+async function carregarCfg(tab, force){
+  if(!API.on || !API.user || API.user.perfil!=='administrador') return;
+  if(CD.ok[tab] && !force) return;
+  CD.ok[tab] = true; CD.erro = '';
+  try{
+    if(tab==='autenticacao') [CD.prov, CD.smtp, CD.entra, CD.ldap] = await Promise.all(
+      [apiFetch('/auth/provedores'), apiFetch('/auth/email/configuracao'), apiFetch('/auth/entra/configuracao'), apiFetch('/auth/ldap/configuracao')]);
+    else if(tab==='usuarios-api') CD.usu = await apiFetch('/usuarios');
+    else if(tab==='conexao') CD.chave = await apiFetch('/supabase/chave-secreta');
+    else if(tab==='copia'){
+      CD.cop = await apiFetch('/copias');
+      const alvo = CD.cop.em_andamento_id || UI.copVer;
+      CD.copDet = alvo ? await apiFetch('/copias/'+alvo) : null;
+      CD.copEv  = alvo ? await apiFetch('/copias/'+alvo+'/eventos?limite=200') : null;
+      clearTimeout(UI.copTimer);
+      if(CD.cop.em_andamento_id) UI.copTimer = setTimeout(() => {   // acompanha o progresso ao vivo
+        if(UI.view==='configuracoes' && UI.cfgTab==='copia') carregarCfg('copia', true);
+      }, 3000);
+    }
+    else if(tab==='psuite') CD.ps = await apiFetch('/psuite/configuracao');
+    else if(tab==='migracao') CD.imp = await apiFetch('/importacao/historico');
+    else if(tab==='auditoria') CD.aud = await apiFetch('/auditoria');
+  }catch(e){ CD.ok[tab] = false; CD.erro = e.message; }
+  if(UI.view==='configuracoes' && podeRedesenhar()) render();
+}
+const fmtDH = s => s ? new Date(s).toLocaleString('pt-BR', {dateStyle:'short', timeStyle:'short'}) : '–';
+const testeInfo = o => o && o.ultimo_teste_em ? `<p class="muted" style="margin:6px 0 0">Último teste: ${fmtDH(o.ultimo_teste_em)} — ${o.ultimo_teste_ok?'OK':'falhou'}. ${esc(o.ultimo_teste_msg||'')}</p>` : '';
+function provedoresHTML(){
+  if(!CD.prov) return '<div class="empty">Carregando…</div>';
+  const SUB = { senha:'Conta local `admin` (hash PBKDF2 no banco do sistema).', ldap:'Valida usuário e senha no Active Directory (ldap3; bind de serviço + bind do usuário).',
+                email_codigo:'Código temporário (6 dígitos) por SMTP; só o hash fica no banco.', entra_id:'OIDC authorization code + PKCE com a conta Microsoft corporativa (SSO).' };
+  return `<div class="card"><h4>Formas de entrada</h4>${CD.prov.map(p => `<div class="prov"><span class="pr-t"><b>${esc(p.rotulo)}</b><span class="muted">${SUB[p.tipo]||''}</span></span>
+    <label class="sw" title="Habilitar / desabilitar"><input type="checkbox" data-prov="${p.tipo}" ${p.habilitado?'checked':''}><i></i></label></div>`).join('')}
+    <div id="prov-msg" class="cfgmsg"></div></div>`;
+}
+function smtpHTML(){
+  const d = CD.smtp; if(!d) return '';
+  const emUso = d.em_uso && d.em_uso.host ? `Em uso agora: <b>${esc(d.em_uso.host)}:${d.em_uso.porta}</b> (${d.em_uso.origem==='tela'?'configurado nesta tela':'variáveis do servidor'}).` : 'Nenhum servidor de e-mail em uso — o código por e-mail não funciona até configurar.';
+  return `<div class="card"><h4>Código por e-mail — servidor SMTP</h4>
+    <p class="muted" style="margin:0 0 4px">${emUso}</p>${d.erro?errmsg(d.erro):''}
+    <div class="cfgrade">
+      <label>Servidor (host)<input id="sm-host" value="${esc(d.host)}" placeholder="smtp.kwbrasil.com.br"></label>
+      <label>Porta<input id="sm-porta" type="number" value="${d.porta}" min="1" max="65535"></label>
+      <label>Usuário<input id="sm-usuario" value="${esc(d.usuario)}"></label>
+      <label>Senha<input id="sm-senha" type="password" placeholder="${d.senha_definida?'definida · deixe vazio para manter':''}" autocomplete="new-password"></label>
+      <label>Remetente<input id="sm-remetente" value="${esc(d.remetente)}" placeholder="gpo@kwbrasil.com.br"></label>
+      <label class="chk"><input type="checkbox" id="sm-starttls" ${d.starttls?'checked':''}> STARTTLS</label>
+    </div>
+    <div class="tools"><button class="btn p" data-act="smtp-save">Salvar SMTP</button><button class="btn" data-act="smtp-test">Enviar e-mail de teste</button></div>
+    <div id="sm-msg" class="cfgmsg"></div></div>`;
+}
+function entraHTML(){
+  const d = CD.entra; if(!d) return '';
+  return `<div class="card"><h4>Microsoft Entra ID (login integrado da conta corporativa)</h4>
+    <p class="muted" style="margin:0 0 4px">Registre um aplicativo no Entra (plataforma Web) e aponte a URL de retorno para <code>…/api/v1/auth/entra/retorno</code>.</p>
+    <div class="cfgrade">
+      <label>Tenant ID<input id="en-tenant" value="${esc(d.tenant_id)}" placeholder="GUID do diretório"></label>
+      <label>Client ID<input id="en-client" value="${esc(d.client_id)}" placeholder="GUID do aplicativo"></label>
+      <label class="larga">URL de retorno (redirect URI)<input id="en-redirect" value="${esc(d.redirect_uri)}" placeholder="https://servidor/api/v1/auth/entra/retorno"></label>
+      <label class="larga">Client secret (Value)<input id="en-secret" type="password" placeholder="${d.segredo_definido?'definido · deixe vazio para manter':''}" autocomplete="new-password"></label>
+    </div>
+    <div class="tools"><button class="btn p" data-act="entra-save">Salvar Entra ID</button><button class="btn" data-act="entra-test">Testar na Microsoft</button></div>
+    ${testeInfo(d)}<div id="en-msg" class="cfgmsg"></div></div>`;
+}
+function ldapHTML(){
+  const d = CD.ldap; if(!d) return '';
+  return `<div class="card"><h4>Rede corporativa (LDAP / Active Directory)</h4>
+    <p class="muted" style="margin:0 0 4px">O servidor da API precisa alcançar o controlador de domínio. Use ldaps:// (ou StartTLS) para a senha não viajar em claro.</p>
+    <div class="cfgrade">
+      <label class="larga">Endereço<input id="ld-url" value="${esc(d.url)}" placeholder="ldaps://dc01.kwbrasil.com.br:636"></label>
+      <label class="larga">Base DN<input id="ld-base" value="${esc(d.base_dn)}" placeholder="DC=kwbrasil,DC=com,DC=br"></label>
+      <label class="larga">Bind DN (usuário de serviço; vazio = busca anônima)<input id="ld-bind" value="${esc(d.bind_dn)}" placeholder="CN=svc-gpo,OU=Serviço,DC=kwbrasil,DC=com,DC=br"></label>
+      <label>Senha do bind<input id="ld-senha" type="password" placeholder="${d.senha_definida?'definida · deixe vazio para manter':''}" autocomplete="new-password"></label>
+      <label>Tempo limite (s)<input id="ld-timeout" type="number" value="${d.timeout_s}" min="1" max="60"></label>
+      <label class="larga">Filtro de usuário<input id="ld-filtro" value="${esc(d.filtro_usuario)}"></label>
+      <label>Atributo do e-mail<input id="ld-ae" value="${esc(d.atributo_email)}"></label>
+      <label>Atributo do nome<input id="ld-an" value="${esc(d.atributo_nome)}"></label>
+      <label class="chk"><input type="checkbox" id="ld-tls" ${d.start_tls?'checked':''}> StartTLS</label>
+      <label class="chk"><input type="checkbox" id="ld-cert" ${d.validar_certificado?'checked':''}> Validar certificado</label>
+      <label>Usuário de exemplo (teste)<input id="ld-exemplo" placeholder="nome.sobrenome"></label>
+    </div>
+    <div class="tools"><button class="btn p" data-act="ldap-save">Salvar LDAP</button><button class="btn" data-act="ldap-test">Testar conexão e busca</button></div>
+    ${testeInfo(d)}<div id="ld-msg" class="cfgmsg"></div></div>`;
+}
+function usuariosApiHTML(){
+  const L = CD.usu;
+  const form = UI.usuApiNew ? `<div class="card editor"><h4>Novo usuário</h4><div class="cfgrade">
+      <label>E-mail corporativo<input id="us-email" type="email" placeholder="nome@kwbrasil.com.br"></label>
+      <label>Nome<input id="us-nome"></label>
+      <label>Perfil<select id="us-perfil"><option value="visualizador">Visualizador</option><option value="operador">Operador</option><option value="administrador">Administrador</option></select></label></div>
+    <div class="barra-form"><button class="btn p" data-act="usuapi-save">Salvar</button><button class="btn" data-act="usuapi-cancel">Cancelar</button></div><div id="us-msg" class="cfgmsg"></div></div>` : '';
+  const linhas = (L||[]).map(u => `<tr><td>${esc(u.email)}${u.conta_local?' <span class="selo pk">local</span>':''}</td><td>${esc(u.nome||'')}</td>
+    <td><select data-usuperfil="${u.id}" ${u.conta_local&&u.email==='admin'?'':''}>${['administrador','operador','visualizador'].map(p=>`<option value="${p}" ${u.perfil===p?'selected':''}>${p}</option>`).join('')}</select></td>
+    <td>${u.ultimo_login_em?fmtDH(u.ultimo_login_em)+' · '+esc(u.ultimo_provedor||''):'nunca entrou'}</td>
+    <td><button class="btn s ${u.ativo?'':'p'}" data-act="usuapi-toggle" data-id="${u.id}" data-on="${u.ativo?1:0}">${u.ativo?'Desativar':'Ativar'}</button></td></tr>`).join('');
+  return `${secHead('Usuários e perfis do sistema', `<button class="btn p" data-act="usuapi-new">Novo usuário</button>`)}
+    <p class="muted" style="margin:0 0 8px">Quem entra pelo login corporativo (código, Microsoft, LDAP). Perfis: <b>administrador</b> (painel e Configurações), <b>visualizador</b> (só o painel) e <b>operador</b> (não acessa o painel; usa o app de campo). As contas do app de campo seguem em Cadastros › Usuários do app.</p>
+    ${form}${L ? `<div class="card" style="overflow:auto"><table class="docs-t"><thead><tr><th>E-mail</th><th>Nome</th><th>Perfil</th><th>Último acesso</th><th></th></tr></thead><tbody>${linhas||'<tr><td colspan="5">Nenhum usuário.</td></tr>'}</tbody></table></div>` : '<div class="empty">Carregando…</div>'}
+    <div id="usl-msg" class="cfgmsg"></div>`;
+}
+function conexaoHTML(){
+  const d = CD.chave;
+  return `${secHead('Conexão com o Supabase (chave secreta)')}
+    <div class="card"><p class="muted" style="margin:0 0 4px">O sistema fala com o Supabase <b>somente pela chave secreta</b> (service_role) — não há mais conta de serviço com usuário e senha. A chave fica cifrada no banco do sistema, é usada só pelo servidor (leitura do painel, cópia local, contas do app, PSuite) e <b>nunca vai ao navegador</b>. O app de campo continua entrando por matrícula + senha.</p>
+    ${d ? `<p style="margin:4px 0">Projeto: <b>${esc(d.url||'')}</b> · Chave secreta: <b>${d.definida?'cadastrada':'não cadastrada'}</b>.</p>` : '<div class="empty">Carregando…</div>'}
+    <div class="cfgrade">
+      <label class="larga">Chave secreta (service_role) — Supabase › Settings › API<input id="cs-chave" type="password" autocomplete="new-password" placeholder="${d&&d.definida?'definida · cole outra para substituir':'cole a chave service_role'}"></label>
+    </div>
+    <div class="tools"><button class="btn p" data-act="chave-save">Testar no Supabase e salvar</button>${d&&d.definida?'<button class="btn link-d" data-act="chave-del">Remover a chave</button>':''}</div>
+    <div id="cs-msg" class="cfgmsg"></div></div>`;
+}
+/* ---------- cópia local dos dados e fonte do painel ---------- */
+const COP_ST = { pendente:['pendente','fk'], executando:['executando','pk'], sucesso:['sucesso','pk'], sucesso_com_avisos:['com avisos','fk'], erro:['erro','fk'], cancelada:['cancelada','fk'] };
+function barra(pct){ const p = Math.max(0, Math.min(100, +pct||0)); return `<div style="background:var(--surface-3,#e5e7eb);border-radius:6px;height:10px;overflow:hidden"><div style="width:${p}%;height:100%;background:var(--green-600,#1f7a4d)"></div></div>`; }
+function copiaHTML(){
+  const d = CD.cop;
+  if(!d) return `${secHead('Cópia local e fonte dos dados')}<div class="empty">Carregando…</div>`;
+  const fonteCard = d.supabase_desligado
+    ? `<div class="card"><h4>Fonte dos dados do painel</h4>
+    <p class="muted" style="margin:0">O <b>PostgreSQL local</b> é a <b>única fonte</b> de dados: leitura, gravação e contas do app rodam no banco local, sem conexão ao Supabase no dia a dia. A cópia abaixo serve para <b>reimportar</b> os dados do Supabase sob demanda.</p>
+    <p class="muted" style="margin:6px 0 0"><span class="selo pk">PostgreSQL local em uso</span></p></div>`
+    : `<div class="card"><h4>Fonte dos dados do painel</h4>
+    <p class="muted" style="margin:0 0 6px">De onde o painel lê: <b>Supabase (ao vivo)</b> — a API repassa com a chave secreta — ou <b>PostgreSQL local (cópia)</b>. Gravações e contas do app vão sempre ao Supabase; a troca vale para quem abrir/recarregar o painel.</p>
+    <label class="chk"><input type="radio" name="fonte-op" value="supabase" ${d.fonte!=='postgres'?'checked':''}> Supabase (ao vivo, pela API)</label>
+    <label class="chk"><input type="radio" name="fonte-op" value="postgres" ${d.fonte==='postgres'?'checked':''} ${d.ultima_ok?'':'disabled'}> PostgreSQL local (cópia)${d.ultima_ok?'':' — faça uma cópia antes'}</label>
+    <div class="tools"><button class="btn p" data-act="fonte-save">Aplicar fonte</button></div>
+    <div id="fonte-msg" class="cfgmsg"></div></div>`;
+  const det = CD.copDet;
+  const progresso = det ? `<div class="card"><h4>Cópia #${det.id} — ${(COP_ST[det.status]||[det.status])[0]}${det.geral!=null?` · ${det.geral}%`:''}</h4>
+    ${barra(det.geral)}${det.erro?`<p class="banner" style="margin-top:6px">${esc(det.erro)}</p>`:''}
+    <table class="docs-t" style="margin-top:8px"><tbody>
+      ${(det.etapas||[]).map(e=>`<tr><td style="${e.pai_id?'padding-left:22px':''}">${esc(e.titulo)}</td>
+        <td style="min-width:120px">${barra(e.pct)}</td>
+        <td>${(COP_ST[e.status]&&COP_ST[e.status][0])||esc(e.status)}${e.total!=null?` · ${e.concluidos}/${e.total} ${esc(e.unidade)}`:''}</td></tr>`).join('')}
+    </tbody></table>
+    ${CD.copEv&&CD.copEv.length?`<div class="implog" style="margin-top:8px;max-height:180px;overflow:auto">${CD.copEv.map(v=>esc(`${fmtDH(v.em)} [${v.nivel}] ${v.mensagem}`)).join('<br>')}</div>`:''}
+    ${['pendente','executando'].includes(det.status)?`<div class="tools"><button class="btn link-d" data-act="copia-cancelar" data-id="${det.id}">Cancelar esta cópia</button></div>`:''}
+  </div>` : '';
+  const historico = `<div class="card" style="overflow:auto"><h4>Cópias feitas</h4>
+    <table class="docs-t"><thead><tr><th>#</th><th>Quando</th><th>Quem</th><th>Resultado</th><th></th></tr></thead><tbody>
+    ${(d.copias||[]).map(c=>{const s=COP_ST[c.status]||[c.status,'fk'];
+      return `<tr><td>${c.id}</td><td>${fmtDH(c.solicitado_em)}</td><td>${esc(c.solicitado_por||'')}</td>
+      <td><span class="selo ${s[1]}">${s[0]}</span>${c.erro?' '+esc(c.erro.slice(0,80)):''}</td>
+      <td><button class="btn s" data-act="copia-ver" data-id="${c.id}">Detalhes</button></td></tr>`;}).join('')||'<tr><td colspan="5">Nenhuma cópia ainda.</td></tr>'}
+    </tbody></table></div>`;
+  const agenda = `<div class="card"><h4>Cópia automática (agendada)</h4>
+    <p class="muted" style="margin:0 0 6px">Até 2 horários por dia (horário de São Paulo). A cópia agendada substitui os dados locais, como a manual.${d.proxima?` Próxima: <b>${fmtDH(d.proxima)}</b>.`:''}</p>
+    <div class="cfgrade">
+      <label class="chk"><input type="checkbox" id="ag-ativa" ${d.agenda&&d.agenda.ativa?'checked':''}> Ligada</label>
+      <label>Horário 1<input id="ag-h1" placeholder="06:00" value="${esc((d.agenda&&d.agenda.horarios[0])||'')}"></label>
+      <label>Horário 2<input id="ag-h2" placeholder="18:00" value="${esc((d.agenda&&d.agenda.horarios[1])||'')}"></label>
+    </div>
+    <div class="tools"><button class="btn p" data-act="agenda-save">Salvar agenda</button></div>
+    <div id="ag-msg" class="cfgmsg"></div></div>`;
+  const locais = d.locais||{};
+  return `${secHead('Cópia local e fonte dos dados', `<button class="btn" data-act="cfg-reload" data-v="copia">Atualizar</button>`)}
+    ${fonteCard}
+    <div class="card"><h4>Cópia Supabase → PostgreSQL local</h4>
+    <p class="muted" style="margin:0 0 6px">Copia <code>docs</code>, <code>fato</code> e <code>historico</code> do Supabase para o banco local, numa transação única (falhou ou cancelou, nada muda; o Supabase nunca é alterado). Dados locais hoje: <b>${locais.docs??0}</b> documentos · <b>${locais.fato??0}</b> linhas de fato · <b>${locais.historico??0}</b> observações.${d.ultima_ok?` Última cópia OK: <b>#${d.ultima_ok.id}</b> em ${fmtDH(d.ultima_ok.concluido_em)}.`:' Ainda não há cópia bem-sucedida.'}</p>
+    <div class="tools"><button class="btn p" data-act="copia-exec" ${d.em_andamento_id?'disabled':''}>${d.em_andamento_id?'Cópia em andamento…':'Copiar do Supabase agora'}</button></div>
+    <div id="cp-msg" class="cfgmsg"></div></div>
+    ${progresso}${agenda}${historico}`;
+}
+/* ---------- Efetivo: PSuite ou consulta SQL (matrículas do app) ---------- */
+function psuiteHTML(){
+  const d = CD.ps;
+  if(!d) return `${secHead('Matrículas — efetivo')}<div class="empty">Carregando…</div>`;
+  const ult = d.ultima_sincronizacao;
+  const prev = CD.psPrev;
+  const sq = d.sql||{};
+  const fonte = d.fonte||'psuite';
+  const MOTORES = [['sqlserver','SQL Server'],['postgres','PostgreSQL'],['mysql','MySQL / MariaDB'],['oracle','Oracle']];
+  const ef = d.efetivo||{}, efa = ef.atualizacao;
+  const efCard = `<div class="card"><h4>Efetivo no banco (PostgreSQL)</h4>
+    <p class="muted" style="margin:0 0 6px">A busca abaixo lê o efetivo <b>gravado no banco local</b> — a fonte (PSuite ou consulta SQL) só é consultada ao atualizar, manualmente ou nos horários agendados. ${ef.total?`Hoje: <b>${ef.total}</b> pessoa(s)${efa?`, atualizado em <b>${fmtDH(efa.em)}</b> por ${esc(efa.por||'')} (${efa.fonte==='sql'?'consulta SQL':'PSuite'})`:''}.`:'<b>Ainda vazio</b> — use <b>Atualizar efetivo agora</b> para trazer as pessoas da fonte.'}${efa&&efa.com_email!=null?` E-mails do AD (Notes = matrícula): <b>${efa.com_email}</b>.`:''}${efa&&efa.aviso_email?` <span class="bad">${esc(efa.aviso_email)}</span>`:''}${ef.proxima?` Próxima atualização automática: <b>${fmtDH(ef.proxima)}</b>.`:''}</p>
+    <div class="tools"><button class="btn p" data-act="ps-atualizar">Atualizar efetivo agora</button></div>
+    <div class="cfgrade">
+      <label class="chk"><input type="checkbox" id="pe-ativa" ${ef.agenda&&ef.agenda.ativa?'checked':''}> Atualização automática</label>
+      <label>Horário 1<input id="pe-h1" placeholder="05:30" value="${esc((ef.agenda&&ef.agenda.horarios&&ef.agenda.horarios[0])||'')}"></label>
+      <label>Horário 2<input id="pe-h2" placeholder="17:30" value="${esc((ef.agenda&&ef.agenda.horarios&&ef.agenda.horarios[1])||'')}"></label>
+    </div>
+    <div class="tools"><button class="btn" data-act="pe-agenda-save">Salvar agenda</button></div>
+    <div id="pe-msg" class="cfgmsg"></div></div>`;
+  return `${secHead('Matrículas — efetivo', `<button class="btn" data-act="cfg-reload" data-v="psuite">Atualizar</button>`)}
+    <div class="card"><h4>Fonte do efetivo</h4>
+    <p class="muted" style="margin:0 0 6px">As contas do app <b>não são cadastradas na mão</b>: o efetivo vem da fonte escolhida aqui — a API do PSuite ou uma consulta SQL num banco de dados.</p>
+    <div class="tools">
+      <label class="chk"><input type="radio" name="ps-fonte-op" value="psuite" ${fonte==='psuite'?'checked':''}> API do PSuite</label>
+      <label class="chk"><input type="radio" name="ps-fonte-op" value="sql" ${fonte==='sql'?'checked':''}> Consulta SQL (banco de dados)</label>
+      <button class="btn p" data-act="ps-fonte-save">Usar a fonte selecionada</button></div>
+    <div id="ps-fonte-msg" class="cfgmsg"></div></div>
+    <div class="card"><h4>API do PSuite ${fonte==='psuite'?'<span class="selo pk">em uso</span>':''}</h4>
+    <p class="muted" style="margin:0 0 6px">O token de login fica cifrado no banco do sistema e pode ser trocado aqui quando o PSuite gerar outro.</p>
+    <div class="cfgrade">
+      <label class="larga">URL da API<input id="ps-url" value="${esc(d.url||'')}" placeholder="https://api.psuite.app.br"></label>
+      <label class="larga">Token de login (JWT fixo)<input id="ps-token" type="password" autocomplete="new-password" placeholder="${d.token_definido?'definido · deixe vazio para manter':'cole o token fornecido pelo PSuite'}"></label>
+      <label>Situações (SITUAC)<input id="ps-situac" value="${esc(((d.filtro&&d.filtro.SITUAC)||['Normal']).join(', '))}" placeholder="Normal"></label>
+      <label>Tamanho da página<input id="ps-tam" type="number" min="1" max="1000" value="${d.tamanho_pagina||200}"></label>
+    </div>
+    <div class="tools"><button class="btn p" data-act="ps-save">Salvar conexão</button><button class="btn" data-act="ps-test">Testar no PSuite</button></div>
+    ${testeInfo(d)}
+    <div id="ps-msg" class="cfgmsg"></div></div>
+    <div class="card"><h4>Consulta SQL ${fonte==='sql'?'<span class="selo pk">em uso</span>':''}</h4>
+    <p class="muted" style="margin:0 0 6px">A consulta precisa devolver as colunas <b>NOME FUNCIONARIO</b>, <b>MATRICULA</b>, <b>CC</b> e <b>SITUACAO</b> (maiúsculas/minúsculas, espaço ou <code>_</code> não importam). A senha e o texto da consulta ficam <b>cifrados</b> no banco do sistema e <b>não podem ser lidos de volta</b> — para alterar, cole de novo.</p>
+    <div class="cfgrade">
+      <label>Banco<select id="pq-motor">${MOTORES.map(([v,r])=>`<option value="${v}" ${sq.motor===v?'selected':''}>${r}</option>`).join('')}</select></label>
+      <label>Servidor (host)<input id="pq-host" value="${esc(sq.host||'')}" placeholder="servidor.kwbrasil.com.br"></label>
+      <label>Porta<input id="pq-porta" type="number" min="1" max="65535" value="${sq.porta||''}" placeholder="padrão do banco"></label>
+      <label>Banco de dados<input id="pq-banco" value="${esc(sq.banco||'')}"></label>
+      <label>Usuário<input id="pq-usuario" value="${esc(sq.usuario||'')}"></label>
+      <label>Senha<input id="pq-senha" type="password" autocomplete="new-password" placeholder="${sq.senha_definida?'definida · deixe vazio para manter':''}"></label>
+      <label class="larga">Consulta SQL (SELECT)<textarea id="pq-query" rows="4" spellcheck="false" placeholder="${sq.query_definida?'definida (oculta) · deixe vazio para manter':'SELECT nome AS &quot;NOME FUNCIONARIO&quot;, matricula AS MATRICULA, cc AS CC, situacao AS SITUACAO FROM …'}"></textarea></label>
+    </div>
+    <div class="tools"><button class="btn p" data-act="pq-save">Salvar consulta SQL</button><button class="btn" data-act="pq-test">Testar a consulta</button></div>
+    ${testeInfo(sq)}
+    <div id="pq-msg" class="cfgmsg"></div></div>
+    ${efCard}
+    <div class="card"><h4>Acesso ao app de campo (/campo/)</h4>
+    <p class="muted" style="margin:0 0 6px">O <code>/campo/</code> é acessado só por quem for <b>selecionado aqui</b> e tiver o acesso liberado: a conta é criada como <b>operador</b> (com a senha inicial abaixo) depois de conferir a matrícula no efetivo. Revogar desativa a conta na hora. Contas de administrador são gerenciadas em Cadastros › Usuários do app.${ult?` Última alteração: <b>${fmtDH(ult.em)}</b> por ${esc(ult.por||'')} — ${esc(ult.resumo||'')}`:''}</p>
+    <div class="cfgrade">
+      <label>Buscar por nome<input id="ps-f-nome" value="${esc(UI.psNome||'')}" placeholder="parte do nome"></label>
+      <label>Buscar por matrícula<input id="ps-f-mat" value="${esc(UI.psMat||'')}" placeholder="matrícula exata"></label>
+      <label>Situação<input id="ps-f-sit" list="ps-sit-opts" value="${esc(UI.psSit||'')}" placeholder="todas"></label>
+      <datalist id="ps-sit-opts">${((prev&&prev.situacoes)||[]).map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
+      <label>Senha inicial das contas novas<input id="ps-senha" type="password" autocomplete="new-password" placeholder="mínimo 6 caracteres"></label>
+    </div>
+    <div class="tools"><button class="btn" data-act="ps-previa">Buscar no efetivo</button>
+      <button class="btn" data-act="ps-marcar">Marcar / desmarcar todos</button>
+      <button class="btn p" data-act="ps-liberar">Liberar acesso aos selecionados</button>
+      <button class="btn link-d" data-act="ps-revogar">Revogar acesso dos selecionados</button></div>
+    <div id="ps-sync-msg" class="cfgmsg"></div><div id="ps-sync-log" class="implog" aria-live="polite"></div>
+    ${prev?`<div style="overflow:auto;margin-top:8px">${prev.contas_visiveis===false?'<p class="muted">Sem a chave secreta do Supabase, o estado das contas não aparece.</p>':''}
+      <table class="docs-t"><thead><tr><th></th><th>Matrícula</th><th>Nome</th><th>E-mail (AD)</th><th>Função / CC</th><th>Situação</th><th>Acesso ao /campo/</th></tr></thead><tbody>
+      ${(prev.itens||[]).map(p=>{
+        const selo = p.conta==null?'<span class="muted">?</span>'
+          : p.conta==='ativa' ? '<span class="selo pk">liberado</span>'+(p.papel==='admin'?' (admin)':'')
+          : p.conta==='desativada' ? '<span class="selo fk">revogado</span>' : '<span class="muted">sem conta</span>';
+        return `<tr><td><input type="checkbox" data-psm="${esc(p.matricula)}"></td><td><b>${esc(p.matricula)}</b></td><td>${esc(p.nome)}</td><td>${p.email?esc(p.email):'<span class="muted">—</span>'}</td><td>${esc(p.funcao||p.cc||'')}</td><td>${esc(p.situacao)}</td><td>${selo}</td></tr>`;
+      }).join('')||'<tr><td colspan="7">Nada no efetivo gravado no banco com esse filtro. Se faltar gente, use Atualizar efetivo agora.</td></tr>'}</tbody></table></div>`
+      :'<p class="muted" style="margin:6px 0 0">Use <b>Buscar no efetivo</b> para listar as pessoas e selecionar quem terá acesso.</p>'}</div>`;
+}
+/* ---------- backup e restauração do sistema ---------- */
+function backupHTML(){
+  return `${secHead('Backup do sistema (configurações e segredos)')}
+    <div class="card"><h4>Gerar backup (.gpobak)</h4>
+    <p class="muted" style="margin:0 0 6px">Leva o ambiente a outro servidor: configurações, provedores de login (com os segredos), conexões (chave do Supabase, token do PSuite) e usuários do sistema. <b>Não</b> inclui os dados copiados (docs/fato/historico) — uma cópia nova refaz. O arquivo inteiro é cifrado com a senha escolhida (PBKDF2 + Fernet); sem ela, não abre.</p>
+    <div class="cfgrade"><label>Senha do arquivo (mín. 8)<input id="bk-senha" type="password" autocomplete="new-password"></label></div>
+    <div class="tools"><button class="btn p" data-act="bkp-gerar">Gerar e baixar</button></div>
+    <div id="bk-msg" class="cfgmsg"></div></div>
+    <div class="card"><h4>Restaurar backup</h4>
+    <p class="muted" style="margin:0 0 6px">Configurações e provedores são substituídos; conexões e usuários são mesclados. Os segredos são recifrados com o segredo (GPO_SEGREDO) deste servidor. Quem restaura nunca perde o próprio acesso.</p>
+    <div class="cfgrade">
+      <label class="larga">Arquivo .gpobak<input id="rs-arq" type="file" accept=".gpobak,application/octet-stream"></label>
+      <label>Senha do arquivo<input id="rs-senha" type="password" autocomplete="new-password"></label>
+    </div>
+    <div class="tools"><button class="btn p" data-act="bkp-restaurar">Restaurar neste servidor</button></div>
+    <div id="rs-msg" class="cfgmsg"></div></div>`;
+}
+function migracaoHTML(){
+  const d = CD.imp;
+  const fontes = d && d.fontes.length ? `<h4 style="margin-top:var(--space-3)">Histórico no banco hoje</h4><div style="overflow:auto"><table class="docs-t"><thead><tr><th>Fonte</th><th>Observações</th><th>Período</th><th>Pessoas-obs.</th></tr></thead><tbody>
+    ${d.fontes.map(f=>`<tr><td><code>${esc(f.fonte)}</code></td><td>${(+f.linhas).toLocaleString('pt-BR')}</td><td>${fmtD(f.inicio)} a ${fmtD(f.fim)}</td><td>${f.pessoas!=null?(+f.pessoas).toLocaleString('pt-BR'):'–'}</td></tr>`).join('')}</tbody></table></div>` : (d ? '<p class="muted">Ainda não há histórico importado no banco.</p>' : '');
+  const exec = d && d.execucoes.length ? `<h4 style="margin-top:var(--space-3)">Execuções da importação</h4><div style="overflow:auto"><table class="docs-t"><thead><tr><th>Quando</th><th>Fonte</th><th>Arquivo</th><th>Resultado</th><th>Quem</th></tr></thead><tbody>
+    ${d.execucoes.map(x=>`<tr><td>${fmtDH(x.em)}</td><td><code>${esc(x.fonte)}</code></td><td>${esc(x.arquivo)}</td>
+      <td>${x.status==='sucesso'?`<span class="selo pk">sucesso</span> ${x.importados} obs.${x.wrench_time!=null?' · HP '+(x.wrench_time*100).toFixed(1)+'%':''}`:`<span class="selo fk">erro</span> ${esc((x.mensagem||'').slice(0,80))}`}</td><td>${esc(x.usuario||'')}</td></tr>`).join('')}</tbody></table></div>` : '';
+  return `${secHead('Migração legada — planilha de amostragem (Excel → PostgreSQL)')}
+    <div class="card"><p class="muted" style="margin:0 0 6px">Importa a planilha <b>TD 1 Am KW ROT ArcelorMittal_CE 2026</b> (aba <code>ENTRADA DADOS</code>) para a tabela <code>historico</code> do banco. A rotina roda numa <b>transação</b> (falhou, nada é gravado) e é <b>idempotente por fonte</b>: reimportar a mesma fonte substitui os registros dela, sem duplicar. Datas e números em formato brasileiro são tratados automaticamente.</p>
+    <div class="cfgrade">
+      <label class="larga">Arquivo Excel (.xlsx)<input id="imp-arq" type="file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+      <label>Fonte (identificador)<input id="imp-fonte" value="planilha_TD1_2026"></label>
+      <label>Aba<input id="imp-aba" value="ENTRADA DADOS"></label>
+      <label>Cliente<input id="imp-cliente" value="ArcelorMittal"></label>
+      <label>Contrato<input id="imp-contrato" value="KW Rotina CE 2026"></label>
+    </div>
+    <div class="tools"><button class="btn p" data-act="imp-exec">Importar para o banco</button><button class="btn" data-act="cfg-reload" data-v="migracao">Atualizar</button></div>
+    <div id="imp-msg" class="cfgmsg"></div><div id="imp-log" class="implog" aria-live="polite"></div>
+    ${fontes}${exec}</div>`;
+}
+function auditoriaHTML(){
+  const L = CD.aud;
+  return `${secHead('Auditoria do sistema', `<button class="btn" data-act="cfg-reload" data-v="auditoria">Atualizar</button>`)}
+    <p class="muted" style="margin:0 0 8px">Últimos eventos de login, configuração e importação registrados pela API (tabela <code>sistema.auditoria</code>).</p>
+    ${L ? `<div class="card" style="overflow:auto"><table class="docs-t"><thead><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Alvo</th><th>IP</th></tr></thead><tbody>
+      ${L.map(a=>`<tr><td>${fmtDH(a.em)}</td><td>${esc(a.usuario||'—')}</td><td><code>${esc(a.acao)}</code></td><td>${esc(a.alvo||'')}</td><td>${esc(a.ip||'')}</td></tr>`).join('')||'<tr><td colspan="5">Nada registrado.</td></tr>'}</tbody></table></div>` : '<div class="empty">Carregando…</div>'}`;
+}
+function vConfiguracoes(){
+  if(!CFG_MENU.some(g => g[1].some(i => i[0]===UI.cfgTab))) UI.cfgTab = 'autenticacao';
+  const crumb = `<div class="crumb">Sistema › Configurações</div><h2>Configurações do sistema</h2>`;
+  if(!API.on) return crumb + `<div class="card"><h4>A API corporativa não está disponível neste endereço</h4>
+    <p>Esta tela administra a <b>autenticação híbrida</b> (senha local, LDAP/Active Directory, código por e-mail e Microsoft Entra ID), os <b>usuários e perfis</b>, a <b>conexão Supabase</b> e a <b>importação da planilha legada</b> — tudo servido pela API do sistema (<code>backend/api</code>).</p>
+    <ol><li>No servidor da aplicação, suba o ambiente: <code>docker compose up -d</code> (passo a passo em <b>DEPLOY.md</b>).</li>
+    <li>Abra o painel pelo endereço do servidor (ex.: <code>http://servidor:8095</code>) — o nginx publica o painel e a API no mesmo endereço.</li>
+    <li>Entre como administrador (conta local <code>admin</code> ou outro provedor habilitado).</li></ol>
+    <p class="muted">No GitHub Pages (sem API) o painel continua funcionando com o login por matrícula; só esta administração fica indisponível. A documentação da aba <b>Docs</b> funciona em qualquer modo.</p></div>`;
+  if(!API.user) return crumb + `<div class="card"><h4>Entre pelo login corporativo</h4>
+    <p>Você está no painel pela sessão direta do Supabase. Para administrar o sistema, entre também pelo login corporativo (admin, LDAP, código ou Microsoft).</p>
+    <div class="tools"><button class="btn p" data-act="cfg-login">Entrar no sistema</button></div></div>`;
+  if(API.user.perfil!=='administrador') return crumb + `<div class="banner">Somente administradores abrem as Configurações. Você está como <b>${esc(API.user.email)}</b> (perfil ${esc(API.user.perfil)}).</div>`;
+  queueMicrotask(() => carregarCfg(UI.cfgTab));
+  const item = ([t,r]) => `<button type="button" data-act="cfgtab" data-v="${t}" ${UI.cfgTab===t?'aria-current="page"':''}><span class="mi">${r}</span></button>`;
+  const corpo = { autenticacao: () => CD.erro?errmsg(CD.erro):(provedoresHTML()+smtpHTML()+entraHTML()+ldapHTML()),
+                  'usuarios-api': usuariosApiHTML, conexao: conexaoHTML, copia: copiaHTML, psuite: psuiteHTML,
+                  backup: backupHTML, migracao: migracaoHTML, auditoria: auditoriaHTML }[UI.cfgTab];
+  return `${crumb}
+  <p class="muted" style="margin:-6px 0 0">Conectado como <b>${esc(API.user.nome||API.user.email)}</b> (${esc(API.user.perfil)}) · sessão até ${fmtDH(API.user.sessao_expira_em)}</p>
+  <div class="cfg"><nav class="cfg-menu" aria-label="Configurações">${CFG_MENU.map(g => `<div><p>${g[0]}</p>${g[1].map(item).join('')}</div>`).join('')}</nav>
+  <section class="cfg-corpo">${CD.erro && UI.cfgTab!=='autenticacao' ? errmsg(CD.erro) : ''}${corpo()}</section></div>`;
+}
+/* ---------- ações das Configurações (gravação via API) ---------- */
+async function provToggle(tipo, ligado, el){
+  try{ await apiFetch('/auth/provedores/'+tipo, {habilitado:ligado}, 'PUT'); cfgMsg('prov-msg', okmsg('Forma de entrada '+(ligado?'habilitada':'desabilitada')+'.')); API.provedores = await apiFetch('/auth/provedores'); CD.prov = API.provedores; }
+  catch(e){ if(el) el.checked = !ligado; cfgMsg('prov-msg', errmsg(e.message)); }
+}
+async function smtpSalvar(){
+  try{ const r = await apiFetch('/auth/email/configuracao', { host:$('#sm-host').value, porta:+$('#sm-porta').value||587, starttls:$('#sm-starttls').checked,
+      usuario:$('#sm-usuario').value, remetente:$('#sm-remetente').value, senha:$('#sm-senha').value||null }, 'PUT');
+    cfgMsg('sm-msg', okmsg(r.mensagem)); carregarCfg('autenticacao', true); }
+  catch(e){ cfgMsg('sm-msg', errmsg(e.message)); }
+}
+async function smtpTestar(){ try{ const r = await apiFetch('/auth/email/testar', {}); cfgMsg('sm-msg', okmsg(r.mensagem)); }catch(e){ cfgMsg('sm-msg', errmsg(e.message)); } }
+async function entraSalvar(){
+  try{ const r = await apiFetch('/auth/entra/configuracao', { tenant_id:$('#en-tenant').value, client_id:$('#en-client').value,
+      redirect_uri:$('#en-redirect').value, client_secret:$('#en-secret').value||null }, 'PUT');
+    cfgMsg('en-msg', okmsg(r.mensagem)); carregarCfg('autenticacao', true); }
+  catch(e){ cfgMsg('en-msg', errmsg(e.message)); }
+}
+async function entraTestar(){ try{ const r = await apiFetch('/auth/entra/testar', {}); cfgMsg('en-msg', (r.ok?okmsg:errmsg)(r.mensagem)); }catch(e){ cfgMsg('en-msg', errmsg(e.message)); } }
+async function ldapSalvar(){
+  try{ const r = await apiFetch('/auth/ldap/configuracao', { url:$('#ld-url').value, base_dn:$('#ld-base').value, bind_dn:$('#ld-bind').value,
+      bind_senha:$('#ld-senha').value||null, start_tls:$('#ld-tls').checked, validar_certificado:$('#ld-cert').checked,
+      filtro_usuario:$('#ld-filtro').value, atributo_email:$('#ld-ae').value, atributo_nome:$('#ld-an').value, timeout_s:+$('#ld-timeout').value||10 }, 'PUT');
+    cfgMsg('ld-msg', okmsg(r.mensagem)); carregarCfg('autenticacao', true); }
+  catch(e){ cfgMsg('ld-msg', errmsg(e.message)); }
+}
+async function ldapTestar(){ try{ const r = await apiFetch('/auth/ldap/testar', {usuario_exemplo:$('#ld-exemplo').value||null}); cfgMsg('ld-msg', (r.ok?okmsg:errmsg)(r.mensagem)); }catch(e){ cfgMsg('ld-msg', errmsg(e.message)); } }
+async function usuApiSalvar(){
+  try{ await apiFetch('/usuarios', { email:$('#us-email').value, nome:$('#us-nome').value, perfil:$('#us-perfil').value });
+    UI.usuApiNew = false; toast('Usuário cadastrado.'); carregarCfg('usuarios-api', true); }
+  catch(e){ cfgMsg('us-msg', errmsg(e.message)); }
+}
+async function usuApiPatch(id, dados){
+  try{ await apiFetch('/usuarios/'+id, dados, 'PATCH'); cfgMsg('usl-msg',''); carregarCfg('usuarios-api', true); }
+  catch(e){ cfgMsg('usl-msg', errmsg(e.message)); carregarCfg('usuarios-api', true); }
+}
+/* as abas redesenham ao recarregar: a mensagem é escrita DEPOIS do reload para não ser apagada */
+async function chaveSalvar(){
+  const b = document.querySelector('[data-act=chave-save]'); if(b){ b.disabled = true; b.textContent = 'Testando no Supabase…'; }
+  cfgMsg('cs-msg', '<div class="empty">Testando a chave no Supabase…</div>');
+  try{ const r = await apiFetch('/supabase/chave-secreta', { chave:$('#cs-chave').value }, 'PUT');
+    await carregarCfg('conexao', true); cfgMsg('cs-msg', (r.migracao_ok===false?errmsg:okmsg)(r.mensagem)); }
+  catch(e){ cfgMsg('cs-msg', errmsg(e.message)); }
+  finally{ const b2 = document.querySelector('[data-act=chave-save]'); if(b2){ b2.disabled = false; b2.textContent = 'Testar no Supabase e salvar'; } }
+}
+async function chaveRemover(){
+  if(!confirm('Remover a chave secreta? O painel pelo login corporativo perde o acesso ao Supabase até cadastrar outra.')) return;
+  try{ const r = await apiFetch('/supabase/chave-secreta', undefined, 'DELETE'); await carregarCfg('conexao', true); cfgMsg('cs-msg', okmsg(r.mensagem)); }
+  catch(e){ cfgMsg('cs-msg', errmsg(e.message)); }
+}
+/* ---------- cópia local, fonte e agenda ---------- */
+async function copiaIniciar(){
+  const d = CD.cop||{}, locais = d.locais||{}, tem = (locais.docs||locais.fato||locais.historico);
+  let confirmacao;
+  if(tem){
+    confirmacao = prompt('A cópia local já tem '+(locais.docs||0)+' documentos e '+(locais.historico||0)+' observações, que serão SUBSTITUÍDOS pelo que está no Supabase (o Supabase não muda).\n\nDigite SUBSTITUIR para confirmar:');
+    if(confirmacao===null) return;
+  }
+  try{ const r = await apiFetch('/copias', { confirmacao }); UI.copVer = r.id; await carregarCfg('copia', true); cfgMsg('cp-msg', okmsg('Cópia #'+r.id+' iniciada.')); }
+  catch(e){ cfgMsg('cp-msg', errmsg(e.message)); }
+}
+async function copiaCancelar(id){
+  try{ const r = await apiFetch('/copias/'+id+'/cancelar', {}); await carregarCfg('copia', true); cfgMsg('cp-msg', okmsg(r.mensagem)); }
+  catch(e){ cfgMsg('cp-msg', errmsg(e.message)); }
+}
+async function agendaSalvar(){
+  try{ const r = await apiFetch('/config/copia-agendada', { ativa:$('#ag-ativa').checked,
+      horarios:[$('#ag-h1').value, $('#ag-h2').value].filter(Boolean) }, 'PUT');
+    await carregarCfg('copia', true); cfgMsg('ag-msg', okmsg(r.mensagem)); }
+  catch(e){ cfgMsg('ag-msg', errmsg(e.message)); }
+}
+async function fonteSalvar(){
+  const el = document.querySelector('input[name=fonte-op]:checked');
+  try{ const r = await apiFetch('/config/fonte-dados', { fonte: el?el.value:'supabase' }, 'PUT');
+    await carregarCfg('copia', true); cfgMsg('fonte-msg', okmsg(r.mensagem)); }
+  catch(e){ cfgMsg('fonte-msg', errmsg(e.message)); }
+}
+/* ---------- Efetivo (PSuite ou consulta SQL) ---------- */
+async function psFonteSalvar(){
+  const el = document.querySelector('input[name=ps-fonte-op]:checked');
+  try{ const r = await apiFetch('/psuite/fonte', { fonte: el?el.value:'psuite' }, 'PUT');
+    CD.psPrev = null;                   // a lista anterior era da outra fonte
+    await carregarCfg('psuite', true); cfgMsg('ps-fonte-msg', okmsg(r.mensagem)); }
+  catch(e){ cfgMsg('ps-fonte-msg', errmsg(e.message)); }
+}
+async function psSalvar(){
+  try{ const r = await apiFetch('/psuite/configuracao', { url:$('#ps-url').value, token:$('#ps-token').value||null,
+      filtro:{ SITUAC: $('#ps-situac').value.split(',').map(s=>s.trim()).filter(Boolean) },
+      tamanho_pagina:+$('#ps-tam').value||200 }, 'PUT');
+    await carregarCfg('psuite', true); cfgMsg('ps-msg', okmsg(r.mensagem)); }
+  catch(e){ cfgMsg('ps-msg', errmsg(e.message)); }
+}
+async function psSqlSalvar(){
+  try{ const r = await apiFetch('/psuite/sql', { motor:$('#pq-motor').value, host:$('#pq-host').value,
+      porta:+$('#pq-porta').value||null, banco:$('#pq-banco').value, usuario:$('#pq-usuario').value,
+      senha:$('#pq-senha').value||null, query:$('#pq-query').value||null }, 'PUT');
+    await carregarCfg('psuite', true); cfgMsg('pq-msg', okmsg(r.mensagem)); }
+  catch(e){ cfgMsg('pq-msg', errmsg(e.message)); }
+}
+async function psTestar(fonte){
+  const id = fonte==='sql' ? 'pq-msg' : 'ps-msg';
+  cfgMsg(id, '<div class="empty">Testando…</div>');
+  try{ const r = await apiFetch('/psuite/testar', fonte?{fonte}:{});
+    cfgMsg(id, (r.ok?okmsg:errmsg)(r.mensagem + (r.exemplo?' Exemplo: '+r.exemplo.matricula+' — '+r.exemplo.nome+'.':'') + (r.campos&&r.campos.length?' Campos: '+r.campos.join(', ')+'.':''))); }
+  catch(e){ cfgMsg(id, errmsg(e.message)); }
+}
+async function psAtualizarEfetivo(){
+  const b = document.querySelector('[data-act=ps-atualizar]'); if(b){ b.disabled = true; b.textContent = 'Consultando a fonte…'; }
+  cfgMsg('pe-msg', '<div class="empty">Consultando a fonte e gravando no banco…</div>');
+  try{ const r = await apiFetch('/psuite/atualizar', {});
+    CD.psPrev = null;                     // a lista anterior era do retrato antigo
+    await carregarCfg('psuite', true); cfgMsg('pe-msg', okmsg(r.mensagem)); }
+  catch(e){ cfgMsg('pe-msg', errmsg(e.message)); }
+  finally{ const b2 = document.querySelector('[data-act=ps-atualizar]'); if(b2){ b2.disabled = false; b2.textContent = 'Atualizar efetivo agora'; } }
+}
+async function psAgendaSalvar(){
+  try{ const r = await apiFetch('/config/efetivo-agendado', { ativa:$('#pe-ativa').checked,
+      horarios:[$('#pe-h1').value, $('#pe-h2').value].filter(Boolean) }, 'PUT');
+    await carregarCfg('psuite', true); cfgMsg('pe-msg', okmsg(r.mensagem)); }
+  catch(e){ cfgMsg('pe-msg', errmsg(e.message)); }
+}
+async function psPrevia(){
+  UI.psNome = $('#ps-f-nome') ? $('#ps-f-nome').value.trim() : '';
+  UI.psMat  = $('#ps-f-mat') ? $('#ps-f-mat').value.trim() : '';
+  UI.psSit  = $('#ps-f-sit') ? $('#ps-f-sit').value.trim() : '';
+  cfgMsg('ps-sync-msg', '<div class="empty">Consultando o efetivo…</div>');
+  try{
+    CD.psPrev = await apiFetch('/psuite/efetivo?pagina=1&tamanho=50&nome='+encodeURIComponent(UI.psNome)+'&matricula='+encodeURIComponent(UI.psMat)+'&situacao='+encodeURIComponent(UI.psSit));
+    cfgMsg('ps-sync-msg',''); render();
+  }catch(e){ cfgMsg('ps-sync-msg', errmsg(e.message)); }
+}
+function psSelecionadas(){ return [...document.querySelectorAll('[data-psm]:checked')].map(el=>el.dataset.psm); }
+async function psAcesso(acao){
+  const logEl = $('#ps-sync-log'), log = t => { if(logEl){ logEl.textContent += t + '\n'; logEl.scrollTop = logEl.scrollHeight; } };
+  const matriculas = psSelecionadas();
+  if(!matriculas.length){ cfgMsg('ps-sync-msg', errmsg('Marque na lista as pessoas do efetivo primeiro (Buscar no efetivo).')); return; }
+  const verbo = acao==='liberar' ? 'Liberar o acesso ao /campo/ para' : 'REVOGAR o acesso ao /campo/ de';
+  if(!confirm(verbo+' '+matriculas.length+' pessoa(s)?\n\n'+matriculas.slice(0,20).join(', ')+(matriculas.length>20?'…':''))) return;
+  if(logEl) logEl.textContent = ''; cfgMsg('ps-sync-msg','<div class="empty">Aplicando…</div>');
+  try{
+    const r = await apiFetch('/psuite/acesso', { acao, matriculas, senha_inicial: $('#ps-senha').value||null });
+    UI.usu = null;                      // Cadastros › Usuários do app recarrega
+    CD.ps = await apiFetch('/psuite/configuracao').catch(()=>CD.ps);
+    await psPrevia();                   // a lista volta com o estado novo das contas (redesenha a aba)
+    (r.falhas||[]).forEach(f=>{ const l2 = $('#ps-sync-log'); if(l2) l2.textContent += 'FALHA: '+f+'\n'; });
+    cfgMsg('ps-sync-msg', (r.falhas&&r.falhas.length?errmsg:okmsg)(r.mensagem));
+  }catch(e){ log('ERRO: '+e.message); cfgMsg('ps-sync-msg', errmsg(e.message)); }
+}
+function psMarcarTodos(){
+  const caixas = [...document.querySelectorAll('[data-psm]')];
+  const ligar = caixas.some(c=>!c.checked);
+  caixas.forEach(c=>{ c.checked = ligar; });
+}
+/* ---------- backup / restauração ---------- */
+async function backupGerar(){
+  const senha = $('#bk-senha').value;
+  cfgMsg('bk-msg','');
+  try{
+    const r = await fetch('/api/v1/sistema/backup', { method:'POST', credentials:'same-origin',
+      headers:{'Content-Type':'application/json'}, body:JSON.stringify({senha}) });
+    if(!r.ok){ let j=null; try{ j=await r.json(); }catch(e){} throw new Error((j&&j.detail)||('HTTP '+r.status)); }
+    const nome = ((r.headers.get('Content-Disposition')||'').match(/filename="([^"]+)"/)||[])[1] || 'gpo-backup.gpobak';
+    const url = URL.createObjectURL(await r.blob());
+    const a = document.createElement('a'); a.href = url; a.download = nome; a.click();
+    setTimeout(()=>URL.revokeObjectURL(url), 5000);
+    cfgMsg('bk-msg', okmsg('Backup gerado: '+nome+'. Guarde a senha — sem ela o arquivo não abre.'));
+  }catch(e){ cfgMsg('bk-msg', errmsg(e.message)); }
+}
+async function backupRestaurar(){
+  const f = $('#rs-arq') && $('#rs-arq').files[0];
+  if(!f){ cfgMsg('rs-msg', errmsg('Escolha o arquivo .gpobak.')); return; }
+  if(!confirm('Restaurar o backup "'+f.name+'" neste servidor? Configurações e provedores serão substituídos.')) return;
+  try{
+    const conteudo = await f.text();
+    const r = await apiFetch('/sistema/restaurar', { senha:$('#rs-senha').value, conteudo });
+    cfgMsg('rs-msg', okmsg(r.mensagem+' ('+Object.entries(r.contagens).map(([k,v])=>v+' '+k).join(', ')+')'));
+    Object.keys(CD.ok).forEach(k=>CD.ok[k]=false);   // tudo recarrega da próxima vez
+  }catch(e){ cfgMsg('rs-msg', errmsg(e.message)); }
+}
+async function importarLegado(){
+  const inp = $('#imp-arq'), f = inp && inp.files[0];
+  const logEl = $('#imp-log'), log = t => { if(logEl){ logEl.textContent += t + '\n'; logEl.scrollTop = logEl.scrollHeight; } };
+  if(!f){ cfgMsg('imp-msg', errmsg('Escolha o arquivo Excel (.xlsx) da planilha de amostragem.')); return; }
+  const fd = new FormData();
+  fd.append('arquivo', f);
+  fd.append('fonte', ($('#imp-fonte').value||'').trim() || 'planilha_TD1_2026');
+  fd.append('aba', ($('#imp-aba').value||'').trim() || 'ENTRADA DADOS');
+  fd.append('cliente', ($('#imp-cliente').value||'').trim());
+  fd.append('contrato', ($('#imp-contrato').value||'').trim());
+  const b = document.querySelector('[data-act=imp-exec]'); if(b){ b.disabled = true; b.textContent = 'Importando…'; }
+  cfgMsg('imp-msg',''); if(logEl) logEl.textContent = '';
+  log('Enviando "'+f.name+'" ('+(f.size/1048576).toFixed(1)+' MB) para a API…');
+  log('A importação roda numa transação: em caso de falha, nada é gravado.');
+  try{
+    const r = await apiForm('/importacao/historico', fd);
+    log('Importação concluída.');
+    log('Fonte "'+r.fonte+'": '+r.importados+' observações ('+r.ignorados+' linha(s) sem data ignoradas; '+r.sem_situacao+' sem situação → NC).');
+    if(r.substituidos) log(r.substituidos+' registros da importação anterior foram substituídos (idempotência por fonte).');
+    log('Período: '+r.inicio+' a '+r.fim+' · pessoas-observações: '+r.pessoas+'.');
+    if(r.wrench_time!=null) log('Horas Produtivas (01): '+(r.wrench_time*100).toFixed(1)+'% · Taxa de utilização (01+02): '+(r.utilizacao*100).toFixed(1)+'%.');
+    cfgMsg('imp-msg', okmsg(r.mensagem));
+    HIST.base = null; HIST.baseTried = false; HIST.dados = null; HIST.key = '';   // o painel recarrega o histórico novo
+    CD.imp = await apiFetch('/importacao/historico').catch(() => CD.imp);
+  }catch(e){ log('ERRO: '+e.message); cfgMsg('imp-msg', errmsg(e.message)); }
+  finally{ if(b){ b.disabled = false; b.textContent = 'Importar para o banco'; } }
+}
+
+/* =====================================================================
+   VIEW: DOCS (documentação técnica integrada)
+   ===================================================================== */
+function docsDiagrama(){
+  const cx = (x,y,w,h,titulo,linhas,cor) => { const lh = 15, th = 20;
+    return `<rect x="${x}" y="${y}" width="${w}" height="${th+linhas.length*lh+8}" rx="4" fill="#fff" stroke="#276342"/>
+      <rect x="${x}" y="${y}" width="${w}" height="${th}" rx="4" fill="${cor||'#276342'}"/>
+      <text x="${x+w/2}" y="${y+14}" text-anchor="middle" fill="#fff" font-weight="700">${titulo}</text>
+      ${linhas.map((l,i)=>`<text x="${x+8}" y="${y+th+13+i*lh}" fill="#201e1e">${l}</text>`).join('')}`; };
+  const seta = (x1,y1,x2,y2,tracejada) => `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="#4f534d" fill="none" ${tracejada?'stroke-dasharray="4 3"':''} marker-end="url(#pt)"/>`;
+  return `<div class="diag"><svg viewBox="0 0 980 420" width="980" height="420" font-family="Arial" font-size="11" role="img" aria-label="Diagrama das tabelas do GPO">
+    <defs><marker id="pt" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0 L7 3 L0 6 z" fill="#4f534d"/></marker></defs>
+    <text x="16" y="24" font-size="13" font-weight="700" fill="#183e2a">schema public (dados do GPO · Supabase)</text>
+    ${cx(16, 40, 180, 0+0, 'auth.users', ['id uuid PK','email'], '#92978f')}
+    ${cx(16, 120, 180, 0, 'perfis', ['user_id uuid PK FK','matricula UNIQUE','nome · papel · ativo','responsavel_id'])}
+    ${cx(230, 40, 200, 0, 'docs (sincronização)', ['(store, id) PK','data jsonb · rev','deleted · criado_por'])}
+    ${cx(230, 150, 200, 0, 'fato', ['apontamento_id','data_iso · área · etapa','situação 01–12 · minutos','pessoa_horas · na_base'])}
+    ${cx(460, 40, 200, 0, 'historico (planilha)', ['id PK · fonte (idempotência)','data_iso · hora · semana','planta_total · especialidade','situacao_cod · grupo · qtde'])}
+    ${cx(460, 170, 200, 0, 'auditoria (GPO)', ['id PK · quando · usuario','acao · store · doc_id'])}
+    <text x="16" y="265" font-size="13" font-weight="700" fill="#183e2a">schema sistema (autenticação híbrida · API corporativa)</text>
+    ${cx(16, 280, 180, 0, 'sistema.usuarios', ['id PK · email UNIQUE','perfil · ativo','senha_hash (admin)'], '#1f5036')}
+    ${cx(230, 280, 190, 0, 'sistema.sessoes', ['id uuid PK','usuario_id FK','token_hash · expira_em'], '#1f5036')}
+    ${cx(455, 280, 215, 0, 'sistema.provedores_autenticacao', ['tipo PK (senha · email_codigo','· entra_id · ldap)','parametros · segredos_cifrados'], '#1f5036')}
+    ${cx(705, 280, 180, 0, 'sistema.importacoes', ['id PK · em · fonte','importados · status','wrench_time · usuario_id'], '#1f5036')}
+    ${cx(705, 40, 180, 0, 'sistema.conexoes', ['supabase · psuite','url · anon_key','segredos cifrados'], '#1f5036')}
+    ${cx(705, 150, 180, 0, 'sistema.auditoria', ['em · usuario_id · acao','alvo · ip'], '#1f5036')}
+    ${seta(106, 120, 106, 100)}                       <!-- perfis → auth.users -->
+    ${seta(330, 150, 330, 128, true)}                 <!-- fato ← docs (gerado por sync_push) -->
+    ${seta(325, 280, 196, 310)}                       <!-- sessoes → usuarios -->
+    ${seta(560, 280, 196, 320, true)}                 <!-- provedores ~ usuarios (identidades) -->
+    ${seta(760, 280, 196, 330, true)}                 <!-- importacoes → usuarios -->
+    ${seta(760, 280, 560, 108, true)}                 <!-- importacoes → historico (grava) -->
+    <text x="700" y="415" fill="#4f534d">linha cheia = chave estrangeira · tracejada = relação lógica</text>
+  </svg></div>`;
+}
+const DOCS_ABAS = [['visao','Arquitetura'],['auth','Autenticação e acesso'],['dados','Dicionário de dados'],['importacao','Importação do histórico'],['operacao','Operação e administração']];
+function docsVisao(){
+  return `<div class="card"><h3>O que é o GPO</h3>
+  <p>App de campo + painel + banco compartilhado para registrar a <b>rotina diária por área</b>, os <b>impactos</b> de cada etapa e classificar o tempo nas 12 situações do <b>método Solomon</b>. A planilha de amostragem legada vive no banco como <b>histórico</b> e soma-se aos lançamentos do aplicativo na base única do painel.</p>
+  <h3>Arquitetura</h3>
+  <ul>
+    <li><b>Frontend</b>: páginas estáticas em <code>web/</code> — painel (esta página), app de campo (<code>web/campo/</code>, instalável no celular, offline-first) e o sub-app React (<code>painel-react/</code>, KW Tree Grid e gráficos).</li>
+    <li><b>Banco e autenticação de dados</b>: projeto <b>Supabase</b> (PostgreSQL + Auth + Edge Function <code>admin-usuarios</code>). Toda escrita passa por RPC <code>security definer</code> (<code>sync_push</code>/<code>sync_pull</code>) com RLS; o cliente nunca grava direto nas tabelas.</li>
+    <li><b>API corporativa</b> (<code>backend/api</code>, FastAPI): autenticação híbrida (sessão própria em cookie HttpOnly), usuários e perfis, conexão Supabase pela chave secreta (service_role), cópia local dos dados, efetivo das matrículas (API do PSuite ou consulta SQL), backup do sistema, importação da planilha legada e auditoria. Guarda tudo no schema <code>sistema</code> do mesmo PostgreSQL.</li>
+    <li><b>Publicação</b>: GitHub Pages (painel + campo, sem API) e/ou servidor corporativo com <code>docker compose</code> (nginx serve <code>web/</code> e faz proxy de <code>/api</code> — mesmo endereço, sem CORS).</li>
+  </ul>
+  <h3>Diagrama de dados</h3>${docsDiagrama()}
+  <h3>Fluxo dos dados</h3>
+  <ol><li>O operador aponta no celular (ou no painel) → grava local (IndexedDB) → fila → <code>sync_push</code> → tabelas <code>docs</code> e <code>fato</code>.</li>
+  <li>A planilha legada é importada em Configurações › Migração legada → tabela <code>historico</code>.</li>
+  <li>O painel soma histórico + apontamentos (1 coleta = 60 min de uma pessoa, ajustável) e mostra Horas Produtivas, utilização, rankings, Gantt e o mapa de calor.</li></ol></div>`;
+}
+function docsAuth(){
+  return `<div class="card"><h3>Formas de entrada (login híbrido)</h3>
+  <table class="docs-t"><thead><tr><th>Forma</th><th>Como funciona</th><th>Para quem</th></tr></thead><tbody>
+  <tr><td><b>Senha do administrador</b></td><td>Conta local <code>admin</code>; a senha vive como hash <code>PBKDF2-SHA256</code> (600 mil iterações) em <code>sistema.usuarios.senha_hash</code>. Bloqueio após 5 falhas em 5 minutos.</td><td>Administração e contingência</td></tr>
+  <tr><td><b>Rede corporativa (LDAP/AD)</b></td><td>A API faz bind de serviço no controlador de domínio, busca o usuário pelo filtro (<code>sAMAccountName</code>) e confere a senha com um bind do próprio usuário. A senha nunca é gravada.</td><td>Todos os usuários do domínio</td></tr>
+  <tr><td><b>Código por e-mail</b></td><td>Código de 6 dígitos por SMTP, válido por 10 minutos, uso único, 5 tentativas; só o HMAC do código fica no banco.</td><td>Quem está fora do domínio</td></tr>
+  <tr><td><b>Microsoft (Entra ID)</b></td><td>OpenID Connect (authorization code + PKCE) com cliente confidencial na API. Numa máquina corporativa já conectada, entra sem redigitar a senha (SSO).</td><td>Contas Microsoft corporativas</td></tr>
+  <tr><td><b>Matrícula (modo direto)</b></td><td>Fluxo original do painel: matrícula + senha no Supabase Auth (<code>matricula@gpo.kwbrasil.com.br</code>). É o único disponível no GitHub Pages e continua valendo como contingência.</td><td>Administradores do GPO</td></tr>
+  </tbody></table>
+  <h3>Sessão e cookies</h3>
+  <ul><li>A sessão da API é um token aleatório num cookie <b>HttpOnly</b> (<code>gpo_sessao</code>, SameSite=Lax); no banco fica só o SHA-256 (<code>sistema.sessoes</code>). Duração padrão: 12 h.</li>
+  <li>Depois do login corporativo, o painel lê e grava pelo servidor (<code>/api/v1/supabase/rpc|tabela|funcao</code>): a API fala com o Supabase pela <b>chave secreta</b> (service_role) — ou serve a <b>cópia local</b>, conforme a fonte ativa — e nenhum token do Supabase chega ao navegador. <code>GET /api/v1/supabase/sessao</code> só informa a fonte.</li>
+  <li>Regras comuns a todos os provedores: domínio de e-mail permitido (<code>kwbrasil.com.br</code>), usuário precadastrado e ativo (exceto <code>admins_iniciais</code>, que entram como administrador no primeiro acesso) e auditoria de cada login.</li></ul>
+  <h3>Perfis (RBAC)</h3>
+  <table class="docs-t"><thead><tr><th>Perfil</th><th>O que pode</th></tr></thead><tbody>
+  <tr><td><b>administrador</b></td><td>Tudo: painel, Configurações (provedores, usuários, conexão, migração legada), auditoria.</td></tr>
+  <tr><td><b>visualizador</b></td><td>Painel (consulta aos resultados); não abre Configurações.</td></tr>
+  <tr><td><b>operador</b></td><td><b>Não acessa o painel</b> — usa o aplicativo de campo (<code>/campo/</code>), que é aberto a todos os perfis de conta do app (matrícula + senha).</td></tr>
+  </tbody></table>
+  <p class="muted">A regra vale no servidor: o painel só recebe a sessão do banco para administrador e visualizador (<code>/supabase/sessao</code> devolve 403 ao operador); Configurações exigem administrador (<code>exigir_admin</code>); no app de campo valem as RLS do Supabase. Proteções extras: o último administrador ativo não pode ser rebaixado/desativado; ninguém altera o próprio acesso; a última forma de entrada habilitada não pode ser desligada.</p></div>`;
+}
+function docsDados(){
+  const t = (titulo, head, linhas) => `<h3>${titulo}</h3><div style="overflow:auto"><table class="docs-t"><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${linhas.map(l=>`<tr>${l.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="card"><p class="muted" style="margin:0">Dicionário das tabelas principais. <span class="selo pk">PK</span> chave primária · <span class="selo fk">FK</span> chave estrangeira.</p>
+  ${t('public.historico — planilha de amostragem importada', ['Coluna','Tipo','Significado'], [
+    ['<code>id</code> <span class="selo pk">PK</span>','bigint','Identidade'],
+    ['<code>fonte</code>','text','Identificador da importação (ex.: <code>planilha_TD1_2026</code>). Reimportar a mesma fonte substitui os registros dela.'],
+    ['<code>data_iso</code> · <code>data</code>','text','Data da observação (AAAA-MM-DD e DD/MM/AAAA)'],
+    ['<code>dia_semana</code> · <code>mes</code> · <code>periodo</code> · <code>semana</code>','text · int','Calendário da planilha (coluna PERÍODO gera a semana)'],
+    ['<code>unidade</code> · <code>hora</code>','text','Unidade e horário da ronda (HH:MM)'],
+    ['<code>planta_total</code> · <code>planta_parcial</code> · <code>un</code>','text','Área e subárea observadas'],
+    ['<code>status</code> · <code>campo_oficina</code> · <code>especialidade</code> · <code>empresa</code> · <code>amostrador</code>','text','Classificações da planilha'],
+    ['<code>cliente</code> · <code>contrato</code>','text','Preenchidos na importação (a planilha não traz)'],
+    ['<code>situacao_cod</code> · <code>situacao</code> · <code>grupo</code>','text','Situação Solomon 01–12 (ou NC) e o grupo PRODUTIVO / SUPLEMENTAR / NÃO PRODUTIVO'],
+    ['<code>qtde</code>','numeric','Pessoas observadas (aceita vírgula decimal na planilha)']])}
+  ${t('public — demais tabelas', ['Tabela','Conteúdo'], [
+    ['<code>perfis</code>','Contas do app (matrícula → <code>auth.users</code> <span class="selo fk">FK</span>), papel admin/operador, ativo'],
+    ['<code>docs</code>','Armazenamento de sincronização: um documento JSON por cadastro/apontamento, com revisão (<code>rev</code>) e exclusão lógica'],
+    ['<code>fato</code>','Uma linha por apontamento × etapa × situação × impacto — é a base dos indicadores do painel'],
+    ['<code>auditoria</code>','Quem salvou/excluiu apontamentos (gravada por <code>sync_push</code>)']])}
+  ${t('schema sistema — autenticação híbrida (API)', ['Tabela','Conteúdo'], [
+    ['<code>sistema.usuarios</code>','Usuários do login corporativo: e-mail, perfil (administrador/operador/visualizador), ativo, <code>senha_hash</code> (só a conta local)'],
+    ['<code>sistema.provedores_autenticacao</code>','Os 4 provedores com parâmetros (SMTP, tenant do Entra, LDAP) e segredos cifrados (Fernet com <code>GPO_SEGREDO</code>)'],
+    ['<code>sistema.sessoes</code>','Sessões do cookie HttpOnly (hash do token, expiração, IP, user-agent)'],
+    ['<code>sistema.codigos_email</code>','HMAC dos códigos enviados, tentativas e uso'],
+    ['<code>sistema.identidades</code>','Vínculo usuário × provedor (primeiro e último uso)'],
+    ['<code>sistema.conexoes</code>','Projeto Supabase (url, anon key, chave secreta cifrada), a API do PSuite (token cifrado) e a consulta SQL do efetivo (senha e consulta cifradas)'],
+    ['<code>sistema.importacoes</code>','Log de cada execução do ETL da planilha (resumo, indicadores e status)'],
+    ['<code>sistema.auditoria</code>','Logins, alterações de configuração, importações — veja em Configurações › Auditoria']])}
+  <h3>Views e funções</h3>
+  <p>Funções RPC do Supabase: <code>sync_push</code> / <code>sync_pull</code> (sincronização), <code>meu_perfil</code>, <code>resumo_hist</code> (agregados do histórico, só admin), <code>backup_json</code>. Endpoints da API: <code>/api/v1/auth/*</code>, <code>/me</code>, <code>/usuarios</code>, <code>/supabase/sessao</code>, <code>/importacao/historico</code>, <code>/auditoria</code>, <code>/saude</code>.</p></div>`;
+}
+function docsImportacao(){
+  return `<div class="card"><h3>Planilha de origem</h3>
+  <p><b>TD 1 Am KW ROT ArcelorMittal_CE 2026</b>, aba <code>ENTRADA DADOS</code>, 17 colunas por posição (A–Q): AMOSTRADOR, ANO, DATA, DIA, MÊS, PERÍODO, UNIDADE, HORA, PLANTA TOTAL, PLANTA PARCIAL, UN, STATUS, CAMPO/OFICINA, ESPECIALIDADE, EMPRESA, SITUAÇÃO ("01 - Trabalhando"), QTDE. A primeira linha é o cabeçalho; linha sem data na coluna C é ignorada.</p>
+  <h3>Como importar</h3>
+  <ol><li><b>Pela tela (recomendado)</b>: Configurações › Migração legada → escolha o arquivo .xlsx → confira fonte, cliente e contrato → <b>Importar para o banco</b>. O card mostra o log da execução, o resumo (observações, período, Horas Produtivas) e o histórico de execuções. Rota restrita a administradores.</li>
+  <li><b>Por linha de comando</b>: <code>python scripts/importar_historico.py "planilha.xlsx"</code> (precisa do <code>.env</code> com a service_role).</li></ol>
+  <h3>Garantias</h3>
+  <ul><li><b>Transação</b>: apagar a fonte antiga + inserir + registrar o log acontecem numa única transação; qualquer falha desfaz tudo (na importação pela tela).</li>
+  <li><b>Idempotência</b>: a fonte identifica a carga; reimportar a mesma fonte substitui os registros dela, sem duplicar. Para manter duas cargas, use fontes diferentes.</li>
+  <li><b>Formatos brasileiros</b>: datas <code>dd/mm/aaaa</code> em texto e números com vírgula (<code>1,5</code> · <code>1.234,5</code>) são convertidos; célula de situação fora do padrão vira <code>NC – Não classificado</code>.</li>
+  <li><b>Sem arquivo no servidor</b>: a planilha sobe pela tela e é processada em memória; nada fica gravado em disco (por isso o repositório ignora <code>*.xlsx</code>).</li></ul>
+  <h3>Depois de importar</h3>
+  <p>O Painel de resultados recarrega o histórico na próxima consulta (base única: planilha + aplicativo). Se a planilha cobrir os mesmos dias já lançados no app, os dois contam — evite sobreposição de períodos.</p></div>`;
+}
+function docsOperacao(){
+  return `<div class="card"><h3>Guia do administrador</h3>
+  <ol><li><b>Subir o ambiente corporativo</b>: copie <code>.env.exemplo</code> para <code>.env</code> (defina <code>GPO_SEGREDO</code> forte) e rode <code>docker compose up -d</code>. Painel em <code>http://servidor:8095</code>, e-mails de teste no Mailpit (<code>:8097</code>), banco local no Adminer (<code>:8096</code>).</li>
+  <li><b>Apontar para a produção</b>: preencha <code>GPO_DATABASE_URL</code> com a connection string do Postgres do projeto Supabase e aplique as migrações com <code>npx supabase db push</code>.</li>
+  <li><b>Primeiro acesso</b>: entre com a conta local <code>admin</code> (a senha padrão de fábrica deve ser trocada: gere um hash com <code>python backend/api/gerar_hash_senha.py</code> e atualize <code>sistema.usuarios</code>).</li>
+  <li><b>Conta de serviço</b>: em Configurações › Conexão Supabase, cadastre a matrícula/senha de uma conta de administrador do GPO — é por ela que o painel lê e grava os dados após o login corporativo.</li>
+  <li><b>Provedores</b>: configure SMTP (código por e-mail), LDAP e/ou Entra ID em Configurações › Autenticação e teste pelos botões de cada card.</li>
+  <li><b>Usuários</b>: cadastre os e-mails em Configurações › Usuários e perfis. Sem precadastro ninguém entra (exceto <code>admins_iniciais</code>).</li>
+  <li><b>Histórico legado</b>: importe a planilha em Configurações › Migração legada.</li></ol>
+  <h3>Guia do usuário final</h3>
+  <ul><li><b>Painel</b>: abra o endereço do servidor e escolha a forma de entrada. Indicadores no Painel de resultados; filtros à esquerda; mapa de calor ao lado.</li>
+  <li><b>App de campo</b>: continua igual — matrícula e senha, offline-first; conta criada em Cadastros › Usuários do app.</li>
+  <li><b>Exportações</b>: Dados / backup → CSV do servidor, CSV do histórico e backup JSON.</li></ul>
+  <h3>Segurança — resumo</h3>
+  <ul><li>Senhas: PBKDF2-SHA256 (local) e bcrypt no Supabase Auth; nunca em claro em log ou API.</li>
+  <li>Segredos de integração cifrados no banco (Fernet, chave <code>GPO_SEGREDO</code> do ambiente).</li>
+  <li>Cookie de sessão HttpOnly + SameSite=Lax; em HTTPS ligue <code>GPO_COOKIE_SEGURO=1</code>.</li>
+  <li>Importação legada e Configurações: só perfil administrador (validado no servidor).</li>
+  <li>Auditoria completa em <code>sistema.auditoria</code> (logins, falhas, alterações, importações).</li></ul>
+  <h3>Solução de problemas</h3>
+  <table class="docs-t"><thead><tr><th>Sintoma</th><th>O que olhar</th></tr></thead><tbody>
+  <tr><td>"A API corporativa não está disponível"</td><td><code>docker compose ps</code> · <code>docker compose logs api</code> · <code>GET /api/v1/saude</code></td></tr>
+  <tr><td>Código por e-mail não chega</td><td>Mailpit (ambiente local) ou card SMTP em Configurações → "Enviar e-mail de teste"</td></tr>
+  <tr><td>LDAP recusa</td><td>Botão "Testar conexão e busca"; o servidor da API precisa alcançar o DC (porta 636/389)</td></tr>
+  <tr><td>"O Supabase recusou a chave" / "chave secreta não está cadastrada"</td><td>Configurações › Conexão Supabase: cole a chave secreta (service_role) do projeto (Settings › API)</td></tr>
+  <tr><td>Importação falhou</td><td>Log no card de Migração legada + Configurações › Auditoria; nada é gravado em caso de erro</td></tr>
+  </tbody></table></div>`;
+}
+function vDocs(){
+  const aba = DOCS_ABAS.some(a => a[0]===UI.docsTab) ? UI.docsTab : 'visao';
+  const corpo = { visao:docsVisao, auth:docsAuth, dados:docsDados, importacao:docsImportacao, operacao:docsOperacao }[aba]();
+  return `<div class="crumb">Sistema › Docs</div><h2>Documentação técnica</h2>
+  <div class="docs criterios"><div class="tabs">${DOCS_ABAS.map(([k,l]) => `<button type="button" data-act="docstab" data-v="${k}" class="${aba===k?'on':''}" ${aba===k?'aria-current="page"':''}>${l}</button>`).join('')}</div>
+  ${corpo}</div>`;
+}
+
+/* =====================================================================
    EVENTOS (delegação)
    ===================================================================== */
 const main = $('#main');
@@ -2870,6 +3760,7 @@ document.addEventListener('click', e => {
   const a = b.dataset.act, i = +b.dataset.i, j = +b.dataset.j, d = UI.draft;
   switch(a){
     case 'nav': go(b.dataset.v); break;
+    case 'umenu': UI.umenu=!UI.umenu; renderUsuario(); break;
     case 'cadtab': if(UI.cadTab!==b.dataset.v) fecharForms(); UI.cadTab=b.dataset.v; render(); if(UI.cadTab==='usuarios') carregarUsuarios(); break;
     case 'usu-edit': UI.usuEdit=b.dataset.m; UI.usuNew=false; render(); $('[data-usuform]')?.scrollIntoView({block:'center'}); break;
     case 'usu-new': UI.usuEdit=''; UI.usuNew=true; render(); $('[data-uf=resp]')?.focus(); break;
@@ -2888,6 +3779,42 @@ document.addEventListener('click', e => {
     case 'planta-modelo': plantaModelo(); break;
     case 'map-fclear': UI.map.ano=''; UI.map.mes=''; UI.map.de=''; UI.map.ate=''; UI.mapSel=[]; UI._ms='[]'; render(); break;
     case 'crittab': if(UI.critTab!==b.dataset.v) fecharForms(); UI.critTab = b.dataset.v; render(); break;
+    /* configurações (API corporativa) e docs */
+    case 'cfgtab': UI.cfgTab = b.dataset.v; UI.usuApiNew = false; render(); carregarCfg(UI.cfgTab); break;
+    case 'docstab': UI.docsTab = b.dataset.v; render(); window.scrollTo(0,0); break;
+    case 'cfg-reload': carregarCfg(b.dataset.v || UI.cfgTab, true); toast('Atualizando…'); break;
+    case 'cfg-login': GATE.passo = 'ms'; mostrarGate(); break;
+    case 'smtp-save': smtpSalvar(); break;
+    case 'smtp-test': smtpTestar(); break;
+    case 'entra-save': entraSalvar(); break;
+    case 'entra-test': entraTestar(); break;
+    case 'ldap-save': ldapSalvar(); break;
+    case 'ldap-test': ldapTestar(); break;
+    case 'usuapi-new': UI.usuApiNew = true; render(); $('#us-email')?.focus(); break;
+    case 'usuapi-cancel': UI.usuApiNew = false; render(); break;
+    case 'usuapi-save': usuApiSalvar(); break;
+    case 'usuapi-toggle': usuApiPatch(b.dataset.id, {ativo: b.dataset.on!=='1'}); break;
+    case 'chave-save': chaveSalvar(); break;
+    case 'chave-del': chaveRemover(); break;
+    case 'copia-exec': copiaIniciar(); break;
+    case 'copia-cancelar': copiaCancelar(b.dataset.id); break;
+    case 'copia-ver': UI.copVer = +b.dataset.id; carregarCfg('copia', true); break;
+    case 'agenda-save': agendaSalvar(); break;
+    case 'fonte-save': fonteSalvar(); break;
+    case 'ps-fonte-save': psFonteSalvar(); break;
+    case 'ps-atualizar': psAtualizarEfetivo(); break;
+    case 'pe-agenda-save': psAgendaSalvar(); break;
+    case 'ps-save': psSalvar(); break;
+    case 'ps-test': psTestar('psuite'); break;
+    case 'pq-save': psSqlSalvar(); break;
+    case 'pq-test': psTestar('sql'); break;
+    case 'ps-previa': psPrevia(); break;
+    case 'ps-marcar': psMarcarTodos(); break;
+    case 'ps-liberar': psAcesso('liberar'); break;
+    case 'ps-revogar': psAcesso('revogar'); break;
+    case 'bkp-gerar': backupGerar(); break;
+    case 'bkp-restaurar': backupRestaurar(); break;
+    case 'imp-exec': importarLegado(); break;
     case 'fp-mobile': UI.fpMobile = !UI.fpMobile; render(); break;
     case 'pv-z': pvZoom(+b.dataset.d); break;
     case 'pv-fit': pvFit(); break;
@@ -2982,6 +3909,8 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target, d = UI.draft;
+  if(t.dataset && t.dataset.prov !== undefined && t.type==='checkbox'){ provToggle(t.dataset.prov, t.checked, t); return; }
+  if(t.dataset && t.dataset.usuperfil){ usuApiPatch(t.dataset.usuperfil, {perfil:t.value}); return; }
   if(t.dataset && t.dataset.planta!==undefined){ plantaLer(t.files[0]); t.value=''; return; }
   if(t.dataset && t.dataset.foto!==undefined){ fotoLer(t.files[0]); t.value=''; return; }
   if(t.dataset.actChange==='rot-area'){ UI.rotArea=t.value; render(); return; }
@@ -3027,9 +3956,34 @@ document.addEventListener('change', e => {
   try { idb = await openDB(); for(const n of STORES) S[n] = await getAll(n); persistent = true; }
   catch(err){ idb = null; persistent = false; }
   await seedIfEmpty(); migrarLegado();
+  /* abas por âncora (atalhos /configuracoes e /docs do nginx) e erro vindo do retorno do Entra */
+  const hashV = (location.hash||'').replace('#','');
+  if(['configuracoes','docs'].includes(hashV)) UI.view = hashV;
+  const qErro = new URLSearchParams(location.search).get('erro');
+  if(qErro) history.replaceState(null, '', location.pathname + location.hash);
+  /* API corporativa: com sessão válida (cookie), o painel entra sozinho e lê os dados pela API */
+  await apiDetectar();
+  let avisoGate = qErro || '';
+  if(API.on){
+    try { API.user = await apiFetch('/me'); } catch(e){ API.user = null; if(GPO.viaApi()) GPO.logout(); }
+    if(API.user && API.user.perfil==='operador'){   // painel só para administrador e visualizador
+      apiFetch('/auth/sair', {}).catch(()=>{}); API.user = null;
+      if(GPO.viaApi()) GPO.logout();
+      avisoGate = 'O painel é restrito a administradores e visualizadores. O seu perfil usa o aplicativo de campo: ' + location.origin + '/campo/';
+    }
+    if(API.user && (!GPO.logado() || GPO.viaApi())){
+      try {
+        await apiSessaoSupabase();
+        Object.assign(SRV, { url:(GPO.config.url||'').replace(/\/+$/,''), user:(API.user.nome||API.user.email),
+                             papel:API.user.perfil, viaApi:true });
+        lsSet('app_perf_srv', SRV);
+      } catch(e){ /* sem chave secreta nem cópia: painel em modo local; Configurações seguem acessíveis */ }
+    }
+  } else if(GPO.viaApi()){ GPO.logout(); }   // sessão antiga via API, sem API agora: volta ao gate
+  SRV.url = GPO.logado() ? (GPO.config.url||'').replace(/\/+$/,'') : '';
   setState(SRV.url ? 'sync' : 'local');
   render(); plnRestaurar();
-  if(SRV.url) syncNow(); else mostrarGate();
+  if(SRV.url) syncNow(); else if(!API.user) mostrarGate(avisoGate);
   setInterval(() => { if(SRV.url && !document.hidden) syncNow(); }, 20000);
   setInterval(placeMap, 400); window.addEventListener('resize', placeMap); window.addEventListener('scroll', placeMap, {passive:true});
   document.addEventListener('toggle', e => { if(e.target.id==='mapdet'){ UI.mapOpen=e.target.open; placeMap(); } }, true);

@@ -1,0 +1,98 @@
+# Ambiente corporativo do GPO · Performance Operacional (painel + API de autenticação híbrida).
+#   docker compose up -d              sobe tudo        →  http://localhost:8095 (na rede: http://<IP desta máquina>:8095)
+#   docker compose logs -f banco      acompanha a criação do banco (só na primeira subida)
+#   docker compose down               para (mantém os dados)
+#   docker compose down -v            para e apaga o banco local (a próxima subida recria do zero)
+#
+# Dois modos de banco para a API (variável GPO_DATABASE_URL no .env):
+#   - vazio (padrão): usa o Postgres local `banco`, que aplica as MESMAS migrações de
+#     supabase/migrations (bom para desenvolver e testar sem tocar na produção);
+#   - produção: a connection string do Postgres do projeto Supabase (Settings → Database);
+#     o schema `sistema` chega lá com `npx supabase db push`.
+#
+# Login: http://localhost:8095 → o painel detecta a API e mostra as formas de entrada
+# (admin + senha, código por e-mail — chega no Mailpit :8097 —, LDAP e Microsoft).
+name: gpo-performance
+
+services:
+  banco:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: gpo
+      POSTGRES_USER: gpo
+      POSTGRES_PASSWORD: ${GPO_DB_SENHA:-gpo-local}
+      TZ: America/Sao_Paulo
+      PGTZ: America/Sao_Paulo
+    ports:
+      - "127.0.0.1:${GPO_DB_PORTA:-5441}:5432"   # 5440 é do painel-gestao-recursos
+    volumes:
+      - ./supabase/migrations:/migrations:ro
+      - ./docker/banco:/docker-entrypoint-initdb.d:ro
+      - banco_dados:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gpo -d gpo"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  web:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "${GPO_WEB_ENDERECO:-0.0.0.0}:${GPO_WEB_PORTA:-8095}:80"
+    volumes:
+      - ./docker/web/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./web:/usr/share/nginx/html:ro
+    depends_on:
+      - api
+
+  # API do sistema (autenticação híbrida, usuários, importação da planilha legada).
+  api:
+    build: ./backend/api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${GPO_DATABASE_URL:-postgresql://gpo:${GPO_DB_SENHA:-gpo-local}@banco:5432/gpo}
+      GPO_SEGREDO: ${GPO_SEGREDO:-chave-local-de-teste}
+      GPO_COOKIE_SEGURO: ${GPO_COOKIE_SEGURO:-0}
+      # Sem .env, os e-mails ficam no Mailpit (:8097). Para enviar de verdade, copie .env.exemplo para .env.
+      SMTP_HOST: ${GPO_SMTP_HOST:-mailpit}
+      SMTP_PORTA: ${GPO_SMTP_PORTA:-1025}
+      SMTP_TLS: ${GPO_SMTP_TLS:-0}
+      SMTP_USUARIO: ${GPO_SMTP_USUARIO:-}
+      SMTP_SENHA: ${GPO_SMTP_SENHA:-}
+      SMTP_REMETENTE: ${GPO_SMTP_REMETENTE:-gpo@kwbrasil.com.br}
+      # O Supabase é acessado só pela chave secreta (service_role), cadastrada em
+      # Configurações → Conexão Supabase e cifrada no banco (não há variável de ambiente).
+      TZ: America/Sao_Paulo
+    volumes:
+      - ./backend/api:/app
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    depends_on:
+      banco:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  # Caixa de e-mail de teste: captura tudo o que a API envia. Caixa de entrada em http://localhost:8097.
+  mailpit:
+    image: axllent/mailpit:v1.21
+    restart: unless-stopped
+    environment:
+      TZ: America/Sao_Paulo
+    ports:
+      - "127.0.0.1:${GPO_MAILPIT_PORTA:-8097}:8025"
+
+  adminer:
+    image: adminer:4.8.1
+    restart: unless-stopped
+    environment:
+      ADMINER_DEFAULT_SERVER: banco
+    ports:
+      - "127.0.0.1:${GPO_ADMINER_PORTA:-8096}:8080"
+    depends_on:
+      banco:
+        condition: service_healthy
+
+volumes:
+  banco_dados:

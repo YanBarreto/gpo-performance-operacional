@@ -804,8 +804,46 @@ function vLogin(){
     <label class="rem"><input type="checkbox" id="l-man" ${SRV.manter===false?'':'checked'}> Manter conectado neste aparelho</label>
     <button class="btn p" type="submit" ${UI.busy?'disabled':''}>${UI.busy?'Entrando…':'Entrar'}</button>
     <button class="lnk" type="button" data-act="esqueci" style="justify-content:center;text-decoration:none">Esqueci minha senha</button>
+    ${GPO.config.modoApi?`<div style="display:flex;align-items:center;gap:10px;margin:2px 0" aria-hidden="true"><span style="flex:1;border-top:1px solid #dfe3e0"></span><span class="sm muted">ou</span><span style="flex:1;border-top:1px solid #dfe3e0"></span></div>
+    <button type="button" data-act="ms-login" style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:11px;background:#fff;border:1px solid #8c8c8c;border-radius:8px;color:#5e5e5e;font-size:15px;font-weight:600;cursor:pointer">
+      <svg width="20" height="20" viewBox="0 0 21 21" aria-hidden="true"><rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/><rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/></svg>
+      Conectar com Microsoft 365</button>`:''}
     <div class="sm muted" style="display:flex;gap:8px">${sv('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',16,'#4f534d')}<span>O primeiro acesso precisa de sinal. Depois, o app funciona sem conexão e envia tudo quando o sinal voltar.</span></div>
   </form></div>`;
+}
+/* primeiro acesso: cria a senha pessoal (a padrão é matrícula + primeiro nome) antes de entrar.
+   atual = null quando se entrou pela Microsoft: a senha atual é pedida na própria tela. */
+function pedirNovaSenha(atual){
+  const pedirAtual = atual == null;
+  return new Promise((resolve, reject) => {
+    const ov = document.createElement('div');
+    ov.setAttribute('style','position:fixed;inset:0;z-index:999;background:rgba(15,32,24,.55);display:flex;align-items:center;justify-content:center;padding:20px');
+    ov.innerHTML = `<div style="background:#fff;border-radius:16px;max-width:380px;width:100%;padding:22px;box-shadow:0 12px 40px rgba(0,0,0,.25)">
+      <h2 style="margin:0 0 6px">Crie sua senha</h2>
+      <p style="margin:0 0 14px;color:#4f534d;font-size:14px">Este é seu primeiro acesso. Defina uma senha pessoal para continuar.</p>
+      ${pedirAtual?`<label style="display:block;font-size:13px;color:#4f534d;margin-bottom:4px">Senha atual (no primeiro acesso: matrícula + primeiro nome, em minúsculas)</label>
+      <input id="ts-a" type="password" autocomplete="current-password" style="width:100%;padding:11px;border:1px solid #cdd3cf;border-radius:10px;margin-bottom:10px;font-size:15px">`:''}
+      <label style="display:block;font-size:13px;color:#4f534d;margin-bottom:4px">Nova senha</label>
+      <input id="ts-n1" type="password" autocomplete="new-password" style="width:100%;padding:11px;border:1px solid #cdd3cf;border-radius:10px;margin-bottom:10px;font-size:15px">
+      <label style="display:block;font-size:13px;color:#4f534d;margin-bottom:4px">Repita a nova senha</label>
+      <input id="ts-n2" type="password" autocomplete="new-password" style="width:100%;padding:11px;border:1px solid #cdd3cf;border-radius:10px;font-size:15px">
+      <div id="ts-msg" style="color:#b3261e;font-size:13px;min-height:18px;margin:8px 0"></div>
+      <button id="ts-ok" style="width:100%;padding:12px;border:0;border-radius:10px;background:#1f5036;color:#fff;font-size:15px;font-weight:600;cursor:pointer">Salvar e entrar</button></div>`;
+    document.body.appendChild(ov);
+    const msg = t => { ov.querySelector('#ts-msg').textContent = t||''; };
+    ov.querySelector(pedirAtual?'#ts-a':'#ts-n1').focus();
+    ov.querySelector('#ts-ok').onclick = async () => {
+      const at = pedirAtual ? ov.querySelector('#ts-a').value : atual;
+      const a = ov.querySelector('#ts-n1').value, b = ov.querySelector('#ts-n2').value;
+      if(pedirAtual && !at) return msg('Informe a senha atual.');
+      if((a||'').length < 6) return msg('A senha precisa ter ao menos 6 caracteres.');
+      if(a !== b) return msg('As senhas não conferem.');
+      if(a === at) return msg('Escolha uma senha diferente da atual.');
+      const bt = ov.querySelector('#ts-ok'); bt.disabled = true; bt.textContent = 'Salvando…';
+      try { await GPO.trocarSenha(at, a); ov.remove(); resolve(true); }
+      catch(e){ bt.disabled = false; bt.textContent = 'Salvar e entrar'; msg(e.message || 'Não foi possível trocar a senha.'); }
+    };
+  });
 }
 async function login(mat, pwd, manter){
   mat = (mat||'').trim();
@@ -813,7 +851,8 @@ async function login(mat, pwd, manter){
   if(UI.busy) return;
   UI.busy = true; const bt = document.querySelector('#f-login button[type=submit]'); if(bt){ bt.disabled = true; bt.textContent = 'Entrando…'; }
   try {
-    await GPO.login(mat, pwd);
+    const r = await GPO.login(mat, pwd);
+    if(r && r.trocar_senha){ await pedirNovaSenha(pwd); }   // primeiro acesso: cria a senha e segue
     const perfil = await GPO.rpc('meu_perfil');
     if(!perfil){ GPO.logout(); toast('Esta conta não tem acesso ao app. Peça o cadastro ao Planejamento.'); return; }
     Object.assign(SRV, {user:perfil.nome, matricula:perfil.matricula, responsavelId:perfil.responsavel_id||'', papel:perfil.papel, manter:!!manter, on:true}); lsSet('kwc_srv', SRV);
@@ -826,6 +865,38 @@ async function login(mat, pwd, manter){
     else toast('Não foi possível falar com o servidor. No primeiro acesso é preciso ter sinal.');
   }
   finally { UI.busy=false; const b2 = document.querySelector('#f-login button[type=submit]'); if(b2){ b2.disabled=false; b2.textContent='Entrar'; } }
+}
+/* volta do login pela Microsoft (/auth/entra/iniciar?destino=campo → /campo/?ms=ok|admin): o cookie
+   da sessão já veio no redirecionamento — falta apresentar o app como no login por matrícula.
+   ms=admin: administrador do sistema (sem exigir efetivo/conta de operador) — a sessão é a do
+   painel e as chamadas seguem como administrador, sem a marca de app de campo. */
+async function entrarPorMicrosoft(admin){
+  try {
+    if(admin){
+      const r = await fetch('/api/v1/me', {credentials:'same-origin'});
+      if(!r.ok){ toast('Não foi possível confirmar a entrada pela Microsoft. Tente de novo.'); return; }
+      const me = await r.json();
+      GPO.sessaoExterna({fonte:'api'});   // sessão do sistema (administrador), sem campo:true
+      Object.assign(SRV, {user:me.nome||me.email, matricula:'', responsavelId:'', papel:'admin', manter:true, on:true}); lsSet('kwc_srv', SRV);
+      SY.rev = 0; saveSY();
+      await syncNow(true);
+      toast('Conectado com a Microsoft como administrador.');
+      go('inicio'); return;
+    }
+    const r = await fetch('/api/v1/campo/me', {credentials:'same-origin'});
+    if(!r.ok){ toast('Não foi possível confirmar a entrada pela Microsoft. Tente de novo.'); return; }
+    const me = await r.json();
+    GPO.sessaoExterna({fonte:'api', campo:true});
+    if(me.trocar_senha) await pedirNovaSenha(null);   // 1º acesso: define a senha pessoal
+    const perfil = await GPO.rpc('meu_perfil');
+    if(!perfil){ GPO.logout(); toast('Esta conta não tem acesso ao app. Peça o cadastro ao Planejamento.'); return; }
+    Object.assign(SRV, {user:perfil.nome, matricula:perfil.matricula, responsavelId:perfil.responsavel_id||'', papel:perfil.papel, manter:true, on:true}); lsSet('kwc_srv', SRV);
+    SY.rev = 0; saveSY();
+    await syncNow(true);
+    const rp = by('responsaveis', perfil.responsavel_id) || S.responsaveis.find(x => x.nome.toLowerCase()===String(perfil.nome||'').toLowerCase()); if(rp){ UI.F.responsavelId = rp.id; lsSet('kwc_last', UI.F); }
+    toast('Conectado com a Microsoft, '+(perfil.nome||'').split(' ')[0]+'.');
+    go('inicio');
+  } catch(e){ toast('Não foi possível entrar pela Microsoft. '+(e.message||'')); }
 }
 /* trilho da jornada: um trecho por etapa, na largura do tempo previsto; a cor diz como ela está */
 function trilhoJornada(a){
@@ -1332,6 +1403,7 @@ document.addEventListener('click', ev => {
     case 'tempo': go('gantt'); break;
     case 'semana': UI.dim='resp'; UI.indAba='rank'; UI.gper={p:String(lista(CP().periodosDash).filter(n=>n>=7)[0]||7), ano:'', mes:''}; go('ind'); break;
     case 'sair': desconectar(); go('login'); break;
+    case 'ms-login': location.href = '/api/v1/auth/entra/iniciar?destino=campo'; break;
     case 'esqueci': toast('A senha é redefinida pelo Planejamento, no painel (Cadastros › Usuários do app).'); break;
     case 'eye': { const i=$('#l-pwd'); if(i){ i.type = i.type==='password'?'text':'password'; b.setAttribute('aria-label', i.type==='password'?'Mostrar senha':'Ocultar senha'); } break; }
     case 'per': UI.per=+D.n; render(); break;
@@ -1385,11 +1457,16 @@ document.addEventListener('input', ev => {
 });
 
 /* ====================== início ====================== */
+/* volta do login pela Microsoft (?ms=ok operador, ?ms=admin administrador) ou erro (?erro=…) */
+const msq = new URLSearchParams(location.search), msErro = msq.get('erro'), msVolta = msq.get('ms');
+if(msErro || msVolta) history.replaceState(null, '', location.pathname);
 if(!SRV.on || !GPO.logado()) UI.v = 'login';
 else if(!UI.F.responsavelId && SRV.user){ const r=S.responsaveis.find(x=>x.nome.toLowerCase()===SRV.user.toLowerCase()); if(r) UI.F.responsavelId=r.id; }
 if(cur() && UI.v!=='login') UI.v = 'inicio';
 render();
-if(SRV.on) syncNow();
+if(msErro) toast(msErro);
+if(msVolta==='ok' || msVolta==='admin') entrarPorMicrosoft(msVolta==='admin');
+else if(SRV.on) syncNow();
 if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){ try{ navigator.serviceWorker.register('sw.js'); }catch(e){} }
 })();
 </script>

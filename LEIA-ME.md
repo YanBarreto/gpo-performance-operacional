@@ -14,6 +14,8 @@ Banco e login no **Supabase**; painel e app de campo publicados como site no **G
 | `supabase/migrations/` | Tabelas, regras de acesso (RLS) e funções do banco |
 | `supabase/functions/admin-usuarios/` | Função que o painel usa para criar/desativar contas |
 | `scripts/` | `criar_admin.mjs` (1º administrador), `migrar_para_supabase.py` (banco antigo → Supabase), `importar_historico.py` (planilha → histórico) |
+| `backend/api/` | API corporativa (FastAPI): login híbrido (senha local `admin`, LDAP/AD, código por e-mail, Microsoft Entra ID), usuários e perfis, Supabase pela chave secreta (service_role), cópia local dos dados, matrículas via PSuite, backup do sistema, importação da planilha legada e auditoria (schema `sistema`) |
+| `docker-compose.yml`, `docker/` | Servidor corporativo: nginx serve `web/` e faz proxy da API no mesmo endereço; Postgres local com as migrações reais, Mailpit e Adminer |
 | `tests/` | Testes das regras de acesso e simulador local do Supabase |
 | `.github/workflows/pages.yml` | Testa e publica o site a cada `push` |
 
@@ -60,9 +62,19 @@ Endereço: `https://USUARIO.github.io/REPOSITORIO/campo/` (veja `DEPLOY.md`).
 - **Vínculos**: cada polígono aponta para uma área do banco (padrão pelo setor do mapa; GTP, Lingotamento, BSSF, Power Plant e Of. Central por nome). Vínculos já gravados continuam valendo; a edição pela tela foi retirada.
 - O modo satélite do mapa original não está disponível dentro do app.
 
+## Login corporativo, Configurações e Docs
+
+Servido pelo `docker compose` (DEPLOY.md, seção 4), o painel detecta a API corporativa e passa a oferecer o **login híbrido**: senha do administrador (conta local `admin`, hash PBKDF2), **rede corporativa (LDAP/Active Directory)**, **código por e-mail** (SMTP) e **Microsoft Entra ID** (SSO da conta corporativa). A sessão fica num cookie HttpOnly e o painel lê e grava **pela própria API**, que fala com o Supabase pela **chave secreta** (service_role) ou serve a **cópia local** (PostgreSQL), conforme a fonte escolhida em Configurações — nenhum token do Supabase chega ao navegador. As matrículas do app vêm do **PSuite** (Configurações → Matrículas). No GitHub Pages (sem API), vale o login por matrícula de sempre.
+
+Duas abas novas no painel (grupo **Sistema**):
+- **Configurações** (só administrador): liga/desliga formas de entrada, SMTP, Entra ID, LDAP, usuários e perfis, conexão Supabase, **Migração legada** (importa a planilha de amostragem para o banco pela tela, com log, resumo e histórico de execuções — transacional e idempotente por fonte) e **Auditoria**.
+
+Perfis do login corporativo: **administrador** (painel + Configurações) e **visualizador** (só o painel) acessam o painel; **operador** não — usa o aplicativo de campo (`/campo/`), que continua aberto a todas as contas do app. A regra é aplicada no servidor (o painel só recebe a sessão do banco para administrador e visualizador).
+- **Docs**: documentação técnica integrada — arquitetura, fluxos de autenticação, dicionário de dados (com diagrama), guia de importação e manuais de operação/administração.
+
 ## Segurança
 
-Login por conta no Supabase Auth, regras de acesso no banco (operador só grava apontamentos; histórico, exportação e contas só para administradores) e HTTPS pelo GitHub Pages e pelo Supabase. Detalhes e chaves em `DEPLOY.md`.
+Login por conta no Supabase Auth, regras de acesso no banco (operador só grava apontamentos; histórico, exportação e contas só para administradores) e HTTPS pelo GitHub Pages e pelo Supabase. No servidor corporativo: sessão em cookie HttpOnly (SameSite=Lax), senha local com PBKDF2-SHA256, segredos de integração cifrados no banco (Fernet, chave `GPO_SEGREDO`), bloqueio após 5 falhas em 5 minutos e auditoria em `sistema.auditoria`. Detalhes e chaves em `DEPLOY.md`.
 
 ## Limitações conhecidas
 

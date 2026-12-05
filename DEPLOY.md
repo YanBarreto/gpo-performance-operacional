@@ -3,11 +3,15 @@
 ```
  operador (celular)  ──►  site no GitHub Pages  ──►  Supabase: Postgres + Auth + função admin-usuarios
  coordenação (painel) ─►web/ : painel + /campo)      (dados, contas, regras de acesso)
+ coordenação (rede KW)─►  servidor corporativo (nginx + API FastAPI): login híbrido (admin,
+                          LDAP/AD, código por e-mail, Microsoft) + Configurações + migração legada
 ```
 
 - **Supabase** guarda os dados, faz o login (matrícula + senha) e aplica as regras de acesso.
 - **GitHub** guarda o código e publica a pasta `web/` como site (GitHub Pages), com HTTPS.
-- Não existe mais servidor para manter ligado.
+- O **servidor corporativo** (seção 4) é opcional: acrescenta a autenticação híbrida, as abas
+  Configurações e Docs administráveis e a importação da planilha legada pela tela. O site no
+  GitHub Pages continua funcionando sem ele (login por matrícula).
 
 ## Quem pode o quê
 | | Operador (app de campo) | Administrador (painel) |
@@ -59,6 +63,51 @@ As regras ficam **no banco** (RLS), não só na tela. Conta desativada perde o a
 ## 3. Usar
 1. Abra o painel, entre com a conta de administrador e crie as contas dos operadores em **Cadastros › Usuários do app** (cada conta liga uma matrícula e uma senha a um Responsável cadastrado).
 2. Passe aos operadores o endereço `.../campo/`. No celular: abrir o endereço › menu do navegador › **Adicionar à tela inicial**. Com HTTPS o app instala e **abre sem sinal**; o primeiro login precisa de internet.
+
+## 4. Servidor corporativo (autenticação híbrida + Configurações + migração legada)
+
+O mesmo painel, servido por nginx com a API do sistema (`backend/api`, FastAPI) no mesmo
+endereço. **O painel é restrito aos perfis administrador e visualizador** (o operador recebe
+a orientação de usar o app de campo, em `/campo/`, que segue aberto a todas as contas do
+app — a regra é aplicada no servidor, não só na tela). O painel detecta a API e passa a
+oferecer as formas de entrada corporativas:
+
+| Forma de entrada | O que é |
+|---|---|
+| Senha do administrador | Conta local `admin` (hash PBKDF2-SHA256 em `sistema.usuarios`) |
+| Rede corporativa (LDAP/AD) | Usuário e senha do domínio, validados no controlador de domínio |
+| Código por e-mail | Código de 6 dígitos por SMTP, 10 min, uso único |
+| Microsoft (Entra ID) | OIDC com a conta corporativa (SSO em máquina conectada) |
+| Matrícula (modo direto) | O fluxo original do Supabase, mantido como contingência |
+
+Passo a passo:
+1. `copy .env.exemplo .env` e defina um `GPO_SEGREDO` forte (cifra os segredos salvos no banco).
+2. `docker compose up -d` → painel em `http://servidor:8095`, e-mails de teste no Mailpit
+   (`http://localhost:8097`), banco local no Adminer (`:8096`). O Postgres local aplica as
+   mesmas migrações de `supabase/migrations/` (com um shim do schema `auth`).
+3. **Produção**: preencha `GPO_DATABASE_URL` no `.env` com a connection string do Postgres do
+   projeto Supabase (Project Settings › Database) e rode `npx supabase db push` para levar o
+   schema `sistema` para lá. A API e o painel passam a usar o banco de verdade.
+4. Entre como `admin` e, em **Configurações**:
+   - **Conexão Supabase**: cole a **chave secreta** (service_role, em Project Settings › API) —
+     é só por ela que o servidor acessa o Supabase após o login corporativo (nada vai ao navegador);
+   - **Cópia local e fonte**: faça a primeira cópia Supabase → PostgreSQL local e, se quiser,
+     agende horários e troque a fonte do painel para a cópia;
+   - **Matrículas (PSuite)**: confira a URL, cole o token de login do PSuite, teste, busque as
+     pessoas no efetivo e **selecione quem terá o acesso ao /campo/ liberado** (a conta operador
+     é criada/reativada na hora; revogar desativa) — não há mais cadastro manual de matrículas;
+   - **Backup do sistema**: gere o `.gpobak` (configurações + segredos, cifrado por senha) para
+     levar o ambiente ao servidor definitivo;
+   - **Autenticação**: configure SMTP, LDAP e/ou Entra ID e teste pelos botões;
+   - **Usuários e perfis**: precadastre os e-mails (administrador / operador / visualizador);
+   - **Migração legada**: envie a planilha `TD 1 Am KW ROT ArcelorMittal_CE 2026` (.xlsx) e
+     importe para o banco — transacional e idempotente por fonte, com log na tela.
+5. Troque a senha padrão do `admin`: `python backend/api/gerar_hash_senha.py` e
+   `UPDATE sistema.usuarios SET senha_hash = '<hash>' WHERE email = 'admin';`.
+6. Em HTTPS, defina `GPO_COOKIE_SEGURO=1`.
+
+> A documentação completa (arquitetura, fluxos de autenticação, dicionário de dados e guias)
+> fica dentro do próprio painel, na aba **Docs**.
 
 ## Rotina
 | Tarefa | Como |

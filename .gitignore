@@ -1,6 +1,7 @@
 # segredos e dados: nunca vão para o GitHub
 .env
 .env.*
+!.env.exemplo
 dados/
 DadosPlanilha/
 *.db
