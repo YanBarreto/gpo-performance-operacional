@@ -1996,11 +1996,20 @@ function dgHTML(){
 function dgZoomSet(z, ax, ay){
   const q = $('#dg-quadro'); if(!q) return; const t = q.querySelector('.dg-tela'), sz = q.querySelector('.dg-sizer'); z = Math.max(.2, Math.min(2.2, z)); const o = UI.dgZoom||1;
   const cx = ax==null ? q.clientWidth/2 : ax, cy = ay==null ? q.clientHeight/2 : ay, wx = (q.scrollLeft+cx)/o, wy = (q.scrollTop+cy)/o;
-  UI.dgZoom = z; t.style.transform = 'scale('+z+')'; sz.style.width = (+t.dataset.w*z)+'px'; sz.style.height = (+t.dataset.h*z)+'px';
+  UI.dgZoom = z; t.style.transform = 'scale('+z+')'; dgPreenche();
   q.scrollLeft = wx*z-cx; q.scrollTop = wy*z-cy; const l = $('#dg-zl'); if(l) l.textContent = Math.round(z*100)+'%';
 }
+/* o fundo (faixas dos níveis) ocupa a área visível inteira, mesmo com poucas caixas */
+function dgPreenche(volta){
+  const q = $('#dg-quadro'); if(!q) return; if(!volta) setTimeout(() => dgPreenche(true), 0); const t = q.querySelector('.dg-tela'), sz = q.querySelector('.dg-sizer'); if(!t || !sz) return;
+  const z = UI.dgZoom||1, V = t.classList.contains('dg-v'), w = Math.max(+t.dataset.w, (q.clientWidth-2)/z), h = Math.max(+t.dataset.h, (q.clientHeight-2)/z);
+  t.style.width = w+'px'; t.style.height = h+'px'; sz.style.width = (w*z)+'px'; sz.style.height = (h*z)+'px';
+  const fx = [...t.querySelectorAll('.dg-faixa')]; fx.forEach((f,i) => { if(V){ f.style.width = w+'px'; if(i===fx.length-1) f.style.height = (h-f.offsetTop)+'px'; } else { f.style.height = h+'px'; if(i===fx.length-1) f.style.width = (w-f.offsetLeft)+'px'; } });
+  const sv = t.querySelector('.dg-svg'); if(sv){ sv.setAttribute('width', w); sv.setAttribute('height', h); }
+  t.querySelectorAll('.dg-sep, .dg-solto').forEach(e => { if(e.classList.contains('dg-sepv')||e.classList.contains('dg-soltov')) e.style.height = h+'px'; else e.style.width = w+'px'; });
+}
 function dgAltura(){ const q = $('#dg-quadro'); if(q) q.style.height = Math.max(360, innerHeight - q.getBoundingClientRect().top - 14)+'px'; }
-if(!window._dgRz){ window._dgRz = true; const rz = () => { if($('#dg-quadro')){ dgAltura(); if(UI.dgAuto!==false) dgAjusta(); } }; addEventListener('resize', rz); document.addEventListener('fullscreenchange', () => setTimeout(rz, 60)); }
+if(!window._dgRz){ window._dgRz = true; const rz = () => { if($('#dg-quadro')){ dgAltura(); dgPreenche(); if(UI.dgAuto!==false) dgAjusta(); } }; addEventListener('resize', rz); document.addEventListener('fullscreenchange', () => setTimeout(rz, 60)); }
 function dgToggle(n, id){ if(!(ctOn() && n==='clientes' ? S.contratos.some(c=>c.clienteId===id) : n==='disciplinas' ? funcoes().some(f=>f.disciplinaId===id) : n==='clientes' ? S.areas.some(a=>clienteDaArea(a)===id) : S.subareas.some(x=>x.areaId===id))) return; UI.dgRec = UI.dgRec || new Set(); const k = n+'|'+id; UI.dgRec.has(k) ? UI.dgRec.delete(k) : UI.dgRec.add(k); dgRedesenha(); }
 function dgAjusta(){
   const q = $('#dg-quadro'); if(!q) return; const t = q.querySelector('.dg-tela'); if(!t) return;
@@ -2047,7 +2056,7 @@ function dgDesliga(n, id){
 }
 function dgLigar(){
   const q = $('#dg-quadro'); if(!q || q._dg) return; q._dg = true;
-  dgAltura(); if(UI.dgAuto!==false) dgAjusta();
+  dgAltura(); dgPreenche(); if(UI.dgAuto!==false) dgAjusta();
   q.addEventListener('pointerdown', e => {
     if(e.button!==0 || e.target.closest('button, input, .dg-cut')) return;
     const b = e.target.closest('.dg-b'); if(!b){ DG.pan = { x:e.clientX, y:e.clientY, sl:q.scrollLeft, st:q.scrollTop }; q.classList.add('movendo'); return; }
