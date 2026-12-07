@@ -632,14 +632,15 @@ function vAbrir(){
 }
 /* equipe: quantidade por função (cadastradas no painel); a soma é o efetivo. Sem funções cadastradas, informa só o total. */
 const funcoes = () => (cfgDoc().funcoes||[]).slice().sort((x,y)=>cmp(x.nome,y.nome));
-const equipeSel = () => funcoes().map(f=>({funcaoId:f.id, nome:f.nome, qtd:+(UI.F.equipe||{})[f.id]||0})).filter(x=>x.qtd>0);
-const totalEquipe = () => (funcoes().length ? equipeSel().reduce((t,x)=>t+x.qtd,0) : (+UI.F.efetivo||0));
+const funcoesDisc = () => funcoes().filter(f => !f.disciplinaId || f.disciplinaId===UI.F.disciplinaId);   // funções da disciplina escolhida (sem disciplina = valem para todas)
+const equipeSel = () => funcoesDisc().map(f=>({funcaoId:f.id, nome:f.nome, qtd:+(UI.F.equipe||{})[f.id]||0})).filter(x=>x.qtd>0);
+const totalEquipe = () => (funcoesDisc().length ? equipeSel().reduce((t,x)=>t+x.qtd,0) : (+UI.F.efetivo||0));
 const textoEquipe = L => (L||[]).map(x=>x.qtd+' '+x.nome).join(', ');
 function vEquipe(){
   const F = UI.F;
-  const L = funcoes(), total = totalEquipe(), a = cur();
+  const L = funcoesDisc(), total = totalEquipe(), a = cur();
   const corpo = L.length ? L.map(f=>`<div><span class="lbl">${esc(f.nome)}</span>${stepper('eq', +(F.equipe||{})[f.id]||0, `data-id="${esc(f.id)}"`)}</div>`).join('')
-    : `<div class="note info">${I.info}<span>Nenhuma função cadastrada. Cadastre no painel (Cadastros › Funções). Por enquanto, informe o total.</span></div><div><span class="lbl">Efetivo (pessoas na equipe, total)</span>${stepper('ef', F.efetivo||'–')}</div>`;
+    : `<div class="note info">${I.info}<span>Esta disciplina ainda não tem funções. Cadastre no painel (Cadastros › Disciplinas). Por enquanto, informe o total.</span></div><div><span class="lbl">Efetivo (pessoas na equipe, total)</span>${stepper('ef', F.efetivo||'–')}</div>`;
   return shell('Registrar equipe', `
     <p style="margin:0;line-height:22px;color:var(--n700)"><b>${esc(nm('areas',F.areaId))} · ${esc(nm('disciplinas',F.disciplinaId))}</b><br>Informe a quantidade de pessoas por função.</p>
     ${corpo}

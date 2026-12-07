@@ -1557,7 +1557,7 @@ function crudHTML(n){
   const head = secHead(esc(d.titulo), !d.noAdd && !aberto ? `<button class="btn p" data-act="crud-new" data-n="${n}">${info[1]}</button>` : '');
   const form = !aberto ? '' : `<div class="card editor"><h4>${ed ? 'Editando: '+esc(ed.nome||ed.numero||ed.cod||info[0]) : info[1]}</h4><div class="grid form" data-crudform="${n}">
       ${d.cols.map(c => campoCrud(n,c,ed)).join('')}
-    </div><div class="barra-form"><button class="btn p" data-act="crud-save" data-n="${n}">${ed?'Salvar alterações':'Adicionar'}</button>${ed?'':`<button class="btn" data-act="crud-save" data-n="${n}" data-mais="1">Adicionar e criar outro</button>`}<button class="btn" data-act="crud-cancel" data-n="${n}">Cancelar</button><span class="muted">Enter salva · Esc cancela</span></div></div>`;
+    </div>${n==='disciplinas' ? (ed ? funcoesDiscHTML(ed.id) : '<p class="muted">Salve a disciplina para cadastrar as funções dela.</p>') : ''}<div class="barra-form"><button class="btn p" data-act="crud-save" data-n="${n}">${ed?'Salvar alterações':'Adicionar'}</button>${ed?'':`<button class="btn" data-act="crud-save" data-n="${n}" data-mais="1">Adicionar e criar outro</button>`}<button class="btn" data-act="crud-cancel" data-n="${n}">Cancelar</button><span class="muted">Enter salva · Esc cancela</span></div></div>`;
   if(!rows.length) return head + form + (aberto ? '' : `<div class="empty"><p><b>Nenhum registro ainda.</b></p><p>${info[2]}</p>${d.noAdd?'':`<button class="btn p" data-act="crud-new" data-n="${n}">${info[1]}</button>`}</div>`);
   const grupos = n!=='impactos' ? '' : `<div class="seg" role="group" aria-label="Filtrar por grupo">${[['','Todos'],['P','Produtivo'],['S','Suplementar'],['N','Não produtivo']].map(([k,t])=>`<button type="button" data-act="imp-grupo" data-v="${k}" aria-pressed="${(UI.impG||'')===k}">${t}</button>`).join('')}</div>`;
   const linhas = rows.map((r,i) => { const celulas = cols.map(c => `<td>${c[1](r,i)}</td>`).join('');
@@ -1570,28 +1570,33 @@ function crudHTML(n){
 }
 /* Parâmetros do app de campo (celular): definidos só aqui, o app apenas lê. Valores padrão = os usados se nada for salvo. */
 const CAMPO_PAD = { minutosRapidos:'10, 15, 30, 45, 60', efetivoMax:60, exigirSubarea:'Não', utilRef:'', faixaAtencao:10, periodosDash:'1, 7, 30', diasHistorico:45 };
-/* Funções da equipe: lista guardada na configuração (doc "cfg"), então chega ao celular sem mudar o banco */
+/* Funções da equipe: cada função pertence a uma disciplina; lista guardada na configuração (doc "cfg"), então chega ao celular sem mudar o banco.
+   Função sem disciplina (cadastrada antes) vale para todas até ser movida para uma disciplina. */
 const funcoes = () => (cfg().funcoes||[]).slice().sort((a,b)=>cmp(a.nome,b.nome));
-function funcoesHTML(){
-  const L = funcoes();
-  return `${secHead('Funções da equipe')}
-  <div class="add-linha"><label class="f">Nova função<input id="fun-novo" placeholder="Ex.: Montador de andaime" autocomplete="off"></label><button class="btn p" data-act="fun-add">Adicionar</button></div>
-  ${L.length ? `<div class="lista"><div class="scroll"><table class="cad"><thead><tr><th>Função (edite o nome na própria linha; salva ao sair do campo)</th><th class="acoes"><span class="sr">Ações</span></th></tr></thead><tbody>${L.map(f=>`<tr><td><input data-fun="${esc(f.id)}" value="${esc(f.nome)}" aria-label="Nome da função"></td><td class="acoes"><button class="btn s link-d" data-act="fun-del" data-id="${esc(f.id)}">Excluir</button></td></tr>`).join('')}</tbody></table></div></div>` : '<div class="empty"><p><b>Nenhuma função ainda.</b></p><p>Sem funções, o efetivo é informado como um número total.</p></div>'}`;
+const funcoesDe = disc => funcoes().filter(f => !f.disciplinaId || f.disciplinaId===disc);
+function funcoesDiscHTML(discId){
+  const todas = funcoes(), minhas = todas.filter(f=>f.disciplinaId===discId), gerais = todas.filter(f=>!f.disciplinaId);
+  return `<div class="card" style="margin-top:12px"><h4>Funções desta disciplina</h4>
+    <p class="muted">Ao escolher esta disciplina no apontamento, só estas funções aparecem para informar a quantidade de pessoas.</p>
+    <div class="add-linha"><label class="f">Nova função<input id="fun-novo" data-disc="${esc(discId)}" placeholder="Ex.: Montador de andaime" autocomplete="off"></label><button type="button" class="btn p" data-act="fun-add" data-disc="${esc(discId)}">Adicionar</button></div>
+    ${minhas.length ? `<div class="lista"><div class="scroll"><table class="cad"><thead><tr><th>Função (edite o nome na própria linha; salva ao sair do campo)</th><th class="acoes"><span class="sr">Ações</span></th></tr></thead><tbody>${minhas.map(f=>`<tr><td><input data-fun="${esc(f.id)}" value="${esc(f.nome)}" aria-label="Nome da função"></td><td class="acoes"><button type="button" class="btn s link-d" data-act="fun-del" data-id="${esc(f.id)}">Excluir</button></td></tr>`).join('')}</tbody></table></div></div>` : '<p class="muted">Nenhuma função cadastrada nesta disciplina.</p>'}
+    ${gerais.length ? `<p class="muted" style="margin-top:10px"><b>Funções sem disciplina</b> (aparecem em todas as disciplinas): ${gerais.map(f=>`${esc(f.nome)} <button type="button" class="btn s" data-act="fun-mover" data-id="${esc(f.id)}" data-disc="${esc(discId)}">Mover para esta</button>`).join(' · ')}</p>` : ''}</div>`;
 }
-function funGravar(id, nome){   // cria (id vazio) ou renomeia
+function funGravar(id, nome, disc){   // cria (id vazio, na disciplina disc) ou renomeia
   nome = String(nome||'').trim(); const L = funcoes();
   if(!nome){ toast('Informe o nome da função'); render(); return; }
-  if(L.some(f => f.id!==id && slug(f.nome)===slug(nome))){ toast('Já existe uma função com este nome.'); render(); return; }
-  cfg().funcoes = id ? L.map(f => f.id===id ? {id, nome} : f) : L.concat({id:'fun:'+uid(), nome});
+  const alvo = id ? (L.find(f=>f.id===id)||{}).disciplinaId||'' : (disc||'');
+  if(L.some(f => f.id!==id && (f.disciplinaId||'')===alvo && slug(f.nome)===slug(nome))){ toast('Já existe uma função com este nome nesta disciplina.'); render(); return; }
+  cfg().funcoes = id ? L.map(f => f.id===id ? Object.assign({}, f, {nome}) : f) : L.concat({id:'fun:'+uid(), nome, disciplinaId:alvo});
   saveCfg(); toast('Função salva'); render();
 }
 /* equipe do apontamento: [{funcaoId, nome, qtd}]; o efetivo é a soma */
 const somaEquipe = L => (L||[]).reduce((t,x)=>t+(+x.qtd||0),0);
 const textoEquipe = L => (L||[]).map(x=>x.qtd+' '+x.nome).join(', ');
-function linhasEquipe(d){ const L = funcoes().map(f=>({id:f.id,nome:f.nome})); (d.equipe||[]).forEach(x=>{ if(!L.some(f=>f.id===x.funcaoId)) L.push({id:x.funcaoId,nome:x.nome}); }); return L; }
+function linhasEquipe(d){ const L = funcoesDe(d.disciplinaId||'').map(f=>({id:f.id,nome:f.nome})); (d.equipe||[]).forEach(x=>{ if(!L.some(f=>f.id===x.funcaoId)) L.push({id:x.funcaoId,nome:x.nome}); }); return L; }
 function equipeHTML(d){
   const L = linhasEquipe(d), semDetalhe = !somaEquipe(d.equipe) && +d.efetivo>0;
-  if(!L.length) return `<div class="card"><h4>Equipe</h4><p class="muted">Cadastre as funções em <b>Cadastros › Funções</b> para registrar a quantidade por função.</p><div class="grid"><label class="f">Efetivo (nº de pessoas) <span class="req">*</span><input type="number" min="1" step="1" inputmode="numeric" data-f="efetivo" value="${d.efetivo}"></label></div></div>`;
+  if(!L.length) return `<div class="card"><h4>Equipe</h4><p class="muted">${d.disciplinaId ? 'Esta disciplina ainda não tem funções. Cadastre-as em <b>Cadastros › Disciplinas</b> para registrar a quantidade por função; por enquanto, informe o total.' : 'Escolha a disciplina para ver as funções da equipe.'}</p><div class="grid"><label class="f">Efetivo (nº de pessoas) <span class="req">*</span><input type="number" min="1" step="1" inputmode="numeric" data-f="efetivo" value="${d.efetivo}"></label></div></div>`;
   return `<div class="card"><h4>Equipe · quantidade por função <span class="req">*</span></h4>
     ${semDetalhe?`<p class="muted">Efetivo já informado: <b>${esc(d.efetivo)}</b>, sem detalhe por função. Preencher as quantidades substitui esse total.</p>`:''}
     <div class="grid">${L.map(f=>{ const x=(d.equipe||[]).find(y=>y.funcaoId===f.id); return `<label class="f">${esc(f.nome)}<input type="number" min="0" step="1" inputmode="numeric" data-eq="${esc(f.id)}" data-nome="${esc(f.nome)}" value="${x?x.qtd:''}" placeholder="0"></label>`; }).join('')}</div>
@@ -1707,17 +1712,17 @@ function usuariosHTML(){
 }
 const CAD_MENU = [
   ['Contrato e planta', [['estrutura','Clientes e planta'],['contratos','Contratos'],['disciplinas','Disciplinas']]],
-  ['Pessoas e acesso', [['funcoes','Funções'],['usuarios','Usuários']]],
+  ['Acesso', [['usuarios','Usuários']]],
   ['App de campo', [['campo','Parâmetros do celular']]]
 ];
 function vCadastros(){
   if(!CAD_MENU.some(g => g[1].some(i => i[0]===UI.cadTab))) UI.cadTab = 'estrutura';
-  const qtd = t => t==='estrutura' ? S.clientes.length+S.areas.length+S.subareas.length : t==='funcoes' ? funcoes().length : t==='usuarios' ? (UI.usuCarregado ? (UI.usu||[]).length+(UI.usuP||[]).length : null) : t==='campo' ? null : S[t].length;
+  const qtd = t => t==='estrutura' ? S.clientes.length+S.areas.length+S.subareas.length : t==='usuarios' ? (UI.usuCarregado ? (UI.usu||[]).length+(UI.usuP||[]).length : null) : t==='campo' ? null : S[t].length;
   const item = ([t,r]) => { const n = qtd(t); return `<button type="button" data-act="cadtab" data-v="${t}" ${UI.cadTab===t?'aria-current="page"':''}><span class="mi">${icone(t)}${r}</span>${n===null?'':`<span class="n ${n?'':'zero'}">${n}</span>`}</button>`; };
   return `<div class="crumb">Parametrização › Cadastros</div><h2>Cadastros-base</h2>
   <div class="cfg"><nav class="cfg-menu" aria-label="Cadastros">${CAD_MENU.map(g => `<div><p>${g[0]}</p>${g[1].map(item).join('')}</div>`).join('')}
     <div><p>Classificação</p><button type="button" data-act="ir-crit" data-v="imp"><span class="mi">${icone('imp')}Impactos</span><span class="n">${S.impactos.length}</span></button><button type="button" data-act="ir-crit" data-v="sit"><span class="mi">${icone('sit')}Situações</span><span class="n">${S.categorias.length}</span></button></div></nav>
-  <section class="cfg-corpo">${UI.cadTab==='estrutura' ? estruturaHTML() : UI.cadTab==='funcoes' ? funcoesHTML() : UI.cadTab==='campo' ? campoForm() : UI.cadTab==='usuarios' ? usuariosHTML() : crudHTML(UI.cadTab)}</section></div>`;
+  <section class="cfg-corpo">${UI.cadTab==='estrutura' ? estruturaHTML() : UI.cadTab==='campo' ? campoForm() : UI.cadTab==='usuarios' ? usuariosHTML() : crudHTML(UI.cadTab)}</section></div>`;
 }
 function erroCampo(el, msg){
   el.setAttribute('aria-invalid','true'); const l = el.closest('label') || el.parentElement;
@@ -1865,8 +1870,8 @@ function vListaAp(){
   : `<div class="empty">${S.apontamentos.length?'Nenhum apontamento no filtro.':'Nenhum apontamento registrado ainda.<br><br>Clique em <b>+ Novo apontamento</b> para começar.'}</div>`}`;
 }
 function novoDraft(){
-  const l = lastUsed(), eq = (l.equipe||[]).filter(x => funcoes().some(f=>f.id===x.funcaoId));
-  return { equipe:eq, id:uid(), data:today(), clienteId:l.clienteId||'', contratoId:l.contratoId||'', areaId:'', subareaId:'', disciplinaId:l.disciplinaId||'', efetivo:funcoes().length ? (somaEquipe(eq)||'') : (l.efetivo||''), obs:'', etapas:[] };
+  const l = lastUsed(), eq = (l.equipe||[]).filter(x => funcoesDe(l.disciplinaId||'').some(f=>f.id===x.funcaoId));
+  return { equipe:eq, id:uid(), data:today(), clienteId:l.clienteId||'', contratoId:l.contratoId||'', areaId:'', subareaId:'', disciplinaId:l.disciplinaId||'', efetivo:funcoesDe(l.disciplinaId||'').length ? (somaEquipe(eq)||'') : (l.efetivo||''), obs:'', etapas:[] };
 }
 function carregarRotinaNoDraft(d){
   const r = S.rotinas.find(x=>x.areaId===d.areaId);
@@ -3712,7 +3717,7 @@ document.addEventListener('keydown', e => {
   const t = e.target; if(!t.closest || e.isComposing) return;
   const crud = t.closest('[data-crudform]'), usu = t.closest('[data-usuform]');
   if(e.key==='Enter' && t.tagName==='INPUT'){
-    if(crud){ e.preventDefault(); crudSave(crud.dataset.crudform); } else if(usu){ e.preventDefault(); usuarioSalvar(); } else if(t.id==='fun-novo'){ e.preventDefault(); funGravar('', t.value); $('#fun-novo')?.focus(); }
+    if(crud){ e.preventDefault(); crudSave(crud.dataset.crudform); } else if(usu){ e.preventDefault(); usuarioSalvar(); } else if(t.id==='fun-novo'){ e.preventDefault(); funGravar('', t.value, t.dataset.disc); $('#fun-novo')?.focus(); }
   } else if(e.key==='Escape' && (crud||usu)){ fecharForms(); render(); }
 });
 document.addEventListener('click', e => {
@@ -3728,7 +3733,8 @@ document.addEventListener('click', e => {
     case 'usu-save': usuarioSalvar(); break;
     case 'usu-toggle': { const u=(UI.usu||[]).find(x=>x.matricula===b.dataset.m); if(u) usuarioGravar({matricula:u.matricula,nome:u.nome,responsavelId:u.responsavelId,papel:u.papel,ativo:!u.ativo}, u.ativo?'Conta desativada. O aparelho conectado perde o acesso.':'Conta ativada.'); break; }
     case 'usu-del': { const u=(UI.usu||[]).find(x=>x.matricula===b.dataset.m); if(u && confirm('Excluir a conta '+u.matricula+' ('+u.nome+')? O aparelho conectado perde o acesso.')) usuarioApi({op:'del',matricula:u.matricula},'Conta excluída.'); break; }
-    case 'fun-add': funGravar('', $('#fun-novo').value); $('#fun-novo')?.focus(); break;
+    case 'fun-add': funGravar('', $('#fun-novo').value, b.dataset.disc); $('#fun-novo')?.focus(); break;
+    case 'fun-mover': { cfg().funcoes = funcoes().map(f=>f.id===b.dataset.id ? Object.assign({},f,{disciplinaId:b.dataset.disc}) : f); saveCfg(); toast('Função movida'); render(); break; }
     case 'fun-del': { const f=funcoes().find(x=>x.id===b.dataset.id); if(f && confirm('Excluir a função “'+f.nome+'”? Apontamentos já salvos não mudam.')){ cfg().funcoes=funcoes().filter(x=>x.id!==f.id); saveCfg(); render(); } break; }
     case 'crud-save': crudSave(b.dataset.n, !!b.dataset.mais); break;
     case 'crud-new': UI.crudNew=b.dataset.n; UI.crudEdit[b.dataset.n]=null; UI.crudPlanta=undefined; UI.crudFoto=undefined; UI.plantaMsg=''; render(); $('[data-crudform] input:not([readonly]), [data-crudform] select')?.focus(); break;
@@ -3787,6 +3793,7 @@ document.addEventListener('click', e => {
       if(n==='areas') S.rotinas.filter(r=>r.areaId===id).forEach(r=>remove('rotinas',r.id));
       if(n==='areas'||n==='disciplinas'){ const k = n==='areas'?'atalhoAreas':'atalhoDisciplinas';   // tira a ligação dos atalhos de impacto
         S.impactos.filter(x=>Array.isArray(x[k]) && x[k].includes(id)).forEach(x=>persist('impactos',{...x,[k]:x[k].filter(v=>v!==id)})); }
+      if(n==='disciplinas' && funcoes().some(f=>f.disciplinaId===id)){ cfg().funcoes = funcoes().filter(f=>f.disciplinaId!==id); saveCfg(); }   // as funções pertencem à disciplina
       remove(n,id); render(); break; }
     /* rotina */
     case 'rot-modelo': if(!rotAtual() || confirm('Substituir a rotina atual pelo modelo padrão?')){ criarRotinaModelo(UI.rotArea); render(); } break;
@@ -3901,7 +3908,10 @@ document.addEventListener('change', e => {
       if(tem && !confirm('Trocar a área recarrega a rotina e descarta os horários/impactos já lançados. Continuar?')){ d.areaId=prev; render(); return; }
       d.subareaId=''; carregarRotinaNoDraft(d); render();
     } else if(k==='efetivo'){ mostrarEtapas(); refreshCalc(); }
-    else if(k==='disciplinaId') render();
+    else if(k==='disciplinaId'){   // a equipe vale por disciplina: tira as funções que não são da nova
+      const antes = d.equipe||[], ok = funcoesDe(d.disciplinaId).map(f=>f.id);
+      d.equipe = antes.filter(x=>ok.includes(x.funcaoId)); if(d.equipe.length!==antes.length) d.efetivo = somaEquipe(d.equipe)||'';
+      render(); }
     return;
   }
   if(t.dataset.sk){ const i=+t.dataset.i; d.etapas[i][t.dataset.sk]=t.value; refreshCalc(); return; }
