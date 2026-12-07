@@ -73,7 +73,8 @@ function Niveis({ itens, nomes, ano, dias }) {
     itens.forEach(it => { const k = it.g.slice(lv).join('|'), u = L[L.length - 1]; if (u && u.k === k) u.n++; else L.push({ k, t: it.g[lv], n: 1 }); });
     return L;
   });
-  return <div className="hr-niveis"><b>{nomes[0]}</b>{ano ? <NivelDia itens={itens} ano={ano} dias={dias} /> : null}{niveis.map((L, lv) => <div className="hr-nivel" key={lv}><span>{nomes[lv + 1]}</span><div>{L.map(c => <i key={c.k} style={{ flex: c.n }}>{c.t}</i>)}</div></div>)}</div>;
+  return <div className="hr-niveis">{ano ? <NivelDia itens={itens} ano={ano} dias={dias} /> : null}
+    <div className="hr-nivel"><span>{nomes[0]}</span><div>{itens.map((it, i) => <i key={i} style={{ flex: 1 }} title={it.t}>{it.lab}</i>)}</div></div>{niveis.map((L, lv) => <div className="hr-nivel" key={lv}><span>{nomes[lv + 1]}</span><div>{L.map(c => <i key={c.k} style={{ flex: c.n }}>{c.t}</i>)}</div></div>)}</div>;
 }
 function Evolucao({ d }) {
   const { option, tend } = useMemo(() => evolucaoHist(d), [d]);
@@ -82,7 +83,7 @@ function Evolucao({ d }) {
     <div className="lc-leg">{d.dias.length > 1 && <span><i className="lg-d" />Diário</span>}<span><i className="lg-w" />Semanal</span>
       {tend && <span><i className="lg-t" />Tendência (regressão linear: {tend.b >= 0 ? '+' : ''}{num(tend.b * 100, 2)} p.p./semana · R² {num(tend.r2, 2)})</span>}
       {d.itens.some(i => i.mv != null) && <span><i className="lg-m" />Média do mês</span>}</div>
-    <Chart option={option} height={248} label="Evolução das Horas Produtivas" />
+    <Chart option={option} height={226} label="Evolução das Horas Produtivas" />
     <Niveis itens={d.itens} nomes={['Semana', 'Mês', 'Ano']} ano={d.anoRef} dias={d.dias} />
   </div>;
 }
