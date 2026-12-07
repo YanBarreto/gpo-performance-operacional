@@ -872,6 +872,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 .dg-b{padding:0 6px 0 7px;border-left-width:4px;z-index:1}.dg-b:hover,.dg-b.sel{z-index:3}.dg-ac{top:-12px;right:-4px;transform:none;background:#fff;border:1px solid #9aa398;border-radius:4px;padding:1px;box-shadow:0 1px 3px rgba(0,0,0,.2)}.dg-ac button{width:16px;height:16px;border:0;background:transparent}.dg-ac button:hover{background:#e8f1ec}
 .dg-b{padding:0 4px 0 6px;border-left-width:3px}.dg-ac{top:-11px}.dg-ac button{width:15px;height:15px;font-size:9px}.dg-tipo{font-size:8px;padding:0 3px}.dg-p{width:8px;height:8px;margin-top:-4px;border-width:2px}.dg-pout{right:-5px}.dg-pin{left:-8px}.dg-v .dg-pout{bottom:-5px;margin-left:-4px}.dg-v .dg-pin{top:-8px;margin-left:-4px}
 .dg-b{padding:0 4px 0 6px}.dg-nome{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.1;word-break:normal;text-align:left}.dg-ac{top:-11px}
+.dg-b.rec{box-shadow:3px 3px 0 -1px #cdd2c9,5px 5px 0 -2px #9aa398}.dg-oc{position:absolute;right:6px;bottom:1px;font-size:9px;font-weight:700;background:#faac3d;color:#3a2a00;border-radius:8px;padding:0 5px}.dg-ee{display:inline-flex;gap:4px}
 </style>
 <script src="config.js"></script>
 <script src="gpo-supabase.js"></script>
@@ -1848,11 +1849,12 @@ function dgLayout(){
   const dono = a => cid.has(clienteDaArea(a)) ? clienteDaArea(a) : '';
   const subsDe = id => sb.filter(x=>x.areaId===id), areasDe = id => ar.filter(a=>dono(a)===id);
   const caixas = [], lig = []; let u = 0;
-  const area = (a, pai) => { const ss = subsDe(a.id), u0 = u; ss.forEach(x=>{ caixas.push({n:'subareas',l:2,id:x.id,d:x,p:u}); lig.push({de:a.id,para:x.id,n:'subareas'}); u++; });
+  const rec = k => !!(UI.dgRec && UI.dgRec.has(k));
+  const area = (a, pai) => { const todas = subsDe(a.id), fe = rec('areas|'+a.id), ss = fe ? [] : todas, u0 = u; ss.forEach(x=>{ caixas.push({n:'subareas',l:2,id:x.id,d:x,p:u}); lig.push({de:a.id,para:x.id,n:'subareas'}); u++; });
     if(!ss.length) u++;
-    const p = ss.length ? (u0 + (u-1))/2 : u0; caixas.push({n:'areas',l:1,id:a.id,d:a,p}); if(pai) lig.push({de:pai,para:a.id,n:'areas'}); return p; };
-  cli.forEach(c0 => { const as = areasDe(c0.id), u0 = u, ps = as.map(a=>area(a,c0.id)); if(!as.length) u++;
-    const p = ps.length ? (ps[0]+ps[ps.length-1])/2 : u0; caixas.push({n:'clientes',l:0,id:c0.id,d:c0,p}); u += .5; });
+    const p = ss.length ? (u0 + (u-1))/2 : u0; caixas.push({n:'areas',l:1,id:a.id,d:a,p,tem:todas.length>0,fe,oc:fe?todas.length:0}); if(pai) lig.push({de:pai,para:a.id,n:'areas'}); return p; };
+  cli.forEach(c0 => { const todas = areasDe(c0.id), fe = rec('clientes|'+c0.id), as = fe ? [] : todas, u0 = u, ps = as.map(a=>area(a,c0.id)); if(!as.length) u++;
+    const p = ps.length ? (ps[0]+ps[ps.length-1])/2 : u0; caixas.push({n:'clientes',l:0,id:c0.id,d:c0,p,tem:todas.length>0,fe,oc:fe?todas.length+todas.reduce((t,x)=>t+subsDe(x.id).length,0):0}); u += .5; });
   const soltasA = ar.filter(a=>!dono(a)), soltasS = sb.filter(x=>!aid.has(x.areaId));
   let uLivre = null;
   if(soltasA.length || soltasS.length){ uLivre = u; u += .6; soltasA.forEach(a=>area(a,'')); soltasS.forEach(x=>{ caixas.push({n:'subareas',l:2,id:x.id,d:x,p:u}); u++; }); }
@@ -1876,12 +1878,12 @@ function dgHTML(){
     return `<g class="dg-lig"><path d="${d}"/><g class="dg-cut" data-n="${k.n}" data-id="${esc(k.para)}" transform="translate(${mx} ${my})" role="button" aria-label="Desfazer esta conexão"><title>Desfazer conexão</title><circle r="9"/><path d="M-3.5 -3.5 L3.5 3.5 M3.5 -3.5 L-3.5 3.5"/></g></g>`; }).join('');
   const aviso = k => k.n==='subareas' ? (k.d.tipo||'Subárea') : DG_NIV[k.l][1];
   const caixas = L.caixas.map(b => { const d = b.d, sel = UI.dgSel===b.n+'|'+b.id, cor = b.l===0?'c':b.l===1?'a':'s';
-    return `<div class="dg-b l${b.l} ${sel?'sel':''}" data-n="${b.n}" data-id="${esc(b.id)}" data-l="${b.l}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${DG.H}px" tabindex="0" aria-label="${esc(aviso(b)+': '+d.nome)}">
+    return `<div class="dg-b l${b.l} ${sel?'sel':''} ${b.fe?'rec':''}" data-n="${b.n}" data-id="${esc(b.id)}" data-l="${b.l}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${DG.H}px" tabindex="0" aria-label="${esc(aviso(b)+': '+d.nome)}">
       ${b.l>0?'<i class="dg-p dg-pin" data-porta="in" title="Arraste até a caixa do nível acima para conectar"></i>':''}
       ${b.n==='subareas' && (d.tipo||'Subárea')!=='Subárea' ? `<span class="dg-tipo ${cor}">${esc(d.tipo)}</span>` : ''}
       <span class="dg-nome" style="font-size:${b.fs}px" title="${esc(d.nome)} · duplo clique renomeia">${esc(d.nome)}</span>
-      <span class="dg-ac">${b.n==='subareas'?'<button type="button" data-act="dg-tipo" title="Trocar tipo: Subárea / Ativo / Equipamento" aria-label="Trocar tipo">⇄</button>':''}${b.l<2?`<button type="button" data-act="dg-add" title="Adicionar ${b.l===0?'área':'subárea / ativo'} dentro desta caixa" aria-label="Adicionar filho">+</button>`:''}<button type="button" data-act="dg-del" title="Excluir" aria-label="Excluir">✕</button></span>
-      ${b.l<2?'<i class="dg-p dg-pout" data-porta="out" title="Arraste até uma caixa do nível abaixo para conectar"></i>':''}</div>`; }).join('');
+      <span class="dg-ac">${b.tem?`<button type="button" data-act="dg-rec" title="${b.fe?'Expandir':'Recolher'}" aria-label="${b.fe?'Expandir':'Recolher'}" aria-expanded="${!b.fe}">${b.fe?'▸':'▾'}</button>`:''}${b.n==='subareas'?'<button type="button" data-act="dg-tipo" title="Trocar tipo: Subárea / Ativo / Equipamento" aria-label="Trocar tipo">⇄</button>':''}${b.l<2?`<button type="button" data-act="dg-add" title="Adicionar ${b.l===0?'área':'subárea / ativo'} dentro desta caixa" aria-label="Adicionar filho">+</button>`:''}<button type="button" data-act="dg-del" title="Excluir" aria-label="Excluir">✕</button></span>
+      ${b.fe?`<span class="dg-oc" title="${b.oc} item(ns) recolhido(s)">+${b.oc}</span>`:''}${b.l<2?'<i class="dg-p dg-pout" data-porta="out" title="Arraste até uma caixa do nível abaixo para conectar · clique para recolher/expandir"></i>':''}</div>`; }).join('');
   const NQ = [S.clientes.length, S.areas.length, S.subareas.length], TOP = 26, HV = DG.H+64;
   const cab = DG_NIV.map((n,i)=> V
     ? `<div class="dg-faixa f${i}" style="left:0;top:${i===0?0:TOP+DG.PAD+i*HV-32}px;width:${L.w}px;height:${i===0?TOP+DG.PAD+HV-32:HV}px"><span class="dg-fx dg-fxv">${n[1]} · ${NQ[i]}</span></div>`
@@ -1889,7 +1891,7 @@ function dgHTML(){
   const solto = L.uLivre!=null ? (V ? `<div class="dg-solto dg-soltov" style="left:${DG.PAD+96+L.uLivre*L.passo-8}px;height:${L.h}px"><span>Sem conexão</span></div>` : `<div class="dg-solto" style="top:${26+DG.PAD+L.uLivre*L.passo-4}px;width:${L.w}px"><span>Sem conexão — arraste até a caixa do nível acima</span></div>`) : '';
   const vazio = !L.caixas.length ? '<div class="dg-vazio"><b>Nenhuma caixa ainda.</b><br>Use “+ Cliente” para começar.</div>' : '';
   const ori = `<div class="seg" role="group" aria-label="Orientação do diagrama"><button type="button" data-act="dg-ori" data-v="h" aria-pressed="${!V}">Horizontal</button><button type="button" data-act="dg-ori" data-v="v" aria-pressed="${V}">Vertical</button></div>`;
-  return `<div class="dg-barra"><span class="dg-bt"><button class="btn p" data-act="dg-novo" data-n="clientes">+ Cliente</button><button class="btn" data-act="dg-novo" data-n="areas">+ Área</button><button class="btn" data-act="dg-novo" data-n="subareas">+ Subárea / ativo</button></span>${ori}<span class="dg-zoom" role="group" aria-label="Zoom"><button type="button" class="btn s" data-act="dg-z" data-v="-" title="Reduzir (Ctrl + rolagem)" aria-label="Reduzir">−</button><span id="dg-zl" aria-live="polite">${Math.round((UI.dgZoom||1)*100)}%</span><button type="button" class="btn s" data-act="dg-z" data-v="+" title="Ampliar (Ctrl + rolagem)" aria-label="Ampliar">+</button><button type="button" class="btn s" data-act="dg-fit" title="Ajustar o diagrama inteiro à tela">Ver tudo</button><button type="button" class="btn s" data-act="dg-z1" title="Tamanho real">100%</button><button type="button" class="btn s" data-act="dg-tela" title="Ocupar a tela inteira (Esc sai)">Tela cheia</button></span>
+  return `<div class="dg-barra"><span class="dg-bt"><button class="btn p" data-act="dg-novo" data-n="clientes">+ Cliente</button><button class="btn" data-act="dg-novo" data-n="areas">+ Área</button><button class="btn" data-act="dg-novo" data-n="subareas">+ Subárea / ativo</button></span>${ori}<span class="dg-ee"><button type="button" class="btn s" data-act="dg-exp-tudo" title="Mostrar todos os níveis">Expandir tudo</button><button type="button" class="btn s" data-act="dg-rec-tudo" title="Recolher todas as caixas que têm itens dentro">Recolher tudo</button></span><span class="dg-zoom" role="group" aria-label="Zoom"><button type="button" class="btn s" data-act="dg-z" data-v="-" title="Reduzir (Ctrl + rolagem)" aria-label="Reduzir">−</button><span id="dg-zl" aria-live="polite">${Math.round((UI.dgZoom||1)*100)}%</span><button type="button" class="btn s" data-act="dg-z" data-v="+" title="Ampliar (Ctrl + rolagem)" aria-label="Ampliar">+</button><button type="button" class="btn s" data-act="dg-fit" title="Ajustar o diagrama inteiro à tela">Ver tudo</button><button type="button" class="btn s" data-act="dg-z1" title="Tamanho real">100%</button><button type="button" class="btn s" data-act="dg-tela" title="Ocupar a tela inteira (Esc sai)">Tela cheia</button></span>
     <span class="muted dg-dica"><b>+</b> na caixa cria um filho · arraste a caixa (ou a bolinha) até outra para conectar · duplo clique renomeia · <b>✕</b> na linha desfaz · Ctrl + rolagem dá zoom · arraste o fundo para mover</span></div>
     <div class="dg-quadro" id="dg-quadro"><div class="dg-sizer" style="width:${L.w*(UI.dgZoom||1)}px;height:${(L.h+24)*(UI.dgZoom||1)}px"><div class="dg-tela ${V?'dg-v':''}" data-w="${L.w}" data-h="${L.h+24}" style="width:${L.w}px;height:${L.h+24}px;transform:scale(${UI.dgZoom||1})">${cab}${solto}<svg class="dg-svg" width="${L.w}" height="${L.h+24}" aria-hidden="false">${caminhos}</svg>${caixas}${vazio}</div></div></div>`;
 }
@@ -1901,6 +1903,7 @@ function dgZoomSet(z, ax, ay){
 }
 function dgAltura(){ const q = $('#dg-quadro'); if(q) q.style.height = Math.max(360, innerHeight - q.getBoundingClientRect().top - 14)+'px'; }
 if(!window._dgRz){ window._dgRz = true; const rz = () => { if($('#dg-quadro')){ dgAltura(); if(UI.dgAuto!==false) dgAjusta(); } }; addEventListener('resize', rz); document.addEventListener('fullscreenchange', () => setTimeout(rz, 60)); }
+function dgToggle(n, id){ if(!(n==='clientes' ? S.areas.some(a=>clienteDaArea(a)===id) : S.subareas.some(x=>x.areaId===id))) return; UI.dgRec = UI.dgRec || new Set(); const k = n+'|'+id; UI.dgRec.has(k) ? UI.dgRec.delete(k) : UI.dgRec.add(k); dgRedesenha(); }
 function dgAjusta(){
   const q = $('#dg-quadro'); if(!q) return; const t = q.querySelector('.dg-tela'); if(!t) return;
   const z = Math.min(1.6, (q.clientWidth-12)/+t.dataset.w, (q.clientHeight-12)/+t.dataset.h);
@@ -1913,7 +1916,7 @@ function dgCriar(n, pai){
   let o = { nome };
   if(n==='areas') o.clienteId = pai || '';
   if(n==='subareas'){ o.areaId = pai || ''; o.tipo = 'Subárea'; }
-  o.id = mkId(n,o);
+  o.id = mkId(n,o); if(pai && UI.dgRec) UI.dgRec.delete((n==='areas'?'clientes|':'areas|')+pai);
   if(n==='clientes' && S.clientes.length===1) S.areas.filter(a=>!a.clienteId).forEach(a=>persist('areas',{...a, clienteId:S.clientes[0].id}));
   persist(n,o); if(n==='areas') criarRotinaModelo(o.id);
   UI.dgSel = n+'|'+o.id; dgRedesenha(); dgRenomear(n, o.id);
@@ -1964,6 +1967,7 @@ function dgLigar(){
     const bq = q.getBoundingClientRect(); if(e.clientX > bq.right-40) q.scrollLeft += 14; else if(e.clientX < bq.left+40) q.scrollLeft -= 14; if(e.clientY > bq.bottom-40) q.scrollTop += 14; else if(e.clientY < bq.top+40) q.scrollTop -= 14;
   });
   const fim = e => { if(DG.pan){ DG.pan = null; q.classList.remove('movendo'); return; } const d = DG.drag; DG.drag = null; if(!d) return; q.classList.remove('arrastando'); d.el.classList.remove('indo'); q.querySelectorAll('.dg-b.alvo').forEach(x=>x.classList.remove('alvo')); if(d.linha) d.linha.remove();
+    if(!d.on && d.porta==='out' && e.type==='pointerup'){ dgToggle(d.n, d.id); return; }
     if(d.on){ d.el._ignoraClique = true; if(d.alvo && e.type==='pointerup'){ const a = d, b = d.alvo, pai = a.l < b.l ? a : b, filho = a.l < b.l ? b : a; dgLiga(pai, filho); } else if(e.type==='pointerup') toast('Solte sobre uma caixa do nível vizinho (cliente › área › subárea).'); } };
   q.addEventListener('wheel', e => { if(!(e.ctrlKey||e.metaKey)) return; e.preventDefault(); UI.dgAuto = false; const r = q.getBoundingClientRect(); dgZoomSet((UI.dgZoom||1)*(e.deltaY<0?1.12:1/1.12), e.clientX-r.left, e.clientY-r.top); }, {passive:false});
   q.addEventListener('pointerup', fim); q.addEventListener('pointercancel', fim);
@@ -1983,6 +1987,9 @@ function dgExcluir(n, id){
 }
 function dgAcao(act, b){
   const caixa = b.closest('.dg-b');
+  if(act==='dg-rec'){ dgToggle(caixa.dataset.n, caixa.dataset.id); return true; }
+  if(act==='dg-exp-tudo'){ UI.dgRec = new Set(); dgRedesenha(); return true; }
+  if(act==='dg-rec-tudo'){ UI.dgRec = new Set([...S.clientes.filter(x=>S.areas.some(a=>clienteDaArea(a)===x.id)).map(x=>'clientes|'+x.id), ...S.areas.filter(x=>S.subareas.some(y=>y.areaId===x.id)).map(x=>'areas|'+x.id)]); dgRedesenha(); return true; }
   if(act==='dg-z'){ UI.dgAuto = false; dgZoomSet((UI.dgZoom||1)*(b.dataset.v==='+'?1.2:1/1.2)); return true; }
   if(act==='dg-z1'){ UI.dgAuto = false; dgZoomSet(1, 0, 0); return true; }
   if(act==='dg-tela'){ const el = $('#arv-slot'); if(document.fullscreenElement) document.exitFullscreen(); else if(el && el.requestFullscreen) el.requestFullscreen().catch(()=>toast('O navegador não permitiu a tela cheia.')); return true; }
@@ -4018,7 +4025,7 @@ document.addEventListener('click', e => {
     case 'planta-rem': UI.crudPlanta=''; UI.plantaMsg=''; render(); break;
     case 'crud-edit': UI.crudNew=''; UI.plantaMsg=''; UI.crudEdit[b.dataset.n]=b.dataset.id; UI.crudPlanta=undefined; UI.crudFoto=undefined; render(); $('[data-crudform]')?.scrollIntoView({block:'center'}); break;
     case 'dg-ori': UI.dgOri = b.dataset.v; dgRedesenha(); { const q = $('#dg-quadro'), c0 = $('.dg-b.l0'); if(q && c0) q.scrollLeft = Math.max(0, c0.offsetLeft + c0.offsetWidth/2 - q.clientWidth/2); } break;
-    case 'dg-z': case 'dg-z1': case 'dg-fit': case 'dg-tela': case 'dg-novo': case 'dg-add': case 'dg-del': case 'dg-tipo': dgAcao(a, b); break;
+    case 'dg-rec': case 'dg-exp-tudo': case 'dg-rec-tudo': case 'dg-z': case 'dg-z1': case 'dg-fit': case 'dg-tela': case 'dg-novo': case 'dg-add': case 'dg-del': case 'dg-tipo': dgAcao(a, b); break;
     case 'crud-del': { const n=b.dataset.n, id=b.dataset.id, item=by(n,id), nomeItem=item && (item.nome||item.numero||item.cod||'');
       if(inUse(n,id)) { alert('Não é possível excluir: o registro está em uso (apontamentos, rotinas ou outros cadastros).'); break; }
       if(!confirm('Excluir '+(nomeItem?'“'+nomeItem+'”':'este registro')+'? Esta ação não pode ser desfeita.')) break;
