@@ -144,8 +144,7 @@ export default function Historico({ d }) {
       <Kpi l="Coletas" v={num(k.base, 0)} c={<span title={k.origem}>{k.periodo}</span>} />
     </div>
     <Capitulo n="1" titulo="Para onde vai o tempo">
-      <h3 className="sub">Distribuição por situação (método Solomon)</h3><div className="card"><Distribuicao d={d} />
-        {d.abaixoKpi ? <div className="pa-junta" dangerouslySetInnerHTML={{ __html: d.abaixoKpi }} /> : null}</div>
+      <h3 className="sub">Distribuição por situação (método Solomon)</h3><div className="card"><Distribuicao d={d} /></div>
     </Capitulo>
     <Capitulo n="2" titulo="Como evoluiu">
       <h3 className="sub">Horas Produtivas por dia e tendência</h3><div className="card"><Evolucao d={d} /></div>
