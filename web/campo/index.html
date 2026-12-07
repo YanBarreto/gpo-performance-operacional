@@ -1404,7 +1404,7 @@ document.addEventListener('click', ev => {
     case 'semana': UI.dim='resp'; UI.indAba='rank'; UI.gper={p:String(lista(CP().periodosDash).filter(n=>n>=7)[0]||7), ano:'', mes:''}; go('ind'); break;
     case 'sair': desconectar(); go('login'); break;
     case 'ms-login': location.href = '/api/v1/auth/entra/iniciar?destino=campo'; break;
-    case 'esqueci': toast('A senha é redefinida pelo Planejamento, no painel (Cadastros › Usuários do app).'); break;
+    case 'esqueci': toast('A senha é redefinida pelo Planejamento, no painel (Cadastros › Acesso ao app de campo).'); break;
     case 'eye': { const i=$('#l-pwd'); if(i){ i.type = i.type==='password'?'text':'password'; b.setAttribute('aria-label', i.type==='password'?'Mostrar senha':'Ocultar senha'); } break; }
     case 'per': UI.per=+D.n; render(); break;
     case 'gt-per': UI.gper={p:D.v, ano:'', mes:''}; render(); break;

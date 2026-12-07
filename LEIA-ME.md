@@ -23,7 +23,7 @@ Banco e login no **Supabase**; painel e app de campo publicados como site no **G
 
 Endereço: `https://USUARIO.github.io/REPOSITORIO/campo/` (veja `DEPLOY.md`).
 
-- **Login**: só entra no app quem tem conta criada no painel, em **Cadastros › Usuários do app**. Cada conta liga uma matrícula e uma senha a um Responsável cadastrado, que passa a ser o responsável dos apontamentos. Desativar a conta bloqueia o acesso na hora (o app volta ao login na próxima sincronização). O primeiro acesso precisa de internet; depois o app funciona sem sinal.
+- **Login**: só entra no app quem tem conta criada no painel, em **Cadastros › Acesso ao app de campo**. Cada conta liga uma matrícula e uma senha a um Responsável cadastrado, que passa a ser o responsável dos apontamentos. Desativar a conta bloqueia o acesso na hora (o app volta ao login na próxima sincronização). O primeiro acesso precisa de internet; depois o app funciona sem sinal.
 - **Telas**: Login › Início (apontamento de hoje, pendências, meus apontamentos) · Rotina (lista de etapas) · Resumo do dia · Gantt (calendário agrupado como no painel) · Indicadores (por área, responsável ou contrato).
 - **Primeiro uso**: abra o endereço do app no celular › matrícula e senha › **Entrar**. O app baixa áreas, rotinas, impactos e responsáveis cadastrados no painel. Em **Adicionar à tela inicial** ele instala como app.
 - **Líder de Equipe**: em *Cadastros › Responsáveis*, marque quem é líder e informe a equipe e as especialidades. No apontamento (celular, em *Registrar equipe*, e painel) o líder é escolhido pelo nome, filtrado pela disciplina, e conta 1 pessoa no efetivo. A escolha é opcional.

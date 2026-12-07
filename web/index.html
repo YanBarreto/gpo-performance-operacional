@@ -483,6 +483,11 @@ pre.rules{white-space:pre-wrap;font:var(--text-body);margin:0}
 
 /* ---------- Parametrização ---------- */
 .cfg{display:grid;grid-template-columns:220px minmax(0,1fr);gap:var(--space-6);align-items:start;margin-top:var(--space-4)}
+.quemE{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2);margin-bottom:var(--space-3)}
+.quemE>div{border:1px solid var(--border);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);background:var(--surface);min-width:0}
+.quemE>div.atual{border-color:var(--green-700);background:var(--green-50)}
+.quemE h5{margin:0;font:var(--text-label)}.quemE .q{margin:2px 0;font-weight:600}.quemE p{margin:2px 0}.quemE .btn{margin-top:4px}
+@media(max-width:900px){.quemE{grid-template-columns:1fr}}
 .cfg-menu{position:sticky;top:calc(var(--stk-h,70px) + 12px);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-2)}
 .cfg-menu>div+div{border-top:1px solid var(--border);margin-top:var(--space-2);padding-top:var(--space-2)}
 .cfg-menu p{margin:2px var(--space-2) var(--space-1);font:var(--text-label);color:var(--ink-muted)}
@@ -1497,7 +1502,9 @@ const sub2 = t => t ? `<span class="sub">${esc(t)}</span>` : '';
 /* colunas da lista quando diferem das do formulário: [título, html(registro), classe] */
 const LISTA = {
   responsaveis: [['Responsável', r=>`<span class="pessoa">${avatar(r)}<b>${esc(r.nome)}</b></span>`], ['Função', r=> r.funcao ? esc(r.funcao) : vazio('–')],
-    ['Líder de Equipe', r=> r.lider==='Sim' ? `<span class="tag P">Líder</span> ${esc(r.equipe||'')}${sub2(ligNomes('disciplinas',r.disciplinaIds))}` : vazio('–')]],
+    ['Líder de Equipe', r=> r.lider==='Sim' ? `<span class="tag P">Líder</span> ${esc(r.equipe||'')}${sub2(ligNomes('disciplinas',r.disciplinaIds))}` : vazio('–')],
+    ['Acesso ao app', r=>{ if(!UI.usu) return vazio('–'); const c=UI.usu.find(u=>u.responsavelId===r.id);
+      return c ? `<span class="tag ${c.ativo?'P':'N'}">${esc(c.matricula)}</span>${c.ativo?'':' <span class="muted">desativada</span>'}` : `${vazio('Sem acesso')} <button type="button" class="btn s" data-act="usu-criar-para" data-id="${r.id}">Criar acesso</button>`; }]],
   contratos: [['Item', (r,i)=>i+1], ['Cliente', r=>esc(nm('clientes',r.clienteId))], ['Contrato', r=>`<b>${esc(r.numero)}</b>${sub2(r.descricao)}`], ['Gestor CR KW', r=> r.gestor ? esc(r.gestor) : vazio('–')], ['Unidade de negócio', r=> r.unidade ? esc(r.unidade) : '<span class="tag S">Definir</span>']],
   impactos: [['Impacto', r=>`<b>${esc(r.nome)}</b>${sub2(r.descricao)}`],
     ['Situação resultante', r=>{ const c=catOf(r.categoria); return c ? tagCat(r.categoria)+' '+esc(c.nome) : vazio('Sem situação'); }],
@@ -1652,14 +1659,14 @@ function campoForm(){
     linha('Períodos do dashboard (dias)','Separados por vírgula; 1 = hoje', inp('periodosDash','list')),
     linha('Dias de histórico no celular','', num('diasHistorico',1,180))])}`;
 }
-/* ---------- Usuários do app de campo: as contas ficam no servidor (senha com hash); só o painel as cria ---------- */
+/* ---------- Acesso ao app de campo: as contas ficam no servidor (senha com hash); só o painel as cria ---------- */
 async function carregarUsuarios(){
   if(!SRV.url) return;
   try { UI.usu = (await GPO.fn('admin-usuarios',{op:'list'})).usuarios; UI.usuMsg = ''; } catch(e){ UI.usu = null; UI.usuMsg = e.message; }
-  if(UI.view==='cadastros' && UI.cadTab==='usuarios') render();
+  if(UI.view==='cadastros' && (UI.cadTab==='usuarios'||UI.cadTab==='responsaveis')) render();
 }
 async function usuarioApi(corpo, msg){
-  try { UI.usu = (await GPO.fn('admin-usuarios', Object.assign({op:'set'}, corpo))).usuarios; UI.usuEdit = ''; UI.usuNew = false; toast(msg); render(); } catch(e){ toast(e.message); }
+  try { UI.usu = (await GPO.fn('admin-usuarios', Object.assign({op:'set'}, corpo))).usuarios; UI.usuEdit = ''; UI.usuNew = false; UI.usuPre = ''; toast(msg); render(); } catch(e){ toast(e.message); }
 }
 function usuarioGravar(o, msg){ return usuarioApi(o, msg); }
 function usuarioSalvar(){
@@ -1672,7 +1679,7 @@ function usuarioSalvar(){
   usuarioApi({matricula:mat, nome:nm('responsaveis',respId), responsavelId:respId, senha, papel:g('papel').value, ativo:g('ativo').value==='Sim', novo:!UI.usuEdit}, UI.usuEdit ? 'Conta salva.' : 'Conta criada.');
 }
 function usuariosHTML(){
-  const aviso = (t, botao='') => `${secHead('Usuários do app de campo')}<div class="empty"><p>${t}</p>${botao}</div>`;
+  const aviso = (t, botao='') => `${secHead('Acesso ao app de campo')}<div class="empty"><p>${t}</p>${botao}</div>`;
   if(!SRV.url) return aviso('As contas ficam no Supabase, com a senha protegida. Entre no painel para cadastrar usuários.');
   if(UI.usu===undefined){ carregarUsuarios(); }
   if(!UI.usu) return aviso(UI.usuMsg ? esc(UI.usuMsg) : 'Carregando…', UI.usuMsg?'<button class="btn" data-act="cadtab" data-v="usuarios">Tentar de novo</button>':'');
@@ -1680,7 +1687,7 @@ function usuariosHTML(){
   const resp = S.responsaveis.slice().sort((a,b)=>cmp(a.nome,b.nome));
   const form = !aberto ? '' : `<div class="card editor"><h4>${ed?'Editando a conta '+esc(ed.matricula):'Nova conta'}</h4>
     <div class="grid form" data-usuform>
-      <label class="f">Responsável <span class="req">*</span><select data-uf="resp"><option value="">Selecione…</option>${resp.map(r=>`<option value="${esc(r.id)}" ${ed&&ed.responsavelId===r.id?'selected':''}>${esc(r.nome)}${r.funcao?' · '+esc(r.funcao):''}</option>`).join('')}</select></label>
+      <label class="f">Responsável <span class="req">*</span><select data-uf="resp"><option value="">Selecione…</option>${resp.map(r=>`<option value="${esc(r.id)}" ${(ed&&ed.responsavelId===r.id)||(!ed&&UI.usuPre===r.id)?'selected':''}>${esc(r.nome)}${r.funcao?' · '+esc(r.funcao):''}</option>`).join('')}</select></label>
       <label class="f">Matrícula (login) <span class="req">*</span><input data-uf="mat" value="${esc(ed?ed.matricula:'')}" ${ed?'readonly':''} autocomplete="off"></label>
       <label class="f">${ed?'Nova senha (vazio = manter)':'Senha inicial'}<input data-uf="senha" type="text" autocomplete="off" placeholder="${ed?'mínimo 6 caracteres':'vazio = matrícula + primeiro nome (minúsculo)'}"></label>
       <label class="f">Acesso<select data-uf="papel"><option value="operador" ${!ed||ed.papel!=='admin'?'selected':''}>Operador (app de campo)</option><option value="admin" ${ed&&ed.papel==='admin'?'selected':''}>Administrador (painel + campo)</option></select></label>
@@ -1688,16 +1695,25 @@ function usuariosHTML(){
     </div>
     <p class="muted">Desativar ou excluir bloqueia o acesso na hora; trocar a senha encerra as sessões abertas.</p>
     <div class="barra-form"><button class="btn p" data-act="usu-save">${ed?'Salvar alterações':'Criar conta'}</button><button class="btn" data-act="usu-cancel">Cancelar</button></div></div>`;
-  const head = secHead('Usuários do app de campo', aberto?'':'<button class="btn p" data-act="usu-new">Nova conta</button>');
+  const head = secHead('Acesso ao app de campo', aberto?'':'<button class="btn p" data-act="usu-new">Nova conta</button>');
   if(!UI.usu.length) return head + form + (aberto?'':'<div class="empty"><p><b>Nenhuma conta ainda.</b></p><p>Ninguém consegue entrar no app de campo até criar uma.</p></div>');
   return `${head}${form}<div class="lista" data-lista="usuarios"><div class="lista-topo">${buscaHTML('usuarios','usuários')}<span class="conta muted" aria-live="polite">${UI.usu.length} ${UI.usu.length===1?'registro':'registros'}</span></div>
     <div class="scroll"><table class="cad"><thead><tr><th>Matrícula</th><th>Responsável</th><th>Acesso</th><th>Situação</th><th class="acoes"><span class="sr">Ações</span></th></tr></thead><tbody>
     ${UI.usu.map(u=>`<tr data-txt="${esc(semAc(u.matricula+' '+u.nome))}" data-g=""><td><b>${esc(u.matricula)}</b></td><td>${esc(u.nome)}</td><td>${u.papel==='admin'?'Administrador':'Operador'}</td><td>${u.ativo?'<span class="tag P">Ativa</span>':'<span class="tag N">Desativada</span>'}</td><td class="acoes"><button class="btn s" data-act="usu-edit" data-m="${esc(u.matricula)}">Editar / senha</button><button class="btn s" data-act="usu-toggle" data-m="${esc(u.matricula)}">${u.ativo?'Desativar':'Ativar'}</button><button class="btn s link-d" data-act="usu-del" data-m="${esc(u.matricula)}">Excluir</button></td></tr>`).join('')}</tbody></table>
     <p class="nada muted" hidden>Nada encontrado com este filtro.</p></div></div>`;
 }
+/* Faixa que explica os três "cadastros de pessoas" e leva de um ao outro */
+function guiaAcesso(atual){
+  const C = [
+    ['resp','Responsáveis','Quem faz o apontamento','Cadastro das pessoas da equipe (nome, função, líder). Não tem login: é o nome que aparece nos apontamentos, filtros e Gantt.','ir-cad','responsaveis','Ver responsáveis'],
+    ['app','Acesso ao app de campo','Quem entra no celular','Matrícula e senha, sempre ligadas a um responsável. Quem não tem conta não abre o app.','ir-cad','usuarios','Ver acessos do app'],
+    ['painel','Acesso ao painel','Quem entra neste painel','E-mail corporativo e perfil (administrador, visualizador). Fica em Configurações.','ir-cfg','usuarios-api','Ver acessos do painel']
+  ];
+  return `<div class="quemE" role="note">${C.map(([k,t,q,d,act,v,bt]) => `<div class="${k===atual?'atual':''}"><h5>${t}${k===atual?' · você está aqui':''}</h5><p class="q">${q}</p><p class="muted">${d}</p>${k===atual?'':`<button type="button" class="btn s" data-act="${act}" data-v="${v}">${bt}</button>`}</div>`).join('')}</div>`;
+}
 const CAD_MENU = [
   ['Contrato e planta', [['estrutura','Clientes e planta'],['contratos','Contratos'],['disciplinas','Disciplinas']]],
-  ['Equipe e acesso', [['responsaveis','Responsáveis'],['funcoes','Funções'],['usuarios','Usuários do app']]],
+  ['Pessoas e acesso', [['responsaveis','Responsáveis'],['funcoes','Funções'],['usuarios','Acesso ao app de campo']]],
   ['App de campo', [['campo','Parâmetros do celular']]]
 ];
 function vCadastros(){
@@ -1707,7 +1723,7 @@ function vCadastros(){
   return `<div class="crumb">Parametrização › Cadastros</div><h2>Cadastros-base</h2>
   <div class="cfg"><nav class="cfg-menu" aria-label="Cadastros">${CAD_MENU.map(g => `<div><p>${g[0]}</p>${g[1].map(item).join('')}</div>`).join('')}
     <div><p>Classificação</p><button type="button" data-act="ir-crit" data-v="imp"><span class="mi">${icone('imp')}Impactos</span><span class="n">${S.impactos.length}</span></button><button type="button" data-act="ir-crit" data-v="sit"><span class="mi">${icone('sit')}Situações</span><span class="n">${S.categorias.length}</span></button></div></nav>
-  <section class="cfg-corpo">${UI.cadTab==='estrutura' ? estruturaHTML() : UI.cadTab==='funcoes' ? funcoesHTML() : UI.cadTab==='campo' ? campoForm() : UI.cadTab==='usuarios' ? usuariosHTML() : crudHTML(UI.cadTab)}</section></div>`;
+  <section class="cfg-corpo">${UI.cadTab==='estrutura' ? estruturaHTML() : UI.cadTab==='funcoes' ? funcoesHTML() : UI.cadTab==='campo' ? campoForm() : UI.cadTab==='usuarios' ? guiaAcesso('app')+usuariosHTML() : UI.cadTab==='responsaveis' ? guiaAcesso('resp')+crudHTML(UI.cadTab) : crudHTML(UI.cadTab)}</section></div>`;
 }
 function erroCampo(el, msg){
   el.setAttribute('aria-invalid','true'); const l = el.closest('label') || el.parentElement;
@@ -3067,7 +3083,7 @@ function importJSON(file){
    VIEW: CONFIGURAÇÕES (governança do sistema — depende da API corporativa)
    ===================================================================== */
 const CFG_MENU = [
-  ['Acesso', [['autenticacao','Autenticação'],['usuarios-api','Usuários e perfis']]],
+  ['Acesso', [['autenticacao','Autenticação'],['usuarios-api','Acesso ao painel']]],
   ['Integração e dados', [['conexao','Conexão Supabase'],['copia','Cópia local e fonte'],['psuite','Matrículas (efetivo)'],['migracao','Migração legada']]],
   ['Sistema', [['backup','Backup do sistema'],['auditoria','Auditoria']]]
 ];
@@ -3170,8 +3186,8 @@ function usuariosApiHTML(){
     <td><select data-usuperfil="${u.id}" ${u.conta_local&&u.email==='admin'?'':''}>${['administrador','operador','visualizador'].map(p=>`<option value="${p}" ${u.perfil===p?'selected':''}>${p}</option>`).join('')}</select></td>
     <td>${u.ultimo_login_em?fmtDH(u.ultimo_login_em)+' · '+esc(u.ultimo_provedor||''):'nunca entrou'}</td>
     <td><button class="btn s ${u.ativo?'':'p'}" data-act="usuapi-toggle" data-id="${u.id}" data-on="${u.ativo?1:0}">${u.ativo?'Desativar':'Ativar'}</button></td></tr>`).join('');
-  return `${secHead('Usuários e perfis do sistema', `<button class="btn p" data-act="usuapi-new">Novo usuário</button>`)}
-    <p class="muted" style="margin:0 0 8px">Quem entra pelo login corporativo (código, Microsoft, LDAP). Perfis: <b>administrador</b> (painel e Configurações), <b>visualizador</b> (só o painel) e <b>operador</b> (não acessa o painel; usa o app de campo). As contas do app de campo seguem em Cadastros › Usuários do app.</p>
+  return guiaAcesso('painel')+`${secHead('Acesso ao painel · usuários e perfis', `<button class="btn p" data-act="usuapi-new">Novo usuário</button>`)}
+    <p class="muted" style="margin:0 0 8px">Quem entra pelo login corporativo (código, Microsoft, LDAP). Perfis: <b>administrador</b> (painel e Configurações), <b>visualizador</b> (só o painel) e <b>operador</b> (não acessa o painel; usa o app de campo). As contas do app de campo seguem em Cadastros › Acesso ao app de campo.</p>
     ${form}${L ? `<div class="card" style="overflow:auto"><table class="docs-t"><thead><tr><th>E-mail</th><th>Nome</th><th>Perfil</th><th>Último acesso</th><th></th></tr></thead><tbody>${linhas||'<tr><td colspan="5">Nenhum usuário.</td></tr>'}</tbody></table></div>` : '<div class="empty">Carregando…</div>'}
     <div id="usl-msg" class="cfgmsg"></div>`;
 }
@@ -3293,7 +3309,7 @@ function psuiteHTML(){
     <div id="pq-msg" class="cfgmsg"></div></div>
     ${efCard}
     <div class="card"><h4>Acesso ao app de campo (/campo/)</h4>
-    <p class="muted" style="margin:0 0 6px">O <code>/campo/</code> é acessado só por quem for <b>selecionado aqui</b> e tiver o acesso liberado: a conta é criada como <b>operador</b> (com a senha inicial abaixo) depois de conferir a matrícula no efetivo. Revogar desativa a conta na hora. Contas de administrador são gerenciadas em Cadastros › Usuários do app.${ult?` Última alteração: <b>${fmtDH(ult.em)}</b> por ${esc(ult.por||'')} — ${esc(ult.resumo||'')}`:''}</p>
+    <p class="muted" style="margin:0 0 6px">O <code>/campo/</code> é acessado só por quem for <b>selecionado aqui</b> e tiver o acesso liberado: a conta é criada como <b>operador</b> (com a senha inicial abaixo) depois de conferir a matrícula no efetivo. Revogar desativa a conta na hora. Contas de administrador são gerenciadas em Cadastros › Acesso ao app de campo.${ult?` Última alteração: <b>${fmtDH(ult.em)}</b> por ${esc(ult.por||'')} — ${esc(ult.resumo||'')}`:''}</p>
     <div class="cfgrade">
       <label>Buscar por nome<input id="ps-f-nome" value="${esc(UI.psNome||'')}" placeholder="parte do nome"></label>
       <label>Buscar por matrícula<input id="ps-f-mat" value="${esc(UI.psMat||'')}" placeholder="matrícula exata"></label>
@@ -3524,7 +3540,7 @@ async function psAcesso(acao){
   if(logEl) logEl.textContent = ''; cfgMsg('ps-sync-msg','<div class="empty">Aplicando…</div>');
   try{
     const r = await apiFetch('/psuite/acesso', { acao, matriculas, senha_inicial: $('#ps-senha').value||null });
-    UI.usu = null;                      // Cadastros › Usuários do app recarrega
+    UI.usu = null;                      // Cadastros › Acesso ao app de campo recarrega
     CD.ps = await apiFetch('/psuite/configuracao').catch(()=>CD.ps);
     await psPrevia();                   // a lista volta com o estado novo das contas (redesenha a aba)
     (r.falhas||[]).forEach(f=>{ const l2 = $('#ps-sync-log'); if(l2) l2.textContent += 'FALHA: '+f+'\n'; });
@@ -3715,11 +3731,11 @@ function docsOperacao(){
   <li><b>Primeiro acesso</b>: entre com a conta local <code>admin</code> (a senha padrão de fábrica deve ser trocada: gere um hash com <code>python backend/api/gerar_hash_senha.py</code> e atualize <code>sistema.usuarios</code>).</li>
   <li><b>Conta de serviço</b>: em Configurações › Conexão Supabase, cadastre a matrícula/senha de uma conta de administrador do GPO — é por ela que o painel lê e grava os dados após o login corporativo.</li>
   <li><b>Provedores</b>: configure SMTP (código por e-mail), LDAP e/ou Entra ID em Configurações › Autenticação e teste pelos botões de cada card.</li>
-  <li><b>Usuários</b>: cadastre os e-mails em Configurações › Usuários e perfis. Sem precadastro ninguém entra (exceto <code>admins_iniciais</code>).</li>
+  <li><b>Usuários</b>: cadastre os e-mails em Configurações › Acesso ao painel. Sem precadastro ninguém entra (exceto <code>admins_iniciais</code>).</li>
   <li><b>Histórico legado</b>: importe a planilha em Configurações › Migração legada.</li></ol>
   <h3>Guia do usuário final</h3>
   <ul><li><b>Painel</b>: abra o endereço do servidor e escolha a forma de entrada. Indicadores no Painel de resultados; filtros à esquerda; mapa de calor ao lado.</li>
-  <li><b>App de campo</b>: continua igual — matrícula e senha, offline-first; conta criada em Cadastros › Usuários do app.</li>
+  <li><b>App de campo</b>: continua igual — matrícula e senha, offline-first; conta criada em Cadastros › Acesso ao app de campo.</li>
   <li><b>Exportações</b>: Dados / backup → CSV do servidor, CSV do histórico e backup JSON.</li></ul>
   <h3>Segurança — resumo</h3>
   <ul><li>Senhas: PBKDF2-SHA256 (local) e bcrypt no Supabase Auth; nunca em claro em log ou API.</li>
@@ -3768,10 +3784,13 @@ document.addEventListener('click', e => {
   switch(a){
     case 'nav': go(b.dataset.v); break;
     case 'umenu': UI.umenu=!UI.umenu; renderUsuario(); break;
-    case 'cadtab': if(UI.cadTab!==b.dataset.v) fecharForms(); UI.cadTab=b.dataset.v; render(); if(UI.cadTab==='usuarios') carregarUsuarios(); break;
+    case 'cadtab': if(UI.cadTab!==b.dataset.v) fecharForms(); UI.cadTab=b.dataset.v; render(); if(UI.cadTab==='usuarios'||UI.cadTab==='responsaveis') carregarUsuarios(); break;
     case 'usu-edit': UI.usuEdit=b.dataset.m; UI.usuNew=false; render(); $('[data-usuform]')?.scrollIntoView({block:'center'}); break;
-    case 'usu-new': UI.usuEdit=''; UI.usuNew=true; render(); $('[data-uf=resp]')?.focus(); break;
-    case 'usu-cancel': UI.usuEdit=''; UI.usuNew=false; render(); break;
+    case 'ir-cad': fecharForms(); UI.cadTab=b.dataset.v; go('cadastros'); if(b.dataset.v==='usuarios') carregarUsuarios(); break;
+    case 'ir-cfg': UI.cfgTab=b.dataset.v; UI.usuApiNew=false; go('configuracoes'); carregarCfg(UI.cfgTab); break;
+    case 'usu-criar-para': fecharForms(); UI.usuEdit=''; UI.usuNew=true; UI.usuPre=b.dataset.id; UI.cadTab='usuarios'; render(); $('[data-uf=mat]')?.focus(); break;
+    case 'usu-new': UI.usuPre=''; UI.usuEdit=''; UI.usuNew=true; render(); $('[data-uf=resp]')?.focus(); break;
+    case 'usu-cancel': UI.usuPre=''; UI.usuEdit=''; UI.usuNew=false; render(); break;
     case 'usu-save': usuarioSalvar(); break;
     case 'usu-toggle': { const u=(UI.usu||[]).find(x=>x.matricula===b.dataset.m); if(u) usuarioGravar({matricula:u.matricula,nome:u.nome,responsavelId:u.responsavelId,papel:u.papel,ativo:!u.ativo}, u.ativo?'Conta desativada. O aparelho conectado perde o acesso.':'Conta ativada.'); break; }
     case 'usu-del': { const u=(UI.usu||[]).find(x=>x.matricula===b.dataset.m); if(u && confirm('Excluir a conta '+u.matricula+' ('+u.nome+')? O aparelho conectado perde o acesso.')) usuarioApi({op:'del',matricula:u.matricula},'Conta excluída.'); break; }
