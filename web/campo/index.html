@@ -332,6 +332,27 @@ const by = (n,id) => S[n].find(x => x.id===id);
 const nm = (n,id) => { const o=by(n,id); return o ? (o.nome||o.numero||'') : ''; };
 /* Tudo o que o app usa vem do painel (Cadastros). Aqui só há valores de reserva para antes da primeira sincronização. */
 const cats = () => S.categorias.length ? S.categorias.map(c=>[c.cod,c.grupo,c.nome,c.nomeCurto||'']).sort((a,b)=>cmp(a[0],b[0])) : CATS_FB.map(c=>[c[0],c[1],c[2],'']);
+/* Tipo da etapa → situação Solomon definida automaticamente (ninguém escolhe a situação na mão).
+   “Paralisação” não tem situação própria: assume a do impacto lançado; sem impacto, é 12 Ocioso. */
+const TIPOS_ETAPA = [
+ ['execucao','Execução do serviço','01'],
+ ['planejamento','Preparação / planejamento (DDS, APR, medição)','02'],
+ ['desl_in_com','Deslocamento no local de trabalho, COM ferramenta','07'],
+ ['desl_in_sem','Deslocamento no local de trabalho, SEM ferramenta','08'],
+ ['desl_fora_com','Deslocamento fora do local, COM ferramenta','09'],
+ ['desl_fora_sem','Deslocamento fora do local, SEM ferramenta','10'],
+ ['pessoal','Refeição / ponto / necessidade pessoal','11'],
+ ['paralisacao','Paralisação / espera (situação pelo impacto)','AUTO']
+];
+const tipoCod = t => (TIPOS_ETAPA.find(x=>x[0]===t)||[])[2];
+const tipoDeBase = b => (TIPOS_ETAPA.find(x=>x[2]===b)||[])[0] || (['03','04','05','06','12'].includes(b) ? 'paralisacao' : '');   // cadastros antigos com situação 03–06/12 fixa viram “paralisação”
+const baseDe = e => (e.tipo && tipoCod(e.tipo)) || (['03','04','05','06','12'].includes(e.base) ? 'AUTO' : e.base);
+function codResto(et){
+  const b = baseDe(et); if(b!=='AUTO') return b;
+  let cod = null, m = 0;
+  for(const im of (et.impactos||[])){ const d = by('impactos', im.impactoId), x = +im.minutos || 0; if(d && !im.antes && x>m){ m = x; cod = d.categoria; } }
+  return cod || '12';
+}
 const catOf = cod => { const c = cats().find(x=>x[0]===cod); return c ? {cod:c[0],grupo:c[1],nome:c[2],curto:c[3]||c[2]} : null; };
 const grpOf = cod => cod==='NC' ? 'X' : (catOf(cod)?.grupo || 'X');
 const catLabel = cod => cod==='NC' ? 'NC – Não classificado' : (catOf(cod) ? cod+' – '+catOf(cod).nome : cod);
@@ -370,7 +391,7 @@ function calcEtapa(ap, et){
   }
   out.impPm = imp; if(imp > total) out.over = true;
   const rest = Math.max(0, total - imp);
-  if(rest > 0) out.slices.push({ cod: et.base==='AUTO' ? 'NC' : et.base, impId:null, impNome:'(base da etapa)', origem:'', min:rest/ef, pessoas:ef, pm:rest, fora:!et.remunerado, obs:'' });
+  if(rest > 0) out.slices.push({ cod: codResto(et), impId:null, impNome:'(situação automática da etapa)', origem:'', min:rest/ef, pessoas:ef, pm:rest, fora:!et.remunerado, obs:'' });
   return out;
 }
 /* desvios que exigem impacto: duração maior que a prevista e início depois do término da etapa anterior */
@@ -514,7 +535,7 @@ function editarDados(){
   UI.F = { contratoId:a.contratoId||'', clienteId:a.clienteId||'', areaId:a.areaId||'', subareaId:a.subareaId||'', disciplinaId:a.disciplinaId||'', efetivo:a.efetivo||'', equipe:Object.fromEntries((a.equipe||[]).map(x=>[x.funcaoId,x.qtd])) };
   go('abrir');
 }
-const etapasDaRotina = rot => rot.etapas.map(e => ({ etapaId:e.id, nome:e.nome, planIni:e.ini, planFim:e.fim, base:e.base, remunerado:e.remunerado, realIni:'', realFim:'', impactos:[] }));
+const etapasDaRotina = rot => rot.etapas.map(e => ({ etapaId:e.id, nome:e.nome, planIni:e.ini, planFim:e.fim, tipo:e.tipo||tipoDeBase(e.base), base:e.base, remunerado:e.remunerado, realIni:'', realFim:'', impactos:[] }));
 const temLancamento = a => a.etapas.some(e => e.realIni || e.realFim || (e.impactos||[]).length);
 function salvarDados(){
   const a = by('apontamentos',UI.edit.id), F = UI.F, total = totalEquipe(), rot = S.rotinas.find(r=>r.areaId===F.areaId), c = by('contratos',F.contratoId)||{};
@@ -553,7 +574,7 @@ function shell(title, body, o={}){
   return `<div class="ph"><header class="bar${o.back?' volta':''}">${l}<div class="marca">${MARCA}<span>Gestão de Performance<br>Operacional</span></div><h1 class="vh">${esc(title)}</h1></header>${netStrip()}<main class="body" id="main">${body}</main>${fixo}${o.tabs===false?'':tabs(o.tab)}</div>`;
 }
 const pess = n => n+(+n===1?' pessoa':' pessoas');
-const tagBase = base => base==='AUTO' ? '<span class="tag">Definir por impacto</span>' : `<span class="tag ${grpOf(base)}">${esc(catShort(base))}</span>`;
+const tagBase = base => base==='AUTO' ? '<span class="tag">Pelo impacto</span>' : `<span class="tag ${grpOf(base)}">${esc(catShort(base))}</span>`;
 const stepper = (act, val, extra='') => `<div class="stp"><button data-act="${act}" data-d="-1" ${extra} aria-label="Diminuir">${I.minus}</button><div class="v" aria-live="polite">${val}</div><button data-act="${act}" data-d="1" ${extra} aria-label="Aumentar">${I.plus}</button></div>`;
 
 /* ====================== telas ====================== */
@@ -928,7 +949,7 @@ const circSit = (base, de) => { const auto = base==='AUTO', t = (auto ? 'Definir
 /* um círculo por classificação da etapa: a situação-base e as situações dos impactos lançados (sem repetir) */
 function circsEtapa(e){
   const imp = new Map(); (e.impactos||[]).forEach(x => { const d = by('impactos',x.impactoId); if(d && d.categoria) imp.set(d.categoria, (imp.get(d.categoria)||[]).concat(d.nome)); });
-  const base = e.base==='AUTO' && imp.size ? '' : circSit(e.base, (imp.get(e.base)||[]).join(', ')); imp.delete(e.base);
+  const bb = baseDe(e), base = bb==='AUTO' ? (imp.size ? '' : circSit('12','sem impacto lançado')) : circSit(bb, (imp.get(bb)||[]).join(', ')); imp.delete(bb);
   return `<span class="sits">${base}${[...imp].map(([cod,nomes])=>circSit(cod, nomes.join(', '))).join('')}</span>`;
 }
 /* tendência: início = término da etapa anterior; término = início de tendência + duração prevista.

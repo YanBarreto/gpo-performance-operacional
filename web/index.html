@@ -824,6 +824,24 @@ details.gcd[open]>summary>.gc-t>*{visibility:hidden}
 details.card.gtc>summary.gtab,details.card.gtc>summary.gtab>span:first-child{background-color:var(--gt-n1)}
 details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab i.pl{background:#858b81}
 @media(max-width:900px){.gc{--gcl:150px;max-height:70vh}.gc-l{grid-template-columns:minmax(0,1fr)}.gc-l>.c{display:none}.gc-nome small{display:none}.gc-e .gc-l>.gc-nome{padding-left:32px}details.gc-n1>summary .gc-l>.gc-nome{padding-left:16px}details.gc-n2>summary .gc-l>.gc-nome{padding-left:24px}}
+.rot-resumo{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;background:var(--surface,#fff);border:1px solid var(--grade,#d4d7d2);padding:10px 14px;margin-bottom:10px}
+.rot-resumo>span:not(.rot-tools){display:flex;flex-direction:column;line-height:1.2}.rot-resumo small{font-size:11px;color:var(--ink-muted,#5d625a);text-transform:uppercase;letter-spacing:.03em}.rot-resumo b{font-size:18px}.rot-resumo .av b{color:#b42318}
+.rot-tools{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rot-l{display:flex;flex-direction:column;gap:6px}
+.rot-i{display:grid;grid-template-columns:30px minmax(160px,1.3fr) auto minmax(220px,1.4fr) auto auto;gap:8px 12px;align-items:center;background:var(--surface,#fff);border:1px solid var(--grade,#d4d7d2);border-left:5px solid #92978f;padding:8px 10px}
+.rot-i.gP{border-left-color:#276342}.rot-i.gS{border-left-color:#faac3d}.rot-i.gN{border-left-color:#b42318}
+.rot-n{font-weight:700;color:var(--ink-muted,#5d625a);text-align:center}
+.rot-i input[type=text],.rot-i .rot-nome{width:100%}
+.rot-h{display:flex;align-items:center;gap:6px}.rot-h i{font-style:normal;color:var(--ink-muted,#5d625a)}.rot-h b{min-width:46px;text-align:right}
+.rot-t{display:flex;align-items:center;gap:8px}.rot-t select{flex:1;min-width:0}
+.rot-r{display:flex;align-items:center;gap:6px;white-space:nowrap;cursor:pointer}
+.rot-a{display:flex;gap:4px}
+.rot-w{grid-column:2/-1;font-size:12px}
+@media(max-width:1100px){.rot-i{grid-template-columns:30px 1fr auto}.rot-t,.rot-r{grid-column:2/-1}.rot-a{grid-column:3;grid-row:1}.rot-h{grid-column:2}}
+.ef-card{padding:0}.ef-cab{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--green-50,#eef5f0);border:0;border-bottom:1px solid var(--grade,#d4d7d2);padding:10px 14px;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.ef-cab small{display:block;font-size:12px;margin-top:2px}.ef-seta{font-size:16px}.ef-corpo{padding:12px 14px}
+.ef-filtro{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end}.ef-filtro label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600}.ef-filtro input{min-width:150px}
+.ef-t{max-height:340px;overflow:auto;margin-top:10px}.ef-acoes{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:flex-end;margin-top:10px;padding-top:10px;border-top:1px solid var(--grade,#d4d7d2)}.ef-acoes .muted{margin-right:auto}
 </style>
 <script src="config.js"></script>
 <script src="gpo-supabase.js"></script>
@@ -1206,6 +1224,27 @@ const ROTINA_MODELO = [ // nome, ini, fim, base, remunerado  (horários ilustrat
  ['Trajeto até o canteiro','15:45','16:10','10',true],
  ['Batida de ponto – saída','16:10','16:15','11',true]
 ];
+/* Tipo da etapa → situação Solomon definida automaticamente (ninguém escolhe a situação na mão).
+   “Paralisação” não tem situação própria: assume a do impacto lançado; sem impacto, é 12 Ocioso. */
+const TIPOS_ETAPA = [
+ ['execucao','Execução do serviço','01'],
+ ['planejamento','Preparação / planejamento (DDS, APR, medição)','02'],
+ ['desl_in_com','Deslocamento no local de trabalho, COM ferramenta','07'],
+ ['desl_in_sem','Deslocamento no local de trabalho, SEM ferramenta','08'],
+ ['desl_fora_com','Deslocamento fora do local, COM ferramenta','09'],
+ ['desl_fora_sem','Deslocamento fora do local, SEM ferramenta','10'],
+ ['pessoal','Refeição / ponto / necessidade pessoal','11'],
+ ['paralisacao','Paralisação / espera (situação pelo impacto)','AUTO']
+];
+const tipoCod = t => (TIPOS_ETAPA.find(x=>x[0]===t)||[])[2];
+const tipoDeBase = b => (TIPOS_ETAPA.find(x=>x[2]===b)||[])[0] || (['03','04','05','06','12'].includes(b) ? 'paralisacao' : '');   // cadastros antigos com situação 03–06/12 fixa viram “paralisação”
+const baseDe = e => (e.tipo && tipoCod(e.tipo)) || (['03','04','05','06','12'].includes(e.base) ? 'AUTO' : e.base);
+function codResto(et){
+  const b = baseDe(et); if(b!=='AUTO') return b;
+  let cod = null, m = 0;
+  for(const im of (et.impactos||[])){ const d = by('impactos', im.impactoId), x = +im.minutos || 0; if(d && !im.antes && x>m){ m = x; cod = d.categoria; } }
+  return cod || '12';
+}
 const catOf = cod => S.categorias.find(c=>c.cod===cod);
 const grpOf = cod => cod==='NC' ? 'X' : (catOf(cod)?.grupo || 'X');
 const catLabel = cod => cod==='NC' ? 'NC – Não classificado' : (catOf(cod) ? cod+' – '+catOf(cod).nome : cod);
@@ -1228,7 +1267,7 @@ async function seedIfEmpty(){
   cfg();
 }
 function criarRotinaModelo(areaId, noSync){
-  persist('rotinas',{id:'rot:'+areaId,areaId,etapas:ROTINA_MODELO.map((e,i)=>({id:areaId+'#'+i,nome:e[0],ini:e[1],fim:e[2],base:e[3],remunerado:e[4]}))},{noSync});
+  persist('rotinas',{id:'rot:'+areaId,areaId,etapas:ROTINA_MODELO.map((e,i)=>({id:areaId+'#'+i,nome:e[0],ini:e[1],fim:e[2],tipo:tipoDeBase(e[3]),base:e[3],remunerado:e[4]}))},{noSync});
 }
 /* Migração única: cadastros criados em versões anteriores (ids aleatórios) passam a ter id determinístico,
    para não duplicarem os do servidor. Referências em apontamentos/rotinas/subáreas/contratos são atualizadas. */
@@ -1280,7 +1319,7 @@ function calcEtapa(ap, et){
   out.impPm = imp;
   if(imp > total) out.over = true;
   const rest = Math.max(0, total - imp);
-  if(rest > 0) out.slices.push({ cod: et.base==='AUTO' ? 'NC' : et.base, impId:null, impNome:'(base da etapa)', origem:'', min:rest/ef, pessoas:ef, pm:rest, fora:!et.remunerado, obs:'' });
+  if(rest > 0) out.slices.push({ cod: codResto(et), impId:null, impNome:'(situação automática da etapa)', origem:'', min:rest/ef, pessoas:ef, pm:rest, fora:!et.remunerado, obs:'' });
   return out;
 }
 function sumSlices(list){ // list de slices → totais por cod e KPIs
@@ -1439,6 +1478,7 @@ function render(){
 }
 const opts = (arr, sel, ph) => (ph!==undefined?`<option value="">${esc(ph)}</option>`:'') + arr.map(o => `<option value="${esc(o.v)}" ${String(o.v)===String(sel)?'selected':''}>${esc(o.t)}</option>`).join('');
 const optStore = (n, sel, ph, filt) => opts(S[n].filter(filt||(()=>true)).map(o=>({v:o.id,t:o.nome||o.numero})).sort((a,b)=>cmp(a.t,b.t)), sel, ph);
+const tipoOpts = (sel, base) => opts((sel ? [] : [{v:'',t:'Situação '+base+' (cadastro antigo)'}]).concat(TIPOS_ETAPA.map(t=>({v:t[0],t:t[1]+' → '+(t[2]==='AUTO'?'pelo impacto':t[2])}))), sel);
 const baseOpts = (sel) => opts([{v:'AUTO',t:'Definir por impacto (sem base)'}].concat(S.categorias.map(c=>({v:c.cod,t:c.cod+' – '+c.nome}))), sel);
 
 /* =====================================================================
@@ -1655,30 +1695,26 @@ function usuarioSalvar(){
   usuarioApi({matricula:mat, nome, responsavelId:ed0?ed0.responsavelId:'', senha, papel:g('papel').value, ativo:g('ativo').value==='Sim', novo:!UI.usuEdit}, UI.usuEdit ? 'Conta salva.' : 'Conta criada.');
 }
 function efetivoAcessoHTML(){
-  const d = CD.ps||{}, ult = d.ultima_sincronizacao, prev = CD.psPrev;
-  return `<div class="card"><h4>Liberar acesso ao app de campo a partir do efetivo (PSuite)</h4>
-    <p class="muted" style="margin:0 0 6px">O <code>/campo/</code> é acessado só por quem for <b>selecionado aqui</b> e tiver o acesso liberado: a conta é criada como <b>operador</b> (com a senha inicial abaixo) depois de conferir a matrícula no efetivo. Revogar desativa a conta na hora. Elas aparecem na lista acima.${ult?` Última alteração: <b>${fmtDH(ult.em)}</b> por ${esc(ult.por||'')} — ${esc(ult.resumo||'')}`:''}</p>
-    <div class="cfgrade">
-      <label>Buscar por nome<input id="ps-f-nome" value="${esc(UI.psNome||'')}" placeholder="parte do nome"></label>
-      <label>Buscar por matrícula<input id="ps-f-mat" value="${esc(UI.psMat||'')}" placeholder="matrícula exata"></label>
+  const d = CD.ps||{}, ult = d.ultima_sincronizacao, prev = CD.psPrev, aberto = UI.efOpen!==false && (UI.efOpen || !!prev);
+  const itens = (prev&&prev.itens)||[];
+  const selo = p => p.conta==null ? '<span class="muted">?</span>'
+    : p.conta==='ativa' ? '<span class="tag P">Liberado</span>'+(p.papel==='admin'?' <span class="tag S">admin</span>':'')
+    : p.conta==='desativada' ? '<span class="tag N">Revogado</span>' : '<span class="muted">Sem conta</span>';
+  const tabela = !prev ? '' : `${prev.contas_visiveis===false?'<p class="muted">Sem a chave secreta do Supabase, o estado das contas não aparece.</p>':''}
+    <div class="scroll ef-t"><table class="cad"><thead><tr><th style="width:34px"><input type="checkbox" data-act="ps-marcar" aria-label="Marcar ou desmarcar todos" title="Marcar / desmarcar todos"></th><th>Matrícula</th><th>Nome</th><th>Função / CC</th><th>Situação</th><th>App de campo</th></tr></thead><tbody>
+    ${itens.map(p=>`<tr><td><input type="checkbox" data-psm="${esc(p.matricula)}" aria-label="Selecionar ${esc(p.nome)}"></td><td><b>${esc(p.matricula)}</b></td><td>${esc(p.nome)}${p.email?`<small class="muted" style="display:block">${esc(p.email)}</small>`:''}</td><td>${esc(p.funcao||p.cc||'')}</td><td>${esc(p.situacao)}</td><td>${selo(p)}</td></tr>`).join('')||'<tr><td colspan="6" class="muted" style="padding:12px">Ninguém no efetivo com esse filtro. Se faltar gente, use Configurações › Matrículas › Atualizar efetivo.</td></tr>'}</tbody></table></div>
+    <div class="ef-acoes"><span class="muted" id="ef-sel" aria-live="polite">${itens.length} no efetivo · selecione quem vai receber ou perder o acesso</span>
+      <input id="ps-senha" type="password" autocomplete="new-password" placeholder="Senha inicial (mín. 6)" aria-label="Senha inicial das contas novas" style="width:190px">
+      <button class="btn p" data-act="ps-liberar">Liberar acesso</button><button class="btn link-d" data-act="ps-revogar">Revogar acesso</button></div>`;
+  return `<section class="card ef-card"><button type="button" class="ef-cab" data-act="ef-toggle" aria-expanded="${aberto}"><span><b>Liberar acesso ao app de campo pelo efetivo (PSuite)</b><small class="muted">Escolha pessoas do efetivo e crie a conta de operador com a matrícula como login${ult?' · efetivo atualizado em '+fmtDH(ult.em):''}</small></span><span class="ef-seta" aria-hidden="true">${aberto?'▾':'▸'}</span></button>
+    ${aberto?`<div class="ef-corpo"><div class="ef-filtro">
+      <label>Nome<input id="ps-f-nome" value="${esc(UI.psNome||'')}" placeholder="parte do nome"></label>
+      <label>Matrícula<input id="ps-f-mat" value="${esc(UI.psMat||'')}" placeholder="exata"></label>
       <label>Situação<input id="ps-f-sit" list="ps-sit-opts" value="${esc(UI.psSit||'')}" placeholder="todas"></label>
       <datalist id="ps-sit-opts">${((prev&&prev.situacoes)||[]).map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
-      <label>Senha inicial das contas novas<input id="ps-senha" type="password" autocomplete="new-password" placeholder="mínimo 6 caracteres"></label>
-    </div>
-    <div class="tools"><button class="btn" data-act="ps-previa">Buscar no efetivo</button>
-      <button class="btn" data-act="ps-marcar">Marcar / desmarcar todos</button>
-      <button class="btn p" data-act="ps-liberar">Liberar acesso aos selecionados</button>
-      <button class="btn link-d" data-act="ps-revogar">Revogar acesso dos selecionados</button></div>
-    <div id="ps-sync-msg" class="cfgmsg"></div><div id="ps-sync-log" class="implog" aria-live="polite"></div>
-    ${prev?`<div style="overflow:auto;margin-top:8px">${prev.contas_visiveis===false?'<p class="muted">Sem a chave secreta do Supabase, o estado das contas não aparece.</p>':''}
-      <table class="docs-t"><thead><tr><th></th><th>Matrícula</th><th>Nome</th><th>E-mail (AD)</th><th>Função / CC</th><th>Situação</th><th>Acesso ao /campo/</th></tr></thead><tbody>
-      ${(prev.itens||[]).map(p=>{
-        const selo = p.conta==null?'<span class="muted">?</span>'
-          : p.conta==='ativa' ? '<span class="selo pk">liberado</span>'+(p.papel==='admin'?' (admin)':'')
-          : p.conta==='desativada' ? '<span class="selo fk">revogado</span>' : '<span class="muted">sem conta</span>';
-        return `<tr><td><input type="checkbox" data-psm="${esc(p.matricula)}"></td><td><b>${esc(p.matricula)}</b></td><td>${esc(p.nome)}</td><td>${p.email?esc(p.email):'<span class="muted">—</span>'}</td><td>${esc(p.funcao||p.cc||'')}</td><td>${esc(p.situacao)}</td><td>${selo}</td></tr>`;
-      }).join('')||'<tr><td colspan="7">Nada no efetivo gravado no banco com esse filtro. Se faltar gente, use Atualizar efetivo agora.</td></tr>'}</tbody></table></div>`
-      :'<p class="muted" style="margin:6px 0 0">Use <b>Buscar no efetivo</b> para listar as pessoas e selecionar quem terá acesso.</p>'}</div>`;
+      <button class="btn p" data-act="ps-previa">Buscar</button></div>
+      <div id="ps-sync-msg" class="cfgmsg"></div><div id="ps-sync-log" class="implog" aria-live="polite"></div>
+      ${tabela||'<p class="muted" style="margin:6px 0 0">Clique em <b>Buscar</b> para listar o efetivo (sem filtro, traz as primeiras 50 pessoas).</p>'}</div>`:''}</section>`;
 }
 /* ---------- Usuários: uma lista só — apontadores do app de campo (matrícula) e usuários do painel (e-mail) ---------- */
 function usuariosHTML(){
@@ -1805,7 +1841,7 @@ const ponteCadastro = {
     const n = $('.cfg-menu button[data-v="estrutura"] .n'); if(n) n.textContent = S.clientes.length+S.areas.length+S.subareas.length;
   },
   clienteDaArea,
-  novaRotina: areaId => ({ id:'rot:'+areaId, areaId, etapas:ROTINA_MODELO.map((e,i)=>({id:areaId+'#'+i,nome:e[0],ini:e[1],fim:e[2],base:e[3],remunerado:e[4]})) }),
+  novaRotina: areaId => ({ id:'rot:'+areaId, areaId, etapas:ROTINA_MODELO.map((e,i)=>({id:areaId+'#'+i,nome:e[0],ini:e[1],fim:e[2],tipo:tipoDeBase(e[3]),base:e[3],remunerado:e[4]})) }),
   planta: c => !c ? '' : c.planta ? 'Planta enviada' : cliAmp(c) ? 'Mapa padrão (Pecém)' : '',
   plantaArea: (c, nome) => situacaoNaPlanta(c, nome),
   abrirFicha(id){ fecharForms(); UI.crudEdit.clientes=id; render(); $('[data-crudform]')?.scrollIntoView({block:'nearest'}); },
@@ -1841,33 +1877,34 @@ function vRotinas(){
   if(!r){
     body = `<div class="empty">Esta área ainda não possui rotina cadastrada.<br><br><button class="btn p" data-act="rot-modelo">Criar a partir do modelo padrão</button></div>`;
   } else {
-    let prevFim = null, totP = 0, totR = 0;
+    let prevFim = null, totP = 0, totR = 0, nAv = 0;
     const rows = r.etapas.map((e,i) => {
       const d = dur(e.ini,e.fim); if(d!=null){ totP += d; if(e.remunerado) totR += d; }
       let alerta = '';
-      if(e.ini && e.fim && e.ini===e.fim) alerta = '<span class="bad">duração zero</span>';
-      else if(prevFim && e.ini && e.ini!==prevFim) alerta = `<span class="warn">${toMin(e.ini)>toMin(prevFim)?'lacuna':'sobreposição'} vs. etapa anterior</span>`;
+      if(e.ini && e.fim && e.ini===e.fim) alerta = '<span class="bad">Duração zero</span>';
+      else if(prevFim && e.ini && e.ini!==prevFim) alerta = `<span class="warn">${toMin(e.ini)>toMin(prevFim)?'Lacuna':'Sobreposição'} em relação à etapa anterior (termina às ${prevFim})</span>`;
+      if(alerta) nAv++;
       prevFim = e.fim;
-      return `<tr data-i="${i}">
-        <td class="n">${i+1}</td>
-        <td><input class="rot-nome" data-rk="nome" value="${esc(e.nome)}" title="${esc(e.nome)}"></td>
-        <td><input type="time" data-rk="ini" value="${e.ini||''}"></td>
-        <td><input type="time" data-rk="fim" value="${e.fim||''}"></td>
-        <td class="n"><b>${fmtHM(d)}</b></td>
-        <td><select data-rk="base">${baseOpts(e.base)}</select></td>
-        <td style="text-align:center"><input type="checkbox" data-rk="remunerado" ${e.remunerado?'checked':''} title="Entra na base de cálculo (tempo remunerado)"></td>
-        <td>${alerta}</td>
-        <td style="white-space:nowrap"><button class="btn s" data-act="rot-up" data-i="${i}" title="Subir">↑</button> <button class="btn s" data-act="rot-down" data-i="${i}" title="Descer">↓</button> <button class="btn s d" data-act="rot-del" data-i="${i}">✕</button></td></tr>`;
+      const bd = baseDe(e), cod = bd==='AUTO' ? '12' : bd, g = bd==='AUTO' ? 'S' : grpOf(bd);
+      return `<div class="rot-i g${g}" data-i="${i}">
+        <span class="rot-n">${i+1}</span>
+        <input class="rot-nome" data-rk="nome" value="${esc(e.nome)}" title="${esc(e.nome)}" aria-label="Nome da etapa ${i+1}" placeholder="Nome da etapa">
+        <span class="rot-h"><input type="time" data-rk="ini" value="${e.ini||''}" aria-label="Início"><i>às</i><input type="time" data-rk="fim" value="${e.fim||''}" aria-label="Fim"><b>${fmtHM(d)}</b></span>
+        <span class="rot-t"><select data-rk="tipo" aria-label="Tipo da etapa ${i+1}">${tipoOpts(e.tipo||tipoDeBase(e.base), e.base)}</select><span class="tag ${g}" title="${bd==='AUTO'?'Situação definida pelo impacto lançado (sem impacto: 12 Ocioso)':esc(catLabel(bd))}">${bd==='AUTO'?'pelo impacto':esc(cod)}</span></span>
+        <label class="rot-r" title="Tempo remunerado: entra na base das Horas Produtivas"><input type="checkbox" data-rk="remunerado" ${e.remunerado?'checked':''}> Remunerada</label>
+        <span class="rot-a"><button class="btn s" data-act="rot-up" data-i="${i}" title="Subir" aria-label="Subir etapa">↑</button><button class="btn s" data-act="rot-down" data-i="${i}" title="Descer" aria-label="Descer etapa">↓</button><button class="btn s d" data-act="rot-del" data-i="${i}" title="Excluir etapa" aria-label="Excluir etapa">✕</button></span>
+        ${alerta?`<span class="rot-w">${alerta}</span>`:''}</div>`;
     }).join('');
-    body = `<div class="scroll"><table><thead><tr><th class="n">#</th><th>Etapa da rotina</th><th>Início</th><th>Fim</th><th class="n">Total horas</th><th>Situação base (Solomon)</th><th title="Tempo remunerado: entra na base das Horas Produtivas">Remun.</th><th>Consistência</th><th></th></tr></thead><tbody>${rows}</tbody>
-      <tfoot><tr><td></td><td><b>Jornada prevista</b></td><td></td><td></td><td class="n"><b id="rtot">${fmtHM(totP)}</b></td><td colspan="2" class="muted">base remunerada: <b>${fmtHM(totR)}</b></td><td colspan="2"></td></tr></tfoot></table></div>
-      <div class="tools" style="margin-top:10px"><button class="btn p" data-act="rot-add">+ Etapa</button><button class="btn" data-act="rot-modelo">Restaurar modelo padrão</button>
-      <select id="rotcopy" style="width:auto"><option value="">Copiar rotina de outra área…</option>${areas.filter(a=>a.id!==UI.rotArea && S.rotinas.some(x=>x.areaId===a.id)).map(a=>`<option value="${a.id}">${esc(a.nome)}</option>`).join('')}</select><button class="btn" data-act="rot-copy">Copiar</button></div>`;
+    body = `<div class="rot-resumo"><span><small>Jornada prevista</small><b id="rtot">${fmtHM(totP)}</b></span><span><small>Base remunerada</small><b>${fmtHM(totR)}</b></span><span><small>Etapas</small><b>${r.etapas.length}</b></span><span class="${nAv?'av':''}"><small>Avisos</small><b>${nAv||'nenhum'}</b></span>
+      <span class="rot-tools"><button class="btn p" data-act="rot-add">+ Etapa</button><button class="btn" data-act="rot-modelo">Restaurar modelo padrão</button>
+      <select id="rotcopy" style="width:auto"><option value="">Copiar rotina de outra área…</option>${areas.filter(a=>a.id!==UI.rotArea && S.rotinas.some(x=>x.areaId===a.id)).map(a=>`<option value="${a.id}">${esc(a.nome)}</option>`).join('')}</select><button class="btn" data-act="rot-copy">Copiar</button></span></div>
+      <div class="rot-l">${rows}</div>
+      <p class="muted" style="margin:8px 2px">Ao mudar o horário de término, o início da etapa seguinte acompanha quando estavam emendados. A situação Solomon sai do tipo da etapa — ninguém precisa escolher no app.</p>`;
   }
   return `<div class="crumb">Parametrização › Rotina por Área</div><h2>Rotina diária por área</h2>
   <div class="card"><label class="f" style="max-width:360px">Área<select data-act-change="rot-area">${areas.map(a=>`<option value="${a.id}" ${a.id===UI.rotArea?'selected':''}>${esc(a.nome)}</option>`).join('')}</select></label></div>
   ${body}
-  <div class="card" style="margin-top:12px"><h4>Como a situação base funciona</h4><div class="muted">O tempo realizado de cada etapa é classificado pela <b>situação base</b>, exceto os minutos consumidos por <b>impactos</b>, que assumem a situação do impacto (03–12). Ex.: “Execução” tem base 01 (Trabalhando); se houver 40 min de “Aguardando liberação”, esses 40 min vão para 06 e o restante fica em 01. Use <b>“Definir por impacto”</b> em etapas sem classificação natural (ex.: Paralisação): o tempo não explicado por impacto aparece como <i>Não classificado</i>.</div></div>`;
+  <div class="card" style="margin-top:12px"><h4>Como a situação é definida</h4><div class="muted">Cada etapa tem um <b>tipo</b> (execução, preparação, deslocamento, pessoal, paralisação) e o tipo já define a situação Solomon — o apontador não escolhe situação no app. O tempo realizado vai para a situação do tipo, exceto os minutos consumidos por <b>impactos</b>, que assumem a situação do impacto (02–12). Ex.: “Execução” → 01 (Trabalhando); com 40 min de “Aguardando liberação”, esses 40 min vão para 06 e o restante fica em 01. Em <b>Paralisação / espera</b> a situação vem do impacto lançado (o de maior duração fica com o tempo restante); sem impacto, o tempo é 12 – Ocioso.</div></div></div>`;
 }
 function rotAtual(){ return S.rotinas.find(x=>x.areaId===UI.rotArea); }
 
@@ -1902,7 +1939,7 @@ function novoDraft(){
 }
 function carregarRotinaNoDraft(d){
   const r = S.rotinas.find(x=>x.areaId===d.areaId);
-  d.etapas = r ? r.etapas.map(e => ({ etapaId:e.id, nome:e.nome, planIni:e.ini, planFim:e.fim, base:e.base, remunerado:e.remunerado, realIni:'', realFim:'', impactos:[], _open:false })) : [];
+  d.etapas = r ? r.etapas.map(e => ({ etapaId:e.id, nome:e.nome, planIni:e.ini, planFim:e.fim, tipo:e.tipo||tipoDeBase(e.base), base:e.base, remunerado:e.remunerado, realIni:'', realFim:'', impactos:[], _open:false })) : [];
 }
 function impactOptions(sel){
   let html = '<option value="">Selecione o impacto…</option>';
@@ -1996,7 +2033,7 @@ function vEditor(){
       <td class="n">${e.planIni}–${e.planFim}</td><td class="n" id="pl-${i}"></td>
       <td><input type="time" data-sk="realIni" data-i="${i}" value="${e.realIni||''}"></td><td><input type="time" data-sk="realFim" data-i="${i}" value="${e.realFim||''}"></td>
       <td class="n" id="re-${i}"></td><td class="n" id="dv-${i}"></td>
-      <td><select data-sk="base" data-i="${i}">${baseOpts(e.base)}</select></td>
+      <td><select data-sk="tipo" data-i="${i}">${tipoOpts(e.tipo||tipoDeBase(e.base), e.base)}</select></td>
       <td id="cl-${i}"></td>
       <td style="white-space:nowrap"><button class="btn s" data-act="copy-plan" data-i="${i}" title="Copiar horário planejado para o realizado">= plan.</button> <button class="btn s" data-act="imp-toggle" data-i="${i}">Impactos <span id="ni-${i}"></span></button></td></tr>
       ${(e._open||(e.impactos||[]).length)?`<tr class="imp"><td></td><td colspan="10">${imps||'<span class="muted">Sem impactos registrados nesta etapa.</span>'}<div style="margin-top:6px"><button class="btn s" data-act="imp-add" data-i="${i}">+ Adicionar impacto</button> <span id="w-${i}" class="bad"></span></div></td></tr>`:''}`;
@@ -2536,8 +2573,8 @@ const TREE = {
 const REGRAS = [
   ['Pessoa-minutos','Minutos reais da etapa × efetivo. Nos impactos vale o número de pessoas afetadas (padrão: o efetivo).'],
   ['Impacto prevalece','Cada impacto consome minutos da etapa e entra na situação (01–12) do seu cadastro, acima da situação base da etapa.'],
-  ['Tempo restante','O que sobra da etapa (real − impactos) entra na situação base definida na Rotina por área.'],
-  ['Não classificado','Etapa com base “Definir por impacto” e tempo sem impacto fica como NC: aparece como pendência e nunca é assumida como produtiva.'],
+  ['Tempo restante','O que sobra da etapa (real − impactos) entra na situação definida automaticamente pelo tipo da etapa (Rotina por área).'],
+  ['Paralisação / espera','Sem situação própria: o tempo vai para a situação do impacto lançado (o de maior duração leva o tempo restante). Sem impacto registrado, entra como 12 – Ocioso, nunca como produtivo.'],
   ['Base de cálculo','Só as etapas remuneradas (a refeição, por exemplo, fica fora). Os registros fora da base continuam nas exportações.'],
   ['Soma dos impactos','Impactos que ultrapassam o tempo real da etapa bloqueiam o salvamento.'],
   ['Deslocamento (07–10)','Decidido por duas perguntas: dentro ou fora do local de trabalho, com ou sem ferramenta.'],
@@ -2557,7 +2594,8 @@ function guiaHTML(){
   const mapa = ['P','S','N'].map(g => `<div class="sit-g"><p>${GRUPOS[g]}</p><ul>${cats.filter(c=>c.grupo===g).map(c => `<li class="${c.cod===cod?'on':''}"><span class="tag ${g}">${esc(c.cod)}</span> ${esc(c.nome)}</li>`).join('')}</ul></div>`).join('');
   return `<div class="guia"><div class="card"><h4>${fim?'Situação resultante':'Qual situação escolher?'}</h4>${trilha?`<ol class="trilha">${trilha}</ol>`:''}${corpo}</div><div class="card sits"><h4>As 12 situações</h4>${mapa}</div></div>`;
 }
-const regrasHTML = () => `<div class="card formulas"><h4>Indicadores</h4><dl>${FORMULAS.map(f=>`<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`).join('')}</dl></div>
+const tiposHTML = () => `<div class="card"><h4>Tipo da etapa → situação (automática)</h4><table class="docs-t"><thead><tr><th>Tipo da etapa</th><th>Situação</th></tr></thead><tbody>${TIPOS_ETAPA.map(t=>`<tr><td>${esc(t[1])}</td><td>${t[2]==='AUTO'?'Pela situação do impacto lançado (sem impacto: <span class="tag N">12</span> Ocioso)':`<span class="tag ${grpOf(t[2])}">${t[2]}</span> ${esc((catOf(t[2])||{}).nome||'')}`}</td></tr>`).join('')}</tbody></table></div>`;
+const regrasHTML = () => tiposHTML()+`<div class="card formulas"><h4>Indicadores</h4><dl>${FORMULAS.map(f=>`<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`).join('')}</dl></div>
   <div class="card regras-c"><h4>Regras de cálculo</h4><ol class="regras">${REGRAS.map(r=>`<li><b>${r[0]}</b><span>${r[1]}</span></li>`).join('')}</ol></div>`;
 function vCriterios(){
   const aba = ['class','sit','imp','regras'].includes(UI.critTab) ? UI.critTab : 'class';
@@ -3496,6 +3534,7 @@ async function psAcesso(acao){
     cfgMsg('ps-sync-msg', (r.falhas&&r.falhas.length?errmsg:okmsg)(r.mensagem));
   }catch(e){ log('ERRO: '+e.message); cfgMsg('ps-sync-msg', errmsg(e.message)); }
 }
+function atualizaSel(){ const n = document.querySelectorAll('[data-psm]:checked').length, el = $('#ef-sel'); if(el) el.textContent = n ? n+' selecionada(s)' : 'Selecione quem vai receber ou perder o acesso'; }
 function psMarcarTodos(){
   const caixas = [...document.querySelectorAll('[data-psm]')];
   const ligar = caixas.some(c=>!c.checked);
@@ -3780,8 +3819,9 @@ document.addEventListener('click', e => {
     case 'ps-test': psTestar('psuite'); break;
     case 'pq-save': psSqlSalvar(); break;
     case 'pq-test': psTestar('sql'); break;
+    case 'ef-toggle': UI.efOpen = !(UI.efOpen!==false && (UI.efOpen || !!CD.psPrev)); render(); break;
     case 'ps-previa': psPrevia(); break;
-    case 'ps-marcar': psMarcarTodos(); break;
+    case 'ps-marcar': psMarcarTodos(); atualizaSel(); break;
     case 'ps-liberar': psAcesso('liberar'); break;
     case 'ps-revogar': psAcesso('revogar'); break;
     case 'bkp-gerar': backupGerar(); break;
@@ -3803,7 +3843,7 @@ document.addEventListener('click', e => {
       remove(n,id); render(); break; }
     /* rotina */
     case 'rot-modelo': if(!rotAtual() || confirm('Substituir a rotina atual pelo modelo padrão?')){ criarRotinaModelo(UI.rotArea); render(); } break;
-    case 'rot-add': { const r=rotAtual(); const last=r.etapas[r.etapas.length-1]; r.etapas.push({id:uid(),nome:'Nova etapa',ini:last?.fim||'07:00',fim:last?.fim||'07:00',base:'01',remunerado:true}); persist('rotinas',r); render(); break; }
+    case 'rot-add': { const r=rotAtual(); const last=r.etapas[r.etapas.length-1]; r.etapas.push({id:uid(),nome:'Nova etapa',ini:last?.fim||'07:00',fim:last?.fim||'07:00',tipo:'execucao',base:'01',remunerado:true}); persist('rotinas',r); render(); break; }
     case 'rot-del': { const r=rotAtual(); if(!confirm('Remover a etapa "'+r.etapas[i].nome+'"?')) break; r.etapas.splice(i,1); persist('rotinas',r); render(); break; }
     case 'rot-up': { const r=rotAtual(); if(i>0){ [r.etapas[i-1],r.etapas[i]]=[r.etapas[i],r.etapas[i-1]]; persist('rotinas',r); render(); } break; }
     case 'rot-down': { const r=rotAtual(); if(i<r.etapas.length-1){ [r.etapas[i+1],r.etapas[i]]=[r.etapas[i],r.etapas[i+1]]; persist('rotinas',r); render(); } break; }
@@ -3881,6 +3921,7 @@ document.addEventListener('input', e => {
   }, 250);
 });
 document.addEventListener('change', e => {
+  if(e.target.dataset && e.target.dataset.psm!==undefined){ atualizaSel(); return; }
   const t = e.target, d = UI.draft;
   if(t.dataset && t.dataset.prov !== undefined && t.type==='checkbox'){ provToggle(t.dataset.prov, t.checked, t); return; }
   if(t.dataset && t.dataset.usuperfil){ usuApiPatch(t.dataset.usuperfil, {perfil:t.value}); return; }
@@ -3900,7 +3941,7 @@ document.addEventListener('change', e => {
     UI.map[k]=t.value; if(k==='ano'||k==='mes') calcPeriodo(UI.map,k); render(); return; }
   if(t.dataset.hf){ if(UI.hf[t.dataset.hf]===t.value) return; UI.hf[t.dataset.hf]=t.value; if(t.dataset.hf==='ano'||t.dataset.hf==='mes') calcPeriodo(UI.hf,t.dataset.hf); if(t.dataset.hf==='planta') filtroDeArea('hf',t.value); carregarHist(true); render(); return; }
   /* rotina: campos editáveis (salva direto) */
-  if(t.dataset.rk){ const r=rotAtual(), i=+t.closest('tr').dataset.i, k=t.dataset.rk; r.etapas[i][k] = t.type==='checkbox' ? t.checked : t.value; persist('rotinas',r); if(k!=='nome') render(); return; }
+  if(t.dataset.rk){ const r=rotAtual(), i=+t.closest('[data-i]').dataset.i, k=t.dataset.rk; if(k==='fim' && r.etapas[i+1] && r.etapas[i+1].ini===r.etapas[i].fim) r.etapas[i+1].ini = t.value; r.etapas[i][k] = t.type==='checkbox' ? t.checked : t.value; if(k==='tipo'){ const cd = tipoCod(t.value); if(cd) r.etapas[i].base = cd; } persist('rotinas',r); if(k!=='nome') render(); return; }
   if(t.dataset.fun){ funGravar(t.dataset.fun, t.value); return; }
   /* apontamento */
   if(!d) return;
@@ -3920,7 +3961,7 @@ document.addEventListener('change', e => {
       render(); }
     return;
   }
-  if(t.dataset.sk){ const i=+t.dataset.i; d.etapas[i][t.dataset.sk]=t.value; refreshCalc(); return; }
+  if(t.dataset.sk){ const i=+t.dataset.i; d.etapas[i][t.dataset.sk]=t.value; if(t.dataset.sk==='tipo'){ const cd = tipoCod(t.value); if(cd) d.etapas[i].base = cd; } refreshCalc(); return; }
   if(t.dataset.ik){ const i=+t.dataset.i, j=+t.dataset.j; const x = d.etapas[i].impactos[j]; x[t.dataset.ik]=t.type==='checkbox' ? t.checked : t.value; if(t.dataset.ik==='antes' && x.auto){ delete x.auto; x.minutos=''; const el=$(`input[data-ik="minutos"][data-i="${i}"][data-j="${j}"]`); if(el) el.value=''; } refreshCalc(); return; }
 });
 
