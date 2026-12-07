@@ -1473,7 +1473,7 @@ function apSlices(ap){ const out=[]; (ap.etapas||[]).forEach(et => calcEtapa(ap,
 /* =====================================================================
    ESTADO DE INTERFACE
    ===================================================================== */
-const UI = { view:'painel', draft:null, cadTab:'clientes', crudEdit:{}, f:{ de:'', ate:'', ano:'', mes:'', clienteId:'', contratoId:'', areaId:'', disciplinaId:'' },
+const UI = { view:'painel', draft:null, cadTab:'clientes', crudEdit:{}, f:{ de:'', ate:'', ano:'', mes:'', unidade:'', clienteId:'', contratoId:'', areaId:'', disciplinaId:'' },
              rotArea:'', apF:{ de:'', ate:'', ano:'', mes:'', areaId:'' }, tree:{ node:'q1', path:[] }, hf:{ de:'', ate:'', ano:'', mes:'', planta:'', especialidade:'', amostrador:'' },
              mapSel:[], mapOpen:true, map:{ src:'app', metric:'wt', nivel:'area', de:'', ate:'', ano:'', mes:'' } };
 /* a área Sistema (Configurações e Docs) saiu do menu lateral: vive no menu do usuário (canto
@@ -2491,7 +2491,7 @@ function rotAtual(){ return S.rotinas.find(x=>x.areaId===UI.rotArea); }
 function vApontamentos(){ return UI.draft ? vEditor() : vListaAp(); }
 function filtAp(f, semMapa){
   return S.apontamentos.filter(a => (semMapa||!UI.mapSel.length||UI.mapSel.includes(nm('areas',a.areaId))) && (!f.de||a.data>=f.de) && (!f.ate||a.data<=f.ate) && mesNoFiltro(f, a.data) && (!f.areaId||a.areaId===f.areaId)
-     && (!f.clienteId||a.clienteId===f.clienteId) && (!f.contratoId||a.contratoId===f.contratoId) && (!f.disciplinaId||a.disciplinaId===f.disciplinaId));
+     && (!f.unidade||(by('contratos',a.contratoId)||{}).unidade===f.unidade) && (!f.clienteId||a.clienteId===f.clienteId) && (!f.contratoId||a.contratoId===f.contratoId) && (!f.disciplinaId||a.disciplinaId===f.disciplinaId));
 }
 function vListaAp(){
   const f = UI.apF, list = filtAp(f).sort((a,b)=>b.data.localeCompare(a.data)||cmp(nm('areas',a.areaId),nm('areas',b.areaId)));
@@ -3065,8 +3065,9 @@ function filtrosPainel(){
   const f = UI.f;
   const filtros = `<div class="card fp"><h4><span>Filtros</span></h4><div class="fgrid">
     ${periodoHTML('pf', f, 'uni')}
+    <label class="f h">Unidade de negócios<select data-pf="unidade">${opts(UNIDADES_NEG.map(x=>({v:x,t:x})),f.unidade,'Todas as unidades')}</select></label>
     <label class="f h">Cliente<select data-pf="clienteId">${optStore('clientes',f.clienteId,'Todos os clientes')}</select></label>
-    <label class="f h">Contrato<select data-pf="contratoId">${optStore('contratos',f.contratoId,'Todos os contratos',c=>!f.clienteId||c.clienteId===f.clienteId)}</select></label>
+    <label class="f h">Contrato<select data-pf="contratoId">${optStore('contratos',f.contratoId,'Todos os contratos',c=>(!f.clienteId||c.clienteId===f.clienteId)&&(!f.unidade||c.unidade===f.unidade))}</select></label>
     <label class="f">Área<select data-pf="areaId">${optUniao('areas',f.areaId,'Todas as áreas','plantas')}</select></label>
     <label class="f">Disciplina<select data-pf="disciplinaId">${optUniao('disciplinas',f.disciplinaId,'Todas as disciplinas','especialidades')}</select></label>
     ${limparBtn('pf-clear', UI.f)}</div></div>`;
@@ -3300,7 +3301,7 @@ const mesLabel = k => { const [y,m] = String(k).split('-'); return MESES[+m-1].t
 /* Precisão Amostral (RN-GPO-001): recalculada sobre as contagens já filtradas; planilha + equivalentes do app */
 const nomesSituacao = () => Object.fromEntries(S.categorias.map(c => [c.cod, c.nome]));
 function filtrosEmTexto(){
-  const rot = { clienteId:['Cliente','clientes'], contratoId:['Contrato','contratos'], areaId:['Área','areas'], subareaId:['Subárea','subareas'], disciplinaId:['Disciplina','disciplinas'], de:['De'], ate:['Até'] };
+  const rot = { unidade:['Unidade de negócios'], clienteId:['Cliente','clientes'], contratoId:['Contrato','contratos'], areaId:['Área','areas'], subareaId:['Subárea','subareas'], disciplinaId:['Disciplina','disciplinas'], de:['De'], ate:['Até'] };
   const um = ([k,v]) => { const r = rot[k] || [k]; return r[0]+': '+(r[1] ? nm(r[1],v) : v); };
   const app = Object.entries(UI.f).filter(x => x[1]).map(um), plan = histQS() ? decodeURIComponent(histQS()).split('&').map(x => x.replace('=', ': ')) : [];
   return [app.length ? 'aplicativo ('+app.join(', ')+')' : '', plan.length ? 'planilha ('+plan.join(', ')+')' : ''].filter(Boolean).join(' | ');
@@ -3315,14 +3316,14 @@ function precisaoPainel(H, A, D){
   return P.card(r, { painel:true, nomes:nomesSituacao(), origem, aviso, curto, acoes:'<button type="button" class="btn s" data-act="exp-precisao">Exportar precisão (CSV)</button>' });
 }
 function blocoResultados(){
-  const soApp = !!(UI.f.clienteId || UI.f.contratoId), usaHist = histOn() && !soApp;
+  const soApp = !!(UI.f.unidade || UI.f.clienteId || UI.f.contratoId), usaHist = histOn() && !soApp;
   let H = null, aviso = '';
   if(usaHist){
     const qs = histQS();
     if(HIST.key!==qs || (!HIST.dados && !HIST.erro)){ carregarHist(); return '<div class="empty">Carregando a base de dados…</div>'; }
     H = HIST.dados;
     if(!H) aviso = `<div class="banner">${esc(HIST.erro)} Mostrando somente os lançamentos do aplicativo. <button type="button" class="btn s" data-act="hist-retry">Tentar novamente</button></div>`;
-  } else if(soApp) aviso = '<div class="banner">A planilha do histórico não tem filtro por Cliente ou Contrato: com ele ativo, aparecem somente os lançamentos do aplicativo.</div>';
+  } else if(soApp) aviso = '<div class="banner">A planilha do histórico não tem filtro por Unidade de negócios, Cliente ou Contrato: com ele ativo, aparecem somente os lançamentos do aplicativo.</div>';
   if(H){ carregarDias(H); if(histQS() && HIST.base) carregarDias(HIST.base, '', 'diaB'); }
   const A = appComoHist(filtAp(UI.f)), D = unirBases(H, A);
   if(!soApp && avisoPlanilha()) aviso += '<div class="banner">'+avisoPlanilha()+'</div>';
@@ -3530,7 +3531,7 @@ function mapPick(m){
 /* ----- mapa de calor ----- */
 function heatCtx(){
   const v = UI.view;
-  if(v==='painel') return { src:'tudo', metric:UI.map.metric, f:Object.assign({}, UI.f, { areaId:'' }), de:UI.hf.de, ate:UI.hf.ate, especialidade:UI.hf.especialidade, amostrador:UI.hf.amostrador, semHist:!!(UI.f.clienteId || UI.f.contratoId) };
+  if(v==='painel') return { src:'tudo', metric:UI.map.metric, f:Object.assign({}, UI.f, { areaId:'' }), de:UI.hf.de, ate:UI.hf.ate, especialidade:UI.hf.especialidade, amostrador:UI.hf.amostrador, semHist:!!(UI.f.unidade || UI.f.clienteId || UI.f.contratoId) };
   return { src:'app', metric:'wt', f:UI.f };
 }
 async function ensureHeat(ctx){
@@ -3614,12 +3615,12 @@ const avisoPlanilha = () => PLN.rows || !PLN.h ? '' : PLN.busy ? 'Lendo a planil
   : 'A planilha <b>'+esc(PLN.nome)+'</b> não está aberta nesta sessão: o histórico dela está fora. <button type="button" class="btn s p" data-act="pln-reload">Reabrir planilha</button>';
 function semDadosMapa(){
   const calor = UI.view==='painel', f = UI.f, partes = [];
-  const rot = { ano:['Ano'], mes:['Mês'], de:['De'], ate:['Até'], clienteId:['Cliente','clientes'], contratoId:['Contrato','contratos'], disciplinaId:['Disciplina','disciplinas'] };
+  const rot = { ano:['Ano'], mes:['Mês'], de:['De'], ate:['Até'], unidade:['Unidade de negócios'], clienteId:['Cliente','clientes'], contratoId:['Contrato','contratos'], disciplinaId:['Disciplina','disciplinas'] };
   Object.entries(rot).forEach(([k,r]) => { const v = f[k]; if(!v || ((k==='de'||k==='ate') && f.ano)) return; partes.push(r[0]+': '+(r[1] ? (String(v).startsWith('h:') ? v.slice(2) : nm(r[1],v)) : k==='mes' ? (MESES[+v-1]||v) : v)); });
   const linhas = [];
   if(partes.length) linhas.push('Filtros ativos: <b>'+esc(partes.join(' · '))+'</b>. <button type="button" class="btn s" data-act="pf-clear">Limpar filtros</button>');
   if(!calor) linhas.push('Nesta tela o mapa usa só os lançamentos do aplicativo.');
-  else if(f.clienteId || f.contratoId) linhas.push('Com Cliente ou Contrato, o mapa usa só os lançamentos do aplicativo: a planilha não tem esses campos.');
+  else if(f.unidade || f.clienteId || f.contratoId) linhas.push('Com Unidade, Cliente ou Contrato, o mapa usa só os lançamentos do aplicativo: a planilha não tem esses campos.');
   if(calor && avisoPlanilha()) linhas.push(avisoPlanilha());
   else if(calor && !PLN.rows && HIST.base && !HIST.base.linhas) linhas.push('Não há planilha carregada nem histórico no servidor.');
   if(!linhas.length) linhas.push('Nenhum registro está ligado a uma área do mapa. Confira os nomes em Cadastros › Clientes e planta.');
@@ -4488,7 +4489,7 @@ document.addEventListener('click', e => {
     case 'imp-desvio': d.etapas[i].impactos.push({impactoId:'',minutos:'',pessoas:'',obs:'',antes:b.dataset.antes==='1'}); d.etapas[i]._open=true; render(); break;
     /* painel */
     case 'apf-clear': UI.apF={de:'',ate:'',ano:'',mes:'',areaId:''}; UI.mapSel=[]; UI._ms='[]'; render(); break;
-    case 'pf-clear': UI.mapSel=[]; UI._ms='[]'; UI.f={de:'',ate:'',ano:'',mes:'',clienteId:'',contratoId:'',areaId:'',disciplinaId:''}; render(); break;
+    case 'pf-clear': UI.mapSel=[]; UI._ms='[]'; UI.f={de:'',ate:'',ano:'',mes:'',unidade:'',clienteId:'',contratoId:'',areaId:'',disciplinaId:''}; render(); break;
     /* critérios */
     case 'tree-go': UI.tree.path.push(UI.tree.node); UI.tree.node=b.dataset.to; render(); break;
     case 'tree-back': UI.tree.node=UI.tree.path.pop(); render(); break;
@@ -4534,7 +4535,7 @@ document.addEventListener('input', e => {
   filtroT = setTimeout(async () => {
     const attr = k.pf ? 'data-pf' : k.apf ? 'data-apf' : 'data-hf', key = k.pf||k.apf||k.hf, st = k.pf ? UI.f : k.apf ? UI.apF : UI.hf;
     if(st[key]===t.value) return;
-    st[key] = t.value; if(key==='ano'||key==='mes') calcPeriodo(st,key); if(k.pf && key==='clienteId') UI.f.contratoId = '';
+    st[key] = t.value; if(key==='ano'||key==='mes') calcPeriodo(st,key); if(k.pf && (key==='clienteId'||key==='unidade')) UI.f.contratoId = '';
     if(key==='areaId') filtroDeArea(k.pf?'pf':'apf', t.value); else if(k.hf && key==='planta') filtroDeArea('hf', t.value);
     if(k.hf) await carregarHist(true);
     const eraAtivo = document.activeElement===t; render();
@@ -4562,7 +4563,7 @@ document.addEventListener('change', e => {
     c.campo = Object.assign({}, c.campo, {[k]:v}); saveCfg(); toast('Parâmetro salvo. Chega ao celular na próxima sincronização.'); render(); return; }
   if(t.dataset.mesck){ const st = t.dataset.mesck==='apf' ? UI.apF : UI.f, set = new Set(mesesDe(st)); if(t.checked) set.add(t.value); else set.delete(t.value);
     st.mes = Array.from(set).sort().join(','); UI.mesOpen = true; calcPeriodo(st,'mes'); render(); return; }
-  if(t.dataset.pf){ if(UI.f[t.dataset.pf]===t.value) return; UI.f[t.dataset.pf]=t.value; if(t.dataset.pf==='ano'||t.dataset.pf==='mes') calcPeriodo(UI.f,t.dataset.pf); if(t.dataset.pf==='clienteId') UI.f.contratoId=''; if(t.dataset.pf==='areaId') filtroDeArea('pf',t.value); render(); return; }
+  if(t.dataset.pf){ if(UI.f[t.dataset.pf]===t.value) return; UI.f[t.dataset.pf]=t.value; if(t.dataset.pf==='ano'||t.dataset.pf==='mes') calcPeriodo(UI.f,t.dataset.pf); if(t.dataset.pf==='clienteId'||t.dataset.pf==='unidade') UI.f.contratoId=''; if(t.dataset.pf==='areaId') filtroDeArea('pf',t.value); render(); return; }
   if(t.dataset.apf){ if(UI.apF[t.dataset.apf]===t.value) return; UI.apF[t.dataset.apf]=t.value; if(t.dataset.apf==='ano'||t.dataset.apf==='mes') calcPeriodo(UI.apF,t.dataset.apf); if(t.dataset.apf==='areaId') filtroDeArea('apf',t.value); render(); return; }
   if(t.dataset.mapcfg){ const k=t.dataset.mapcfg;
     UI.map[k]=t.value; if(k==='ano'||k==='mes') calcPeriodo(UI.map,k); render(); return; }
