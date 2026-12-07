@@ -975,7 +975,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 <script src="config.js"></script>
 <script src="gpo-supabase.js"></script>
 <script src="precisao-amostral.js"></script>
-<link rel="stylesheet" href="painel-react/painel.css?v=40">
+<link rel="stylesheet" href="painel-react/painel.css?v=43">
 </head>
 <body>
 <div class="app">
@@ -994,7 +994,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 </div></div>
 <div class="toast" id="toast" hidden role="status"></div>
 
-<script src="painel-react/painel.js?v=40"></script>
+<script src="painel-react/painel.js?v=43"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -3091,7 +3091,8 @@ function unirBases(H, A){
   ['situacao','mes','planta','hora','especialidade','amostrador','dia'].forEach(d => D[d] = (h[d]||[]).concat(A[d]));
   const doAno = r => String(r.ano)===String(anoRef);   // a evolução semanal mostra um ano por vez
   D.semana = (h.semana||[]).concat(A.semana.filter(doAno));
-  D.dh = (h.dh || !h.linhas) ? (h.dh||[]).concat(A.dh.filter(doAno)) : [];   // sem série diária da planilha, não desenha uma série diária parcial
+  const dhH = h.dh || (h.linhas && HIST.dia.key===histQS() ? HIST.dia.rows : null);
+  D.dh = (dhH || !h.linhas) ? (dhH||[]).concat(A.dh.filter(doAno)) : [];   // sem série diária da planilha, não desenha uma série diária parcial
   return D;
 }
 const origemTexto = D => D.linhas.toLocaleString('pt-BR')+' linhas da planilha + '+D.lancamentos.toLocaleString('pt-BR')+' lançamento(s) · '+fmtD(D.inicio)+' a '+fmtD(D.fim);
@@ -3099,8 +3100,9 @@ const avg = a => a.reduce((s,x)=>s+x,0)/(a.length||1);
 /* dados do Histórico para a tela em React */
 function dadosHistorico(x){
   const { D, K, ref, anoRef, nSem, sem, mesH, hojeW, diario } = x;
+  const erroPP = Object.fromEntries(((UI.pa && UI.pa.r && UI.pa.r.linhas) || []).map(l => [l.cod, l.erroPP]));   // precisão amostral por situação (± p.p., 95%)
   const dist = S.categorias.slice().sort((a,b)=>cmp(a.cod,b.cod)).map(c => { const p = String(c.nome).split(' – '), v = K.byCod[c.cod]||0;
-    return { cod:c.cod, g:c.grupo, fam:p.length>1 ? p[0] : '', det:p.length>1 ? p.slice(1).join(' – ') : c.nome, v, p:K.base ? v/K.base : 0 }; });
+    return { cod:c.cod, g:c.grupo, fam:p.length>1 ? p[0] : '', det:p.length>1 ? p.slice(1).join(' – ') : c.nome, v, p:K.base ? v/K.base : 0, e:erroPP[c.cod] ?? null }; });
   if(K.byCod.NC) dist.push({ cod:'NC', g:'X', fam:'', det:'Não classificado', v:K.byCod.NC, p:K.byCod.NC/K.base });
   const grupo = itens => {
     const todos = itens.map(i => ({ nome:i.nome, base:i.k.base, wt:i.k.base>0 ? i.k.wt : null, util:i.k.util, g:Object.fromEntries(['P','S','N','X'].map(g => [g, i.k.base ? i.k.g[g]/i.k.base : 0])) }))
@@ -3170,7 +3172,7 @@ function vCriterios(){
 /* =====================================================================
    HISTÓRICO (planilha importada para o banco do servidor)
    ===================================================================== */
-const HIST = { base:null, baseTried:false, dados:null, key:'', erro:'' };
+const HIST = { base:null, baseTried:false, dados:null, key:'', erro:'', dia:{ key:null, rows:[], pend:null } };   // dia: série diária buscada data a data enquanto resumo_hist não devolve 'dh'
 /* ----- planilha local como banco do histórico (File System Access + SheetJS; lê direto do .xlsx do computador) ----- */
 const PLN = { h:null, rows:null, nome:'', quando:'', erro:'', busy:false, perm:false };
 const histOn = () => !!(PLN.rows || SRV.url);
@@ -3230,10 +3232,26 @@ const histQS = () => { const p = []; Object.entries(UI.hf).forEach(([k,v]) => { 
 async function carregarHist(force){
   if(!histOn()) return; const qs = histQS();
   if(!force && ((HIST.key===qs && (HIST.dados || HIST.erro)) || HIST.pend===qs)) return;
+  if(force) HIST.dia = { key:null, rows:[], pend:null };
   HIST.pend = qs; const fonte = PLN.rows;
   try { const d = await histFetch(qs); if(HIST.pend!==qs) return; if(PLN.rows!==fonte){ HIST.pend = null; return carregarHist(force); } HIST.erro=''; HIST.dados = d; HIST.key = qs; if(!qs) HIST.base = d; }
   catch(e){ if(HIST.pend!==qs) return; HIST.erro = e.status===401 ? 'Código de acesso inválido.' : 'Servidor inacessível. Verifique a conexão.'; HIST.key = qs; HIST.dados = null; }
   HIST.pend = null;
+  if(UI.view==='painel' && podeRedesenhar()) render();
+}
+/* série diária: enquanto o banco não devolve 'dh', pede o resumo de cada data (de = ate) com 6 pedidos em paralelo e guarda por filtro */
+async function carregarDias(H){
+  const qs = histQS(), I = HIST.dia;
+  if(I.key===qs || I.pend===qs || !H || H.dh || !H.linhas || PLN.rows || !H.inicio || !H.fim) return;
+  I.pend = qs;
+  const ano = UI.hf.ano || String(H.fim).slice(0,4), a = H.inicio > ano+'-01-01' ? H.inicio : ano+'-01-01', z = H.fim < ano+'-12-31' ? H.fim : ano+'-12-31', dias = [];
+  for(let t = Date.parse(a+'T00:00:00Z'); t <= Date.parse(z+'T00:00:00Z'); t += 864e5) dias.push(new Date(t).toISOString().slice(0,10));
+  const rows = []; let i = 0;
+  const worker = async () => { while(i < dias.length && I.pend===qs){ const d = dias[i++], q = new URLSearchParams(qs); q.set('de', d); q.set('ate', d);
+    try { const r = await histFetch(q.toString()); (r.situacao||[]).forEach(x => rows.push({ k:d, cod:x.cod, q:x.q })); } catch(e){} } };
+  await Promise.all(Array.from({ length:6 }, worker));
+  if(I.pend!==qs) return;
+  HIST.dia = { key:qs, rows, pend:null };
   if(UI.view==='painel' && podeRedesenhar()) render();
 }
 async function carregarHistBase(){
@@ -3274,6 +3292,7 @@ function blocoResultados(){
     H = HIST.dados;
     if(!H) aviso = `<div class="banner">${esc(HIST.erro)} Mostrando somente os lançamentos do aplicativo. <button type="button" class="btn s" data-act="hist-retry">Tentar novamente</button></div>`;
   } else if(soApp) aviso = '<div class="banner">A planilha do histórico não tem filtro por Cliente ou Contrato: com ele ativo, aparecem somente os lançamentos do aplicativo.</div>';
+  if(H) carregarDias(H);
   const A = appComoHist(filtAp(UI.f)), D = unirBases(H, A);
   if(!soApp && avisoPlanilha()) aviso += '<div class="banner">'+avisoPlanilha()+'</div>';
   const head = aviso, precisao = precisaoPainel(H, A, D);
@@ -3300,7 +3319,7 @@ function blocoResultados(){
   const hojeW = isoWeek(hojeISO), nSem = isoWeek(anoRef+'-12-28').w, sMin = sKeys.length ? +sKeys[0] : 1, sMax = sKeys.length ? +sKeys[sKeys.length-1] : 0;   // o eixo X cobre sempre o ano inteiro (semana 1 até a última)
   /* nível diário na mesma visualização: série fina por dia (sem rótulos) atrás da linha semanal, posicionada dentro da faixa da sua semana */
   const diarioMap = {}; (D.dh || []).forEach(r => { const d = r.k.split('|')[0]; if(/^\d{4}-\d{2}-\d{2}$/.test(d)){ const o = (diarioMap[d] = diarioMap[d] || {}); o[r.cod] = (o[r.cod]||0) + r.q; } });
-  const diario = Object.keys(diarioMap).sort().map(d => { const w = isoWeek(d), dow = (new Date(d+'T00:00:00Z').getUTCDay() + 6) % 7; return (w.y === +anoRef) ? { pos:(w.w-1) + (dow+0.5)/7 - 0.5, w:kpiFrom(diarioMap[d]).wt||0, t:d.slice(8,10)+'/'+d.slice(5,7), dia:d } : null; }).filter(Boolean);
+  const diario = Object.keys(diarioMap).sort().map(d => { const w = isoWeek(d), dow = (new Date(d+'T00:00:00Z').getUTCDay() + 6) % 7; return (w.y === +anoRef) ? { pos:(w.w-1) + (dow+0.5)/7 - 0.5, w:kpiFrom(diarioMap[d]).wt||0, q:Object.values(diarioMap[d]).reduce((s,v)=>s+v,0), t:d.slice(8,10)+'/'+d.slice(5,7), dia:d } : null; }).filter(Boolean);
   const cols = lineChart(comAx(Array.from({ length:nSem }, (_, i) => String(i+1)).map(k => { const mk = semanaChave(anoRef, k), tem = !!sem[k]; return { lab:String(+k), g:semanaMes(anoRef, k), w:tem ? (kpiFrom(sem[k]).wt||0) : null, fut:!tem && (+anoRef > hojeW.y || (+anoRef === hojeW.y && +k > hojeW.w)), t:'Semana '+k, mk, mv:mesH[mk] ? kpiFrom(mesH[mk]).wt : null, mt:'Média de '+mk.slice(5)+'/'+mk.slice(0,4) }; }), ['Semana','Mês','Ano']), ref, Math.max(maxV, ...diario.map(x => x.w)), undefined, undefined, diario);
   const mAg = aggHist(D.mes), plAg = aggHist(D.planta), esAg = aggHist(D.especialidade), hrAg = aggHist(D.hora);
   const lst = (m, lab) => ord(m).filter(k => k!=='null').map(k => ({ n:lab?lab(k):k, wt:kpiFrom(m[k]).wt }));

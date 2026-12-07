@@ -25,7 +25,7 @@ const TB = { cab: '#1f5036', filete: '#faac3d', grupo: '#d3e9db', familia: '#eef
 export const alturaDistribuicao = d => d.dist.length * LINHA + CAB + 2;
 export function distribuicaoOpc(d, estreito) {
   const R = d.dist, mx = 1;   // eixo fixo em 0–100%
-  const cg = estreito ? 8 : 116, cf = estreito ? 60 : 176, cd = estreito ? 104 : 150, cv = estreito ? 0 : 104;
+  const cg = estreito ? 8 : 116, cf = estreito ? 60 : 176, cd = estreito ? 104 : 150, cv = estreito ? 0 : 104, cp = estreito ? 0 : 96;   // cp: coluna de precisão amostral (± p.p.)
   const junto = (i, k) => i > 0 && R[i - 1].g === R[i].g && (!k || R[i - 1].fam === R[i].fam);
   const vao = (i, k) => { let n = 1; while (i + n < R.length && junto(i + n, k)) n++; return n; };
   const curto = t => t.startsWith('COM') ? 'COM ferr.' : t.startsWith('SEM') ? 'SEM ferr.' : t.replace('Aguardando', 'Aguard.');
@@ -37,11 +37,11 @@ export function distribuicaoOpc(d, estreito) {
     const caixa = (x, yy, w, hh, fundo = 'none') => itens.push({ type: 'rect', shape: { x, y: yy, width: w, height: hh }, style: { fill: fundo, stroke: BORDA, lineWidth: 1 } });
     const texto = (t, x, yy, w, extra = {}) => itens.push({ type: 'text', style: { text: t, x, y: yy, width: w, overflow: 'break', fill: TINTA, fontSize: 11, lineHeight: 13, verticalAlign: 'middle', ...extra } });
     if (k === 0) {   // linha de cabeçalho, desenhada acima da primeira linha
-      const topo = cs.y - CAB, fim = cv ? xv + cv - 1.5 : xv;
+      const topo = cs.y - CAB, fim = cv ? xv + cv + cp - 1.5 : xv;
       itens.push({ type: 'rect', shape: { x: x0, y: topo, width: fim - x0, height: CAB - 3 }, style: { fill: TB.cab } });
       itens.push({ type: 'rect', shape: { x: x0, y: topo + CAB - 3, width: fim - x0, height: 3 }, style: { fill: TB.filete } });
       const cols = estreito ? [[x0, xb - x0, 'Situação'], [xb, xv - xb, 'Participação']]
-        : [[x0, cg, 'Grupo'], [xf, xb - xf, 'Situação'], [xb, xv - xb, 'Participação'], [xv, cv - 1.5, 'Coletas', 'right']];
+        : [[x0, cg, 'Grupo'], [xf, xb - xf, 'Situação'], [xb, xv - xb, 'Participação'], [xv, cv - 1.5, 'Coletas', 'right'], [xv + cv, cp - 1.5, 'Precisão', 'right']];
       cols.forEach(([x, w, t, al], i) => {
         if (i) itens.push({ type: 'rect', shape: { x, y: topo, width: 1, height: CAB - 3 }, style: { fill: TB.linha } });
         texto(t, al ? x + w - 9 : x + (i ? 7 : 12), topo + (CAB - 3) / 2, w - 12, { fill: '#fff', fontWeight: 700, overflow: 'truncate', align: al || 'left' });
@@ -60,17 +60,18 @@ export function distribuicaoOpc(d, estreito) {
     caixa(x, y, w, h);
     texto('{c|' + r.cod + '} ' + (estreito ? curto(r.det) : r.det), x + 7, y + h / 2, w - 10, { overflow: 'truncate', rich: { c: { fontWeight: 700, fontSize: 11, fill: TINTA } } });
     caixa(xb, y, xv - xb, h);
-    if (cv) { caixa(xv, y, cv - 1.5, h); texto(num(r.v, 0) + ' coletas', xv + cv - 9, y + h / 2, cv - 12, { align: 'right', overflow: 'truncate' }); }
+    if (cv) { caixa(xv, y, cv - 1.5, h); texto(num(r.v, 0) + ' coletas', xv + cv - 9, y + h / 2, cv - 12, { align: 'right', overflow: 'truncate' });
+      caixa(xv + cv, y, cp - 1.5, h); texto(r.e == null ? '–' : '± ' + num(r.e, 2) + ' p.p.', xv + cv + cp - 9, y + h / 2, cp - 12, { align: 'right', overflow: 'truncate' }); }
     return { type: 'group', children: itens };
   }
   const esquerda = cg + cf + cd + 0.5;
   return {
     animationDuration: 250,
-    grid: { left: esquerda + 8, right: (estreito ? 46 : 52) + cv, top: CAB + 1, bottom: 1, outerBoundsMode: 'none' },
+    grid: { left: esquerda + 8, right: (estreito ? 46 : 52) + cv + cp, top: CAB + 1, bottom: 1, outerBoundsMode: 'none' },
     xAxis: { type: 'value', max: mx, show: false },
     yAxis: { type: 'category', inverse: true, data: R.map(r => r.cod), show: false },
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: p => { const r = R[p[0].dataIndex];
-      return r.cod + ' ' + nomeSituacao(r) + '\n' + d.nomesGrupo[r.g] + '\n' + pct(r.p) + ' · ' + num(r.v, 0) + ' coletas'; } },
+      return r.cod + ' ' + nomeSituacao(r) + '\n' + d.nomesGrupo[r.g] + '\n' + pct(r.p) + ' · ' + num(r.v, 0) + ' coletas' + (r.e == null ? '' : ' · precisão ± ' + num(r.e, 2) + ' p.p.'); } },
     series: [
       { type: 'custom', renderItem: celulas, data: R.map((r, k) => [0, k]), encode: { x: 0, y: 1 }, clip: false, silent: true, z: 1 },
       { type: 'bar', barWidth: 13, z: 3, showBackground: true, backgroundStyle: { color: '#eceee9', borderRadius: 2 },
@@ -89,6 +90,22 @@ function tendencia(itens) {
   if (!sxx) return null;
   const b = sxy / sxx;
   return { b, a0: my - b * mx, r2: syy > 0 ? sxy * sxy / (sxx * syy) : 0, i0: P[0][0], i1: P[n - 1][0] };
+}
+
+/* coletas por dia (soma de QTDE), em linha: o mesmo recorte da série diária da evolução */
+export function coletasDiaOpc(d) {
+  const L = d.dias.slice().sort((a, b) => a.dia < b.dia ? -1 : 1), mes = new Set();
+  L.forEach((x, i) => { if (!i || x.dia.slice(0, 7) !== L[i - 1].dia.slice(0, 7)) mes.add(i); });
+  const MES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  return {
+    animation: false,
+    grid: { left: 54, right: 18, top: 14, bottom: 26 },
+    xAxis: { type: 'category', data: L.map(x => x.dia), boundaryGap: false, axisLine: { lineStyle: { color: EIXO, width: 2 } }, axisTick: { show: false },
+      axisLabel: { interval: i => mes.has(i), color: TEXTO, fontSize: 11, formatter: v => MES[+v.slice(5, 7) - 1] + '/' + v.slice(2, 4) }, splitLine: { show: true, interval: i => mes.has(i), lineStyle: { color: GRADE } } },
+    yAxis: { type: 'value', min: 0, axisLabel: { color: TEXTO, fontSize: 11, formatter: v => num(v, 0) }, axisLine: { show: true, lineStyle: { color: EIXO, width: 2 } }, splitLine: { lineStyle: { color: GRADE } } },
+    tooltip: { trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: GRADE } }, formatter: ps => { const x = L[ps[0].dataIndex]; return x.t + '/' + x.dia.slice(0, 4) + ': ' + num(x.q, 0) + ' coletas · Horas Produtivas ' + pct(x.w); } },
+    series: [{ type: 'line', symbol: 'none', lineStyle: { color: VERDE, width: 2 }, areaStyle: { color: 'rgba(39,99,66,.10)' }, data: L.map(x => x.q) }]
+  };
 }
 
 export function evolucaoHist(d) {

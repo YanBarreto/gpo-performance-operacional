@@ -2,7 +2,7 @@
    montados em React; evolução e roscas desenhadas com Apache ECharts. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Chart from './Chart.jsx';
-import { alturaDistribuicao, distribuicaoOpc, evolucaoHist, nomeSituacao, roscaItem } from './opcoesHist.js';
+import { alturaDistribuicao, coletasDiaOpc, distribuicaoOpc, evolucaoHist, nomeSituacao, roscaItem } from './opcoesHist.js';
 import { pct, num } from './opcoes.js';
 
 function Capitulo({ n, titulo, children }) {
@@ -88,6 +88,12 @@ function Evolucao({ d }) {
   </div>;
 }
 
+function ColetasDia({ d }) {
+  const option = useMemo(() => coletasDiaOpc(d), [d]);
+  if (d.dias.length < 2) return <div className="empty">Buscando os dias… a linha aparece assim que a série diária carregar.</div>;
+  return <Chart option={option} height={200} label="Coletas por dia" />;
+}
+
 export default function Historico({ d }) {
   const k = d.kpi, dev = k.wt - d.ref;
   const bloco = (titulo, primeiro) => <h3 className="sub" style={primeiro ? undefined : { marginTop: 'var(--space-3)' }}>{titulo}</h3>;
@@ -105,6 +111,7 @@ export default function Historico({ d }) {
     </Capitulo>
     <Capitulo n="2" titulo="Como evoluiu">
       <h3 className="sub">Horas Produtivas por dia (linha fina), semana (linha) e média do mês (tracejada)</h3><div className="card"><Evolucao d={d} /></div>
+      <h3 className="sub" style={{ marginTop: 'var(--space-3)' }}>Coletas por dia (soma de QTDE)</h3><div className="card"><ColetasDia d={d} /></div>
     </Capitulo>
     <Capitulo n="3" titulo="Onde está o resultado">
       <div className="ch-g ch-rd">
