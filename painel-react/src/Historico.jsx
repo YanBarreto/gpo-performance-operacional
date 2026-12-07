@@ -122,10 +122,6 @@ function Evolucao({ d }) {
 /* uma dimensão (área, disciplina): ranking e composição lado a lado, juntos; com um único item a dimensão vira uma linha */
 function Dimensao({ d, nome, r }) {
   const titulo = nome.charAt(0).toUpperCase() + nome.slice(1);
-  if (r.roscas.length === 1 && r.ranking.length === 1) {
-    const i = r.ranking[0];
-    return <p className="dim-un"><b>{titulo} única:</b> {i.nome} · Horas Produtivas {pct(i.wt)} · {num(i.base, 0)} coletas</p>;
-  }
   return <div className="ch-g ch-rd">
     <div><h3 className="sub">Ranking por {nome} (Horas Produtivas)</h3><div className="card"><Ranking d={d} itens={r.ranking} nome={nome} /></div></div>
     <div><h3 className="sub">Composição do tempo por {nome}</h3><div className="card"><Legenda d={d} /><Roscas d={d} itens={r.ranking} todos={r.roscas} /></div></div>
