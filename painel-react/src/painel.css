@@ -29,3 +29,8 @@
 .hr-dia s{flex:1;height:100%;background:var(--neutral-100);border-right:1px solid #fff}
 .hr-dia s.on{background:var(--green-700,#276342)}
 .hr-niveis .hr-nivel:nth-child(n+3) i{border-right-color:#9aa196}
+.lc-leg{flex-wrap:wrap;gap:6px}
+.lc-b{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border:1px solid #bcc0b9;border-radius:11px;background:#fff;color:var(--ink,#1f231f);font:inherit;font-size:11px;line-height:1;cursor:pointer}
+.lc-b:hover{border-color:#276342;background:#f3f8f4}.lc-b:focus-visible{outline:2px solid #276342;outline-offset:1px}
+.lc-b[aria-pressed=false]{background:#f4f5f2;color:#7b8079;border-style:dashed}.lc-b[aria-pressed=false] i{opacity:.35}
+.lc-b i{flex:none;display:inline-block;width:16px;height:0;border-top:2px solid #276342}
