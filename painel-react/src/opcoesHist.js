@@ -1,6 +1,6 @@
 /* Opções do ECharts que reproduzem os modelos do Histórico (mesmas cores e traços do design system). */
 import { pct, num } from './opcoes.js';
-const VERDE = '#276342', AMBAR = '#c07412', AZUL = '#0000FF', TEXTO = '#183e2a', TINTA = '#201e1e', GRADE = '#d9dcd6', EIXO = '#4f534d';
+const CINZA = '#6b7069', VERDE = '#276342', AMBAR = '#c07412', AZUL = '#0000FF', TEXTO = '#183e2a', TINTA = '#201e1e', GRADE = '#d9dcd6', EIXO = '#4f534d';
 
 export function roscaItem(d, item) {
   const g = ['P', 'S', 'N', 'X'].filter(k => item.g[k] > 0);
@@ -114,22 +114,6 @@ function tendencia(itens) {
   return { b, a0: my - b * mx, r2: syy > 0 ? sxy * sxy / (sxx * syy) : 0, i0: P[0][0], i1: P[n - 1][0] };
 }
 
-/* coletas por dia (soma de QTDE), em linha: o mesmo recorte da série diária da evolução */
-export function coletasDiaOpc(d) {
-  const L = d.dias.slice().sort((a, b) => a.dia < b.dia ? -1 : 1), mes = new Set();
-  L.forEach((x, i) => { if (!i || x.dia.slice(0, 7) !== L[i - 1].dia.slice(0, 7)) mes.add(i); });
-  const MES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-  return {
-    animation: false,
-    grid: { left: 54, right: 18, top: 14, bottom: 26 },
-    xAxis: { type: 'category', data: L.map(x => x.dia), boundaryGap: false, axisLine: { lineStyle: { color: EIXO, width: 2 } }, axisTick: { show: false },
-      axisLabel: { interval: i => mes.has(i), color: TEXTO, fontSize: 11, formatter: v => MES[+v.slice(5, 7) - 1] + '/' + v.slice(2, 4) }, splitLine: { show: true, interval: i => mes.has(i), lineStyle: { color: GRADE } } },
-    yAxis: { type: 'value', min: 0, axisLabel: { color: TEXTO, fontSize: 11, formatter: v => num(v, 0) }, axisLine: { show: true, lineStyle: { color: EIXO, width: 2 } }, splitLine: { lineStyle: { color: GRADE } } },
-    tooltip: { trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: GRADE } }, formatter: ps => { const x = L[ps[0].dataIndex]; return x.t + '/' + x.dia.slice(0, 4) + ': ' + num(x.q, 0) + ' coletas · Horas Produtivas ' + pct(x.w); } },
-    series: [{ type: 'line', symbol: 'none', lineStyle: { color: VERDE, width: 2 }, areaStyle: { color: 'rgba(39,99,66,.10)' }, data: L.map(x => x.q) }]
-  };
-}
-
 export function evolucaoHist(d) {
   const L = d.itens, n = L.length, tend = tendencia(L);
   const vals = L.flatMap(i => [i.w, i.mv]).filter(v => v != null);
@@ -146,7 +130,10 @@ export function evolucaoHist(d) {
   const primeira = L.findIndex(i => i.w != null);   // semanas anteriores ao primeiro dado não são lacuna
   const prender = v => Math.min(max, Math.max(min, v));
 
+  const qMax = Math.max(4, Math.ceil(Math.max(0, ...d.dias.map(x => x.q || 0)) / 400) * 400);   // topo do eixo de coletas em múltiplos de 400 (4 divisões)
   const series = [
+    { id: 'qd', type: 'line', xAxisIndex: 1, yAxisIndex: 1, symbol: 'none', silent: true, z: 1, lineStyle: { color: CINZA, width: 1 }, areaStyle: { color: 'rgba(107,112,105,.14)' },
+      data: d.dias.length > 1 ? d.dias.map(x => [x.pos, x.q]) : [] },
     { id: 'sem', type: 'line', connectNulls: true, symbol: 'circle', symbolSize: 4, z: 3, lineStyle: { color: VERDE, width: 2 }, itemStyle: { color: VERDE },
       data: L.map(i => i.w),
       markLine: { silent: true, symbol: 'none', lineStyle: { color: AMBAR, width: 1.4, type: 'solid' }, label: { position: 'insideStartTop', color: AMBAR, formatter: 'ref. ' + num(d.ref * 100, 0) + '%' }, data: [{ yAxis: d.ref }] } },
@@ -163,14 +150,17 @@ export function evolucaoHist(d) {
     data: [[tend.i1, prender(tend.a0 + tend.b * tend.i1)]] });
 
   const option = {
-    grid: { left: 66, right: 18, top: 22, bottom: 4 },
+    grid: { left: 66, right: 60, top: 22, bottom: 4 },
     xAxis: [
       { type: 'category', data: L.map(i => i.lab), axisLine: { lineStyle: { color: EIXO, width: 2 } }, axisTick: { show: false },
         splitLine: { show: false }, axisLabel: { show: false } },   // os níveis do eixo (Dia, Semana, Mês, Ano) são desenhados em HTML abaixo do gráfico
       { type: 'value', min: -0.5, max: n - 0.5, show: false }
     ],
-    yAxis: { type: 'value', min, max, interval: (max - min) / 4, name: 'Horas Produtivas (%)', nameLocation: 'middle', nameGap: 24, nameTextStyle: { color: EIXO, fontSize: 11 },
-      axisLabel: { show: false }, axisLine: { show: true, lineStyle: { color: EIXO, width: 2 } }, splitLine: { lineStyle: { color: GRADE } } },
+    yAxis: [{ type: 'value', min, max, interval: (max - min) / 4, name: 'Horas Produtivas (%)', nameLocation: 'middle', nameGap: 24, nameTextStyle: { color: EIXO, fontSize: 11 },
+        axisLabel: { show: false }, axisLine: { show: true, lineStyle: { color: EIXO, width: 2 } }, splitLine: { lineStyle: { color: GRADE } } },
+      /* coletas por dia (soma de QTDE) no eixo da direita, na mesma linha do tempo diária */
+      { type: 'value', min: 0, max: qMax, interval: qMax / 4, position: 'right', name: 'Coletas por dia', nameLocation: 'middle', nameGap: 44, nameTextStyle: { color: CINZA, fontSize: 11 },
+        axisLabel: { color: CINZA, fontSize: 11, formatter: v => num(v, 0) }, axisLine: { show: true, lineStyle: { color: CINZA, width: 1 } }, axisTick: { show: true }, splitLine: { show: false } }],
     tooltip: { trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: GRADE } },
       formatter: ps => { const p = Array.isArray(ps) ? ps[0] : ps, it = L[p.dataIndex]; if (!it) return ''; return it.t + ': ' + (it.w == null ? 'sem dados' : pct(it.w)) + (it.mv != null ? '\n' + it.mt + ': ' + pct(it.mv) : ''); } },
     series

@@ -2,7 +2,7 @@
    montados em React; evolução e roscas desenhadas com Apache ECharts. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Chart from './Chart.jsx';
-import { alturaDistribuicao, coletasDiaOpc, distribuicaoOpc, evolucaoHist, nomeSituacao, roscaItem } from './opcoesHist.js';
+import { alturaDistribuicao, distribuicaoOpc, evolucaoHist, nomeSituacao, roscaItem } from './opcoesHist.js';
 import { pct, num } from './opcoes.js';
 
 function Capitulo({ n, titulo, children }) {
@@ -80,18 +80,12 @@ function Evolucao({ d }) {
   const { option, tend } = useMemo(() => evolucaoHist(d), [d]);
   if (!d.itens.length) return <div className="empty">Sem dados para este filtro.</div>;
   return <div className="lchart">
-    <div className="lc-leg">{d.dias.length > 1 && <span><i className="lg-d" />Diário</span>}<span><i className="lg-w" />Semanal</span>
+    <div className="lc-leg">{d.dias.length > 1 && <span><i className="lg-d" />Diário</span>}{d.dias.length > 1 && <span><i className="lg-q" />Coletas por dia (eixo à direita)</span>}<span><i className="lg-w" />Semanal</span>
       {tend && <span><i className="lg-t" />Tendência (regressão linear: {tend.b >= 0 ? '+' : ''}{num(tend.b * 100, 2)} p.p./semana · R² {num(tend.r2, 2)})</span>}
       {d.itens.some(i => i.mv != null) && <span><i className="lg-m" />Média do mês</span>}</div>
     <Chart option={option} height={226} label="Evolução das Horas Produtivas" />
     <Niveis itens={d.itens} nomes={['Semana', 'Mês', 'Ano']} ano={d.anoRef} dias={d.dias} />
   </div>;
-}
-
-function ColetasDia({ d }) {
-  const option = useMemo(() => coletasDiaOpc(d), [d]);
-  if (d.dias.length < 2) return <div className="empty">Buscando os dias… a linha aparece assim que a série diária carregar.</div>;
-  return <Chart option={option} height={200} label="Coletas por dia" />;
 }
 
 export default function Historico({ d }) {
@@ -110,8 +104,7 @@ export default function Historico({ d }) {
       <h3 className="sub">Distribuição por situação (método Solomon)</h3><div className="card"><Distribuicao d={d} /></div>
     </Capitulo>
     <Capitulo n="2" titulo="Como evoluiu">
-      <h3 className="sub">Horas Produtivas por dia (linha fina), semana (linha) e média do mês (tracejada)</h3><div className="card"><Evolucao d={d} /></div>
-      <h3 className="sub" style={{ marginTop: 'var(--space-3)' }}>Coletas por dia (soma de QTDE)</h3><div className="card"><ColetasDia d={d} /></div>
+      <h3 className="sub">Horas Produtivas por dia (linha fina), semana (linha) e média do mês (tracejada); coletas por dia (área cinza, eixo à direita)</h3><div className="card"><Evolucao d={d} /></div>
     </Capitulo>
     <Capitulo n="3" titulo="Onde está o resultado">
       <div className="ch-g ch-rd">
