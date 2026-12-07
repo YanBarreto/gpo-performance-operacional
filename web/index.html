@@ -2062,11 +2062,12 @@ const dgItem = (n,id) => n==='funcoes' ? funcoes().find(f=>f.id===id) : by(n,id)
 function dsLayout(){
   const V = UI.dgOri==='v', H = DG.H, TOP = 26, NL = 2;
   const ds = S.disciplinas.slice().sort((a,b)=>cmp(a.nome,b.nome)), fs = funcoes(), did = new Set(ds.map(d=>d.id));
-  const caixas = [], lig = []; let u = 0; const rec = k => !!(UI.dgRec && UI.dgRec.has(k));
-  ds.forEach(d => { const todas = fs.filter(f=>f.disciplinaId===d.id), fe = rec('disciplinas|'+d.id), vis = fe ? [] : todas, u0 = u;
+  const caixas = [], lig = [], seps = []; let u = 0; const rec = k => !!(UI.dgRec && UI.dgRec.has(k));
+  ds.forEach((d, di) => { const todas = fs.filter(f=>f.disciplinaId===d.id), fe = rec('disciplinas|'+d.id), vis = fe ? [] : todas, u0 = u;
     vis.forEach(f => { caixas.push({n:'funcoes',l:1,id:f.id,d:f,p:u}); lig.push({de:d.id,para:f.id,n:'funcoes'}); u++; });
     if(!vis.length) u++;
-    caixas.push({n:'disciplinas',l:0,id:d.id,d,p:vis.length?(u0+u-1)/2:u0,tem:todas.length>0,fe,oc:fe?todas.length:0}); });
+    caixas.push({n:'disciplinas',l:0,id:d.id,d,p:vis.length?(u0+u-1)/2:u0,tem:todas.length>0,fe,oc:fe?todas.length:0});
+    if(di < ds.length-1){ seps.push(u + .25); u += .5; } });
   const soltas = fs.filter(f=>!did.has(f.disciplinaId||'')); let uLivre = null;
   if(soltas.length){ uLivre = u; u += .6; soltas.forEach(f => { caixas.push({n:'funcoes',l:1,id:f.id,d:f,p:u}); u++; }); }
   const ctx = dgLayout._c || (dgLayout._c = document.createElement('canvas').getContext('2d')), fam = getComputedStyle(document.body).fontFamily;
@@ -2075,7 +2076,7 @@ function dsLayout(){
   const colW = 128, colX = [DG.PAD, DG.PAD+colW+DG.GX], LH = H+80, passo = V ? DG.W+DG.GY+8+30 : H+DG.GY;
   caixas.forEach(b => { if(V){ b.x = DG.PAD + 96 + b.p*passo + (passo-DG.GY-8-b.w)/2; b.y = b.l*LH + (LH-b.h)/2; } else { b.x = colX[b.l]; b.y = TOP + DG.PAD + b.p*passo; } });
   const w = V ? DG.PAD*2 + 96 + Math.max(u,1)*passo : DG.PAD*2 + colW*2 + DG.GX, h = V ? NL*LH : TOP + DG.PAD*2 + Math.max(u,1)*passo;
-  return { caixas, lig, uLivre, passo, V, LH, NL, colX, colW, w, h };
+  return { caixas, lig, seps, uLivre, passo, V, LH, NL, colX, colW, w, h };
 }
 function dsHTML(){
   const L = dsLayout(), V = L.V, por = Object.fromEntries(L.caixas.map(b=>[b.n+'|'+b.id,b]));
@@ -2093,11 +2094,13 @@ function dsHTML(){
     ? `<div class="dg-faixa f${i+1}" style="left:0;top:${i*L.LH}px;width:${L.w}px;height:${L.LH}px"><span class="dg-fx dg-fxv">${t} · ${NQ[i]}</span></div>`
     : `<div class="dg-faixa f${i+1}" style="top:0;left:${i===0?0:L.colX[1]-DG.GX/2}px;height:${L.h+24}px;width:${i===0?L.colX[1]-DG.GX/2:L.w-(L.colX[1]-DG.GX/2)}px"><span class="dg-fx">${t} · ${NQ[i]}</span></div>`).join('');
   const solto = L.uLivre!=null ? (V ? `<div class="dg-solto dg-soltov" style="left:${DG.PAD+96+L.uLivre*L.passo-8}px;height:${L.h}px"><span>Sem disciplina</span></div>` : `<div class="dg-solto" style="top:${26+DG.PAD+L.uLivre*L.passo-4}px;width:${L.w}px"><span>Sem disciplina (vale para todas)</span></div>`) : '';
+  const sepsH = L.seps.map(q => { const ue = q-.25, tam = V ? L.passo-DG.GY-8 : DG.H, m = Math.round(((ue-1)*L.passo + tam + (ue+.5)*L.passo)/2);
+    return V ? `<div class="dg-sep dg-sepv" style="left:${DG.PAD+96+m}px;height:${L.h}px"></div>` : `<div class="dg-sep" style="top:${26+DG.PAD+m}px;width:${L.w}px"></div>`; }).join('');
   const vazio = !L.caixas.length ? '<div class="dg-vazio"><b>Nenhuma disciplina ainda.</b><br>Use “+ Disciplina” para começar.</div>' : '';
   const ori = `<div class="seg" role="group" aria-label="Orientação do diagrama"><button type="button" data-act="dg-ori" data-v="h" aria-pressed="${!V}">Horizontal</button><button type="button" data-act="dg-ori" data-v="v" aria-pressed="${V}">Vertical</button></div>`;
   return `<div class="dg-barra"><span class="dg-bt"><button class="btn p" data-act="dg-novo" data-n="disciplinas">+ Disciplina</button><button class="btn" data-act="dg-novo" data-n="funcoes">+ Função</button></span>${ori}<span class="dg-ee"><button type="button" class="btn s" data-act="dg-exp-tudo">Expandir tudo</button><button type="button" class="btn s" data-act="dg-rec-tudo">Recolher tudo</button></span><span class="dg-zoom" role="group" aria-label="Zoom"><button type="button" class="btn s" data-act="dg-z" data-v="-" aria-label="Reduzir">−</button><span id="dg-zl" aria-live="polite">${Math.round((UI.dgZoom||1)*100)}%</span><button type="button" class="btn s" data-act="dg-z" data-v="+" aria-label="Ampliar">+</button><button type="button" class="btn s" data-act="dg-fit" title="Ajustar o diagrama inteiro à tela">Ver tudo</button><button type="button" class="btn s" data-act="dg-z1" title="Tamanho real">100%</button><button type="button" class="btn s" data-act="dg-tela" title="Tela cheia">⛶</button></span>
     <span class="muted dg-dica"><b>+</b> na disciplina cria uma função · arraste a função até outra disciplina para mover · duplo clique renomeia · <b>✕</b> na linha desliga a função da disciplina · Ctrl + rolagem dá zoom</span></div>
-    <div class="dg-quadro" id="dg-quadro"><div class="dg-sizer" style="width:${L.w*(UI.dgZoom||1)}px;height:${(L.h+24)*(UI.dgZoom||1)}px"><div class="dg-tela ${V?'dg-v':''}" data-w="${L.w}" data-h="${L.h+24}" style="width:${L.w}px;height:${L.h+24}px;transform:scale(${UI.dgZoom||1})">${cab}${solto}<svg class="dg-svg" width="${L.w}" height="${L.h+24}">${caminhos}</svg>${caixas}${vazio}</div></div></div>`;
+    <div class="dg-quadro" id="dg-quadro"><div class="dg-sizer" style="width:${L.w*(UI.dgZoom||1)}px;height:${(L.h+24)*(UI.dgZoom||1)}px"><div class="dg-tela ${V?'dg-v':''}" data-w="${L.w}" data-h="${L.h+24}" style="width:${L.w}px;height:${L.h+24}px;transform:scale(${UI.dgZoom||1})">${cab}${solto}${sepsH}<svg class="dg-svg" width="${L.w}" height="${L.h+24}">${caminhos}</svg>${caixas}${vazio}</div></div></div>`;
 }
 function disciplinasHTML(){
   queueMicrotask(dgLigar);
