@@ -1211,7 +1211,7 @@ async function carregaHistCampo(forca){
   if(!forca && HC.tentou && Date.now()-HC.tentou < 3*60e3) return;   // falhou há pouco: não insiste a cada desenho da tela
   HC.pend = true; HC.tentou = Date.now();
   try { const d = await GPO.rpc('resumo_hist_campo'); if(d && Array.isArray(d.itens)){ HC.d = Object.assign({t:Date.now()}, d); lsSet('kwc_hist', HC.d); HC.erro = ''; } }
-  catch(e){ HC.erro = (e && (e.status===404 || /resumo_hist_campo|PGRST202|schema cache/i.test(e.message||''))) ? 'indisponivel' : 'falha'; }
+  catch(e){ HC.erro = (e && (e.status>=400 || /resumo_hist_campo|PGRST202|schema cache/i.test(e.message||''))) ? 'indisponivel' : 'falha';   // função ainda não aplicada no banco: some em silêncio }
   finally { HC.pend = false; if(UI.v==='ind' && !UI.sheet && !UI.busy) render(); }
 }
 function placarHist(G){
