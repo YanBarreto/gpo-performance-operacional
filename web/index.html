@@ -932,6 +932,12 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 .gt-g{stroke:#dfe4dc;stroke-width:1}.gt-s{fill:none;stroke:#5d625a;stroke-width:1.3}.gt-s.x{stroke:#b42318;stroke-dasharray:3 2}
 .gt-n{font-size:10px;font-weight:700;pointer-events:none}.gt-b{stroke:rgba(0,0,0,.18)}
 @media(max-width:1500px){.rot-split{grid-template-columns:1fr}}
+
+.gt-g.m{stroke:#eef1ec;stroke-dasharray:2 3}
+.gt-al{fill:transparent;cursor:ew-resize}.gt-al:hover{fill:rgba(255,255,255,.45)}
+.gt-b{transition:filter .1s}.gt-b.hl{filter:brightness(1.12) drop-shadow(0 0 2px rgba(0,0,0,.35));stroke:#1f2a22;stroke-width:1.5}
+.rot-i.hl{background:#eef6f0;box-shadow:inset 0 0 0 1px #276342}
+.gt-bar{touch-action:none}
 </style>
 <script src="config.js"></script>
 <script src="gpo-supabase.js"></script>
@@ -2363,16 +2369,38 @@ function rotGantt(B){
   const t0 = Math.floor(Math.min(...v.map(b=>toMin(b.ini)))/60)*60, t1 = Math.ceil(Math.max(...v.map(b=>toMin(b.ini)+b.d))/60)*60, k = (W-X0*2)/Math.max(60,t1-t0), H = HH + B.length*P;
   const X = m => X0 + (m-t0)*k, COR = {P:'#276342',S:'#faac3d',N:'#b42318'};
   let grade = '', ticks = '';
+  for(let m=t0+30; m<t1; m+=60) grade += `<line x1="${X(m)}" x2="${X(m)}" y1="${HH-3}" y2="${H}" class="gt-g m"/>`;
   for(let m=t0; m<=t1; m+=60){ const x = X(m); grade += `<line x1="${x}" x2="${x}" y1="${HH-3}" y2="${H}" class="gt-g"/>`; ticks += `<text x="${x}" y="19" text-anchor="middle" class="gt-t">${String(Math.floor(m/60)%24).padStart(2,'0')}h</text>`; }
   const faixas = B.map((b,i)=>`<rect x="0" y="${HH+i*P}" width="${W}" height="${P-3}" class="gt-l ${i%2?'z':''}"/>`).join('');
   const pos = Object.fromEntries(B.filter(b=>b.d!=null && b.ini && b.fim).map(b => [b.i, { x:X(toMin(b.ini)), w:Math.max(3,b.d*k), y:HH+b.i*P+(P-3-BH)/2 }]));
   const setas = B.map(b => { const a = pos[b.i-1], c = pos[b.i]; if(!a || !c) return ''; const xe = a.x+a.w, y1 = a.y+BH/2, ok = !b.aviso;
     return `<path d="M${xe} ${y1} H${xe+5} V${c.y-4} H${c.x+4} V${c.y-.5}" class="gt-s ${ok?'':'x'}" marker-end="url(#gt-ar${ok?'':'x'})"><title>${b.i}ª → ${b.i+1}ª etapa${ok?'':' — '+esc(b.aviso)}</title></path>`; }).join('');
-  const bars = B.map(b => { const q = pos[b.i]; if(!q) return ''; const lab = q.w>46 ? fmtHM(b.d) : '';
-    return `<g><rect x="${q.x}" y="${q.y}" width="${q.w}" height="${BH}" rx="3" fill="${COR[b.g]||COR.P}" class="gt-b"><title>${esc((b.i+1)+'. '+b.nome+' · '+b.ini+'–'+b.fim+' · '+fmtHM(b.d))}</title></rect>${lab?`<text x="${q.x+q.w/2}" y="${q.y+BH/2+4}" text-anchor="middle" class="gt-n" fill="${b.g==='S'?'#3a2a00':'#fff'}">${lab}</text>`:''}</g>`; }).join('');
-  return `<div class="rot-gantt" aria-label="Gantt da rotina"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img"><defs><marker id="gt-ar" viewBox="0 0 8 8" refX="4" refY="7" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L4 7 L8 0 Z" fill="#5d625a"/></marker><marker id="gt-arx" viewBox="0 0 8 8" refX="4" refY="7" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L4 7 L8 0 Z" fill="#b42318"/></marker></defs>
+  const bars = B.map(b => { const q = pos[b.i]; if(!q) return ''; const lab = q.w>46 ? fmtHM(b.d) : '', nm = String(b.nome).length*6.2+60 <= q.w ? b.nome+' · ' : '', cor = b.g==='S' ? '#3a2a00' : '#fff';
+    return `<g class="gt-bar" data-i="${b.i}"><rect x="${q.x}" y="${q.y}" width="${q.w}" height="${BH}" rx="3" fill="${COR[b.g]||COR.P}" class="gt-b" data-i="${b.i}"><title>${esc((b.i+1)+'. '+b.nome+' · '+b.ini+'–'+b.fim+' · '+fmtHM(b.d)+' (arraste as bordas para ajustar)')}</title></rect>${lab?`<text x="${q.x+q.w/2}" y="${q.y+BH/2+4}" text-anchor="middle" class="gt-n" fill="${cor}">${esc(nm)}${lab}</text>`:''}<rect x="${q.x-3}" y="${q.y}" width="7" height="${BH}" class="gt-al" data-i="${b.i}" data-e="ini"/><rect x="${q.x+q.w-4}" y="${q.y}" width="7" height="${BH}" class="gt-al" data-i="${b.i}" data-e="fim"/></g>`; }).join('');
+  return `<div class="rot-gantt" aria-label="Gantt da rotina"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" data-t0="${t0}" data-k="${k}" data-x0="${X0}"><defs><marker id="gt-ar" viewBox="0 0 8 8" refX="4" refY="7" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L4 7 L8 0 Z" fill="#5d625a"/></marker><marker id="gt-arx" viewBox="0 0 8 8" refX="4" refY="7" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L4 7 L8 0 Z" fill="#b42318"/></marker></defs>
     <rect x="0" y="0" width="${W}" height="${HH-3}" class="gt-h"/>${faixas}${grade}${ticks}${setas}${bars}</svg>
-    <div class="rot-leg"><span><i class="gP"></i>Produtivo</span><span><i class="gS"></i>Apoio / deslocamento</span><span><i class="gN"></i>Pessoal / parada</span><span><b>↳</b> predecessora → sucessora</span></div></div>`;
+    <div class="rot-leg"><span><i class="gP"></i>Produtivo</span><span><i class="gS"></i>Apoio / deslocamento</span><span><i class="gN"></i>Pessoal / parada</span><span><b>↳</b> predecessora → sucessora</span><span><b>↔</b> arraste a borda da barra para ajustar o horário</span></div></div>`;
+}
+const minT = m => String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+function rotGanttAjusta(i, borda, m){   // borda 'fim' (a sucessora emendada acompanha) ou 'ini' (a predecessora emendada acompanha)
+  const r = rotAtual(); if(!r) return; const E = r.etapas, e = E[i], ini = toMin(e.ini), fim = toMin(e.fim); m = Math.round(m/5)*5;
+  if(borda==='fim'){ const nx = E[i+1], junto = nx && nx.ini===e.fim; let lim = junto && nx.fim ? toMin(nx.fim)-5 : 1435; m = Math.max(ini+5, Math.min(lim, m)); if(m===fim) return; if(junto) nx.ini = minT(m); e.fim = minT(m); }
+  else { const pv = E[i-1], junto = pv && pv.fim===e.ini; let lim = junto && pv.ini ? toMin(pv.ini)+5 : 0; m = Math.min(fim-5, Math.max(lim, m)); if(m===ini) return; if(junto) pv.fim = minT(m); e.ini = minT(m); }
+  persist('rotinas',r); render();
+}
+if(!window._gtRot){ window._gtRot = true;
+  document.addEventListener('pointerdown', e => { const h = e.target.closest && e.target.closest('.gt-al'); if(!h) return; const svg = h.closest('svg'); e.preventDefault();
+    window._gtDrag = { i:+h.dataset.i, e:h.dataset.e, svg, t0:+svg.dataset.t0, k:+svg.dataset.k, x0:+svg.dataset.x0, bar:svg.querySelector('.gt-b[data-i="'+h.dataset.i+'"]') };
+    const g = window._gtDrag; g.xi = +g.bar.getAttribute('x'); g.wi = +g.bar.getAttribute('width'); h.setPointerCapture && h.setPointerCapture(e.pointerId); });
+  document.addEventListener('pointermove', e => { const g = window._gtDrag; if(!g) return; const r = g.svg.getBoundingClientRect(), x = (e.clientX - r.left) * (+g.svg.getAttribute('width') / r.width);
+    const m = Math.round((g.t0 + (x-g.x0)/g.k)/5)*5, xm = g.x0 + (m-g.t0)*g.k; g.m = m;
+    if(g.e==='fim') g.bar.setAttribute('width', Math.max(4, xm-g.xi)); else { g.bar.setAttribute('x', Math.min(xm, g.xi+g.wi-4)); g.bar.setAttribute('width', Math.max(4, g.xi+g.wi-xm)); }
+    const tt = g.bar.querySelector('title'); if(tt) tt.textContent = minT(Math.max(0,m)); });
+  const fim = () => { const g = window._gtDrag; window._gtDrag = null; if(g && g.m!=null) rotGanttAjusta(g.i, g.e, g.m); };
+  document.addEventListener('pointerup', fim); document.addEventListener('pointercancel', () => { window._gtDrag = null; render(); });
+  const hl = (i, on) => { document.querySelectorAll('.gt-b[data-i="'+i+'"]').forEach(x=>x.classList.toggle('hl',on)); document.querySelectorAll('.rot-i[data-i="'+i+'"]').forEach(x=>x.classList.toggle('hl',on)); };
+  document.addEventListener('mouseover', e => { const el = e.target.closest && e.target.closest('.rot-i, .gt-bar'); if(el){ const i = el.dataset.i; if(i!=null) hl(i,true); } });
+  document.addEventListener('mouseout', e => { const el = e.target.closest && e.target.closest('.rot-i, .gt-bar'); if(el){ const i = el.dataset.i; if(i!=null) hl(i,false); } });
 }
 function rotAtual(){ return S.rotinas.find(x=>x.areaId===UI.rotArea); }
 
