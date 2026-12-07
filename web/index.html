@@ -954,6 +954,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 .rot-leg i.gH{background:repeating-linear-gradient(45deg,#276342 0 2px,#8fb39c 2px 4px)}
 
 .rj-cab{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px 24px;margin-bottom:14px}
+.dg-barra .btn[aria-pressed=true]{background:var(--green-700);border-color:var(--green-700);color:#fff}
 .rj-cab h2{margin:0 0 4px}.rj-cab p{margin:0;max-width:62ch}
 .rj-acoes{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .rj-busca{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #d4d9d1;border-radius:10px;padding:0 12px;height:40px;min-width:300px;color:#6b7068}
@@ -2265,27 +2266,32 @@ function ctLayout(){
   const V = UI.dgOri==='v', H = DG.H, TOP = 26, NL = 2;
   const cli = S.clientes.slice().sort((a,b)=>cmp(a.nome,b.nome)), ct = S.contratos.slice().sort((a,b)=>cmp(a.numero||'',b.numero||'')), cid = new Set(cli.map(c=>c.id));
   const caixas = [], lig = [], seps = []; let u = 0; const rec = k => !!(UI.dgRec && UI.dgRec.has(k));
-  const minU = V ? 1 : Math.ceil(DG.HC/(H+DG.GY));
-  cli.forEach((c0, ci) => { const todas = ct.filter(x=>x.clienteId===c0.id), fe = rec('clientes|'+c0.id), vis = fe ? [] : todas, u0 = u;
+  const E = V && !!UI.dgEmp, minU = V ? 1 : Math.ceil(DG.HC/(H+DG.GY)); let maxR = 0;   // E: contratos empilhados em coluna sob cada cliente (vertical)
+  if(E){ cli.forEach((c0, ci) => { const todas = ct.filter(x=>x.clienteId===c0.id), fe = rec('clientes|'+c0.id), vis = fe ? [] : todas;
+      caixas.push({n:'clientes',l:0,id:c0.id,d:c0,p:u,tem:todas.length>0,fe,oc:fe?todas.length:0});
+      vis.forEach((c,i) => { caixas.push({n:'contratos',l:1,id:c.id,d:c,p:u,r:i}); lig.push({de:c0.id,para:c.id,n:'contratos'}); });
+      maxR = Math.max(maxR, vis.length); u++; if(ci < cli.length-1){ seps.push(u + .25); u += .5; } }); }
+  else cli.forEach((c0, ci) => { const todas = ct.filter(x=>x.clienteId===c0.id), fe = rec('clientes|'+c0.id), vis = fe ? [] : todas, u0 = u;
     vis.forEach(c => { caixas.push({n:'contratos',l:1,id:c.id,d:c,p:u}); lig.push({de:c0.id,para:c.id,n:'contratos'}); u++; });
     if(u===u0) u++; if(u-u0 < minU) u = u0+minU;
     const pc = vis.length ? (2*u0+vis.length-1)/2 : u0, p = vis.length>=minU ? pc : (vis.length ? pc+(minU-vis.length)/2 : u0+(minU-1)/2);
     caixas.push({n:'clientes',l:0,id:c0.id,d:c0,p,tem:todas.length>0,fe,oc:fe?todas.length:0});
     if(ci < cli.length-1){ seps.push(u + .25); u += .5; } });
   const soltas = ct.filter(c=>!cid.has(c.clienteId)); let uLivre = null;
-  if(soltas.length){ uLivre = u; u += .6; soltas.forEach(c => { caixas.push({n:'contratos',l:1,id:c.id,d:c,p:u}); u++; }); }
+  if(soltas.length){ uLivre = u; u += .6; if(E){ soltas.forEach((c,i) => caixas.push({n:'contratos',l:1,id:c.id,d:c,p:u,r:i})); maxR = Math.max(maxR, soltas.length); u++; } else soltas.forEach(c => { caixas.push({n:'contratos',l:1,id:c.id,d:c,p:u}); u++; }); }
   const ctx = dgLayout._c || (dgLayout._c = document.createElement('canvas').getContext('2d')), fam = getComputedStyle(document.body).fontFamily;
   const cabe = (b, fs_, av) => { ctx.font = (b.l===0?'700 ':'400 ')+fs_+'px '+fam; let linhas = 1, w = 0; for(const q of String(dgNm(b.n,b.d)).split(/\s+/)){ const pw = ctx.measureText(q).width; if(pw > av) return false; const novo = w ? w + ctx.measureText(' ').width + pw : pw; if(novo > av && w){ linhas++; w = pw; } else w = novo; } return linhas <= 2; };
   caixas.forEach(b => { b.w = DG.WC; b.h = b.l===0 ? DG.HC : H; let f = 11; while(f > 7.5 && !cabe(b, f, b.w-17)) f -= .5; b.fs = f; });
-  const colW = 136, colX = [DG.PAD, DG.PAD+colW+DG.GX], LH = H+80, passo = V ? DG.WC+DG.GY+8 : H+DG.GY;
-  caixas.forEach(b => { if(V){ b.x = DG.PAD + 96 + b.p*passo + (passo-DG.GY-8-b.w)/2; b.y = b.l*LH + (LH-b.h)/2; } else { b.x = colX[b.l]; b.y = TOP + DG.PAD + b.p*passo - (b.h-H)/2; } });
-  const w = V ? DG.PAD*2 + 96 + Math.max(u,1)*passo : DG.PAD*2 + colW*2 + DG.GX, h = V ? NL*LH : TOP + DG.PAD*2 + Math.max(u,1)*passo;
-  return { caixas, lig, seps, uLivre, passo, V, LH, NL, colX, colW, w, h };
+  const colW = 136, colX = [DG.PAD, DG.PAD+colW+DG.GX], LH = H+80, passo = V ? DG.WC+(E?22:0)+DG.GY+8 : H+DG.GY, yE = (LH+DG.HC)/2 + 14;
+  caixas.forEach(b => { if(E){ b.x = DG.PAD + 96 + b.p*passo + (b.l ? 22 : 0); b.y = b.l ? yE + b.r*(H+DG.GY) : (LH-b.h)/2; } else if(V){ b.x = DG.PAD + 96 + b.p*passo + (passo-DG.GY-8-b.w)/2; b.y = b.l*LH + (LH-b.h)/2; } else { b.x = colX[b.l]; b.y = TOP + DG.PAD + b.p*passo - (b.h-H)/2; } });
+  const w = V ? DG.PAD*2 + 96 + Math.max(u,1)*passo : DG.PAD*2 + colW*2 + DG.GX, h = E ? Math.max(LH + 30, yE + maxR*(H+DG.GY) + DG.PAD) : V ? NL*LH : TOP + DG.PAD*2 + Math.max(u,1)*passo;
+  return { caixas, lig, seps, uLivre, passo, V, E, LH, NL, colX, colW, w, h };
 }
 function ctHTML(){
   const L = ctLayout(), V = L.V, por = Object.fromEntries(L.caixas.map(b=>[b.n+'|'+b.id,b]));
   const caminhos = L.lig.map(k => { const a = por['clientes|'+k.de], b = por['contratos|'+k.para]; if(!a||!b) return ''; let d, mx, my;
-    if(V){ const x1=a.x+a.w/2, y1=a.y+a.h, x2=b.x+b.w/2, y2=b.y; my=(y1+y2)/2; mx=(x1+x2)/2; d=`M${x1} ${y1} C${x1} ${my} ${x2} ${my} ${x2} ${y2}`; }
+    if(L.E){ const tx=a.x+9, y1=a.y+a.h, y2=b.y+b.h/2; my=y2; mx=(tx+b.x)/2; d=`M${tx} ${y1} V${y2} H${b.x}`; }
+    else if(V){ const x1=a.x+a.w/2, y1=a.y+a.h, x2=b.x+b.w/2, y2=b.y; my=(y1+y2)/2; mx=(x1+x2)/2; d=`M${x1} ${y1} C${x1} ${my} ${x2} ${my} ${x2} ${y2}`; }
     else { const x1=a.x+a.w, y1=a.y+a.h/2, x2=b.x, y2=b.y+b.h/2; mx=(x1+x2)/2; my=(y1+y2)/2; d=`M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`; }
     return `<g class="dg-lig"><path d="${d}"/><g class="dg-cut" data-n="contratos" data-id="${esc(k.para)}" transform="translate(${mx} ${my})" role="button" aria-label="Desfazer esta conexão"><title>Desfazer conexão</title><circle r="9"/><path d="M-3.5 -3.5 L3.5 3.5 M3.5 -3.5 L-3.5 3.5"/></g></g>`; }).join('');
   const caixas = L.caixas.map(b => { const d = b.d, nome = dgNm(b.n,d), sel = UI.dgSel===b.n+'|'+b.id, rot = b.l===0?'Cliente':'Contrato', logo = b.l===0 && temLogo(d.logo);
@@ -2295,14 +2301,14 @@ function ctHTML(){
       ${b.fe?`<span class="dg-oc" title="${b.oc} contrato(s) recolhido(s)">+${b.oc}</span>`:''}${b.l===0?'<i class="dg-p dg-pout" data-porta="out" title="Arraste até um contrato para conectar · clique para recolher/expandir"></i>':''}</div>`; }).join('');
   const NQ = [S.clientes.length, S.contratos.length], NOM = ['Cliente','Contrato'];
   const cab = NOM.map((t,i)=> V
-    ? `<div class="dg-faixa f${i}" style="left:0;top:${i*L.LH}px;width:${L.w}px;height:${L.LH}px"><span class="dg-fx dg-fxv">${t} · ${NQ[i]}</span></div>`
+    ? `<div class="dg-faixa f${i}" style="left:0;top:${i*L.LH}px;width:${L.w}px;height:${i===1&&L.E?L.h-L.LH:L.LH}px"><span class="dg-fx dg-fxv">${t} · ${NQ[i]}</span></div>`
     : `<div class="dg-faixa f${i}" style="top:0;left:${i===0?0:L.colX[1]-DG.GX/2}px;height:${L.h+24}px;width:${i===0?L.colX[1]-DG.GX/2:L.w-(L.colX[1]-DG.GX/2)}px"><span class="dg-fx">${t} · ${NQ[i]}</span></div>`).join('');
   const solto = L.uLivre!=null ? (V ? `<div class="dg-solto dg-soltov" style="left:${DG.PAD+96+L.uLivre*L.passo-8}px;height:${L.h}px"><span>Sem cliente</span></div>` : `<div class="dg-solto" style="top:${26+DG.PAD+L.uLivre*L.passo-4}px;width:${L.w}px"><span>Sem cliente — arraste até um cliente</span></div>`) : '';
   const sepsH = L.seps.map(q => { const ue = q-.25, tam = V ? L.passo-DG.GY-8 : DG.H, m = Math.round(((ue-1)*L.passo + tam + (ue+.5)*L.passo)/2);
     return V ? `<div class="dg-sep dg-sepv" style="left:${DG.PAD+96+m}px;height:${L.h}px"></div>` : `<div class="dg-sep" style="top:${26+DG.PAD+m}px;width:${L.w}px"></div>`; }).join('');
   const vazio = !L.caixas.length ? '<div class="dg-vazio"><b>Nenhum cliente ainda.</b><br>Use “+ Cliente” para começar e depois adicione os contratos dele.</div>' : '';
   const ori = `<div class="seg" role="group" aria-label="Orientação do diagrama"><button type="button" data-act="dg-ori" data-v="h" aria-pressed="${!V}">Horizontal</button><button type="button" data-act="dg-ori" data-v="v" aria-pressed="${V}">Vertical</button></div>`;
-  return `<div class="dg-barra"><span class="dg-bt"><button class="btn p" data-act="dg-novo" data-n="clientes">+ Cliente</button><button class="btn" data-act="dg-novo" data-n="contratos">+ Contrato</button></span>${ori}<span class="dg-ee"><button type="button" class="btn s" data-act="dg-exp-tudo">Expandir tudo</button><button type="button" class="btn s" data-act="dg-rec-tudo">Recolher tudo</button></span><span class="dg-zoom" role="group" aria-label="Zoom"><button type="button" class="btn s" data-act="dg-z" data-v="-" aria-label="Reduzir">−</button><span id="dg-zl" aria-live="polite">${Math.round((UI.dgZoom||1)*100)}%</span><button type="button" class="btn s" data-act="dg-z" data-v="+" aria-label="Ampliar">+</button><button type="button" class="btn s" data-act="dg-fit" title="Ajustar o diagrama inteiro à tela">Ver tudo</button><button type="button" class="btn s" data-act="dg-z1" title="Tamanho real">100%</button><button type="button" class="btn s" data-act="dg-tela" title="Tela cheia">⛶</button></span>
+  return `<div class="dg-barra"><span class="dg-bt"><button class="btn p" data-act="dg-novo" data-n="clientes">+ Cliente</button><button class="btn" data-act="dg-novo" data-n="contratos">+ Contrato</button></span>${ori}<button type="button" class="btn s dg-emp" data-act="dg-emp" aria-pressed="${V && !!UI.dgEmp}" title="Empilha os contratos em coluna sob cada cliente (orientação vertical)">Empilhar</button><span class="dg-ee"><button type="button" class="btn s" data-act="dg-exp-tudo">Expandir tudo</button><button type="button" class="btn s" data-act="dg-rec-tudo">Recolher tudo</button></span><span class="dg-zoom" role="group" aria-label="Zoom"><button type="button" class="btn s" data-act="dg-z" data-v="-" aria-label="Reduzir">−</button><span id="dg-zl" aria-live="polite">${Math.round((UI.dgZoom||1)*100)}%</span><button type="button" class="btn s" data-act="dg-z" data-v="+" aria-label="Ampliar">+</button><button type="button" class="btn s" data-act="dg-fit" title="Ajustar o diagrama inteiro à tela">Ver tudo</button><button type="button" class="btn s" data-act="dg-z1" title="Tamanho real">100%</button><button type="button" class="btn s" data-act="dg-tela" title="Tela cheia">⛶</button></span>
     <span class="muted dg-dica"><b>+</b> no cliente cria um contrato · <b>✎</b> abre a ficha (unidade, gestor, áreas, disciplinas) · arraste o contrato até outro cliente para mover · duplo clique renomeia · <b>✕</b> na linha desliga · Ctrl + rolagem dá zoom</span></div>
     <div class="dg-quadro" id="dg-quadro"><div class="dg-sizer" style="width:${L.w*(UI.dgZoom||1)}px;height:${(L.h+24)*(UI.dgZoom||1)}px"><div class="dg-tela ${V?'dg-v':''}" data-w="${L.w}" data-h="${L.h+24}" style="width:${L.w}px;height:${L.h+24}px;transform:scale(${UI.dgZoom||1})">${cab}${solto}${sepsH}<svg class="dg-svg" width="${L.w}" height="${L.h+24}">${caminhos}</svg>${caixas}${vazio}</div></div></div>`;
 }
@@ -4460,6 +4466,7 @@ document.addEventListener('click', e => {
     case 'foto-rem': UI.crudFoto=''; fotoPrevia(); break;
     case 'planta-rem': UI.crudPlanta=''; UI.plantaMsg=''; render(); break;
     case 'crud-edit': UI.crudNew=''; UI.plantaMsg=''; UI.crudEdit[b.dataset.n]=b.dataset.id; UI.crudPlanta=undefined; UI.crudFoto=undefined; UI.crudLogo=undefined; render(); $('[data-crudform]')?.scrollIntoView({block:'center'}); break;
+    case 'dg-emp': UI.dgEmp = !(UI.dgOri==='v' && UI.dgEmp); UI.dgOri = 'v'; dgRedesenha(); { const q = $('#dg-quadro'); if(q) q.scrollLeft = 0; } break;
     case 'dg-ori': UI.dgOri = b.dataset.v; dgRedesenha(); { const q = $('#dg-quadro'), c0 = $('.dg-b.l0'); if(q && c0) q.scrollLeft = Math.max(0, c0.offsetLeft + c0.offsetWidth/2 - q.clientWidth/2); } break;
     case 'dg-rec': case 'dg-exp-tudo': case 'dg-rec-tudo': case 'dg-z': case 'dg-z1': case 'dg-fit': case 'dg-tela': case 'dg-novo': case 'dg-add': case 'dg-del': case 'dg-tipo': dgAcao(a, b); break;
     case 'crud-del': { const n=b.dataset.n, id=b.dataset.id, item=by(n,id), nomeItem=item && (item.nome||item.numero||item.cod||'');
