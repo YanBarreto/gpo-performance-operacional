@@ -927,7 +927,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 .cli-chip img{height:26px;max-width:56px;object-fit:contain}.cli-ini{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#276342;color:#fff;font-weight:700;font-size:12px}
 .cli-chip .muted{font-size:12px}
 
-.rot-split{display:grid;grid-template-columns:minmax(0,1fr) 502px;gap:12px;align-items:start}
+.rot-split{display:grid;grid-template-columns:minmax(0,1fr) 502px;gap:12px;align-items:stretch}
 .rot-esq{min-width:0}.rot-hd,.rot-i{grid-template-columns:30px minmax(120px,1fr) 224px minmax(170px,1fr) 62px 40px 94px;gap:8px}
 .rot-hd{height:30px;margin-bottom:3px;padding:0 8px 0 13px;align-items:center;box-sizing:border-box}
 .rot-i{height:40px;padding:0 8px;box-sizing:border-box}.rot-l{gap:3px}
@@ -954,7 +954,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 .rot-leg i.gH{background:repeating-linear-gradient(45deg,#276342 0 2px,#8fb39c 2px 4px)}
 
 .rj-cab{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px 24px;margin-bottom:14px}
-.rj-eyebrow{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#6b7068}.rj-cab h2{margin:2px 0 4px;font-size:24px}.rj-cab p{margin:0;max-width:62ch}
+.rj-cab h2{margin:0 0 4px}.rj-cab p{margin:0;max-width:62ch}
 .rj-acoes{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .rj-busca{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #d4d9d1;border-radius:10px;padding:0 12px;height:40px;min-width:300px;color:#6b7068}
 .rj-busca input{border:0;outline:0;background:transparent;flex:1;font:inherit;color:#1f2a22;height:100%}.rj-busca:focus-within{border-color:#276342;box-shadow:0 0 0 2px rgba(39,99,66,.18)}
@@ -963,7 +963,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 .rot-mais summary::-webkit-details-marker{display:none}.rot-mais summary:hover{background:#f3f8f4}
 .rot-menu{position:absolute;right:0;top:46px;z-index:20;width:280px;background:#fff;border:1px solid #d4d9d1;border-radius:10px;box-shadow:0 8px 24px rgba(20,40,28,.16);padding:12px;display:flex;flex-direction:column;gap:10px}
 .rot-menu .btn{height:34px;border-radius:8px}
-.rj-card{background:#fff;border:1px solid #e3e7e0;border-radius:12px;box-shadow:0 1px 3px rgba(20,40,28,.08);min-width:0}
+.rj-card{background:#fff;border:1px solid #e3e7e0;border-radius:4px;box-shadow:0 1px 3px rgba(20,40,28,.08);min-width:0}
 .rj-ct{height:48px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 14px}.rj-ct>b{font-size:14px}
 .rj-chips{display:flex;gap:6px;margin-left:6px;flex-wrap:nowrap;overflow:hidden}
 .rj-chip{display:flex;align-items:baseline;gap:5px;background:#f1f5f1;border-radius:14px;padding:2px 10px;font-size:12px;white-space:nowrap}.rj-chip small{color:#5d625a}.rj-chip b{font-size:12px}
@@ -2420,7 +2420,7 @@ function vRotinas(){
   const mais = r ? `<details class="rot-mais"><summary aria-label="Mais ações" title="Mais ações">⋮</summary><div class="rot-menu">
       ${outras.length?`<label class="f">Copiar rotina de outra área<select id="rotcopy"><option value="">Escolha a área…</option>${outras.map(a=>`<option value="${a.id}">${esc(a.nome)}</option>`).join('')}</select></label><button class="btn" data-act="rot-copy">Copiar para esta área</button>`:''}
       <button class="btn" data-act="rot-modelo" title="Substitui as etapas pelo modelo padrão">Restaurar modelo padrão</button></div></details>` : '';
-  return `<header class="rj-cab"><div><div class="rj-eyebrow">Planejamento operacional</div><h2>Jornada / Sequência Operacional</h2><p class="muted">Defina a sequência de etapas, horários, durações e vínculos para a jornada de trabalho. As alterações são salvas na hora.</p></div>
+  return `<header class="rj-cab"><div><div class="crumb">Operação › Rotina por área</div><h2>Jornada / Sequência Operacional</h2><p class="muted">Defina a sequência de etapas, horários, durações e vínculos para a jornada de trabalho. As alterações são salvas na hora.</p></div>
     ${r?`<div class="rj-acoes"><label class="rj-busca"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="rotbusca" type="search" placeholder="Buscar etapa, tipo ou situação…" value="${esc(UI.rotBusca||'')}" aria-label="Buscar etapa, tipo ou situação" autocomplete="off"></label>
       <button class="btn rj-exp" data-act="rot-export" title="Baixar as etapas em CSV">Exportar</button>${mais}</div>`:''}</header>
   <div class="card rot-sel"><div class="rs-c">${clientes.length?`<label class="f">1 · Cliente<select data-act-change="rot-cli">${clientes.map(c=>`<option value="${c.id}" ${c.id===UI.rotCli?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></label>`:'<span class="muted">Cadastre primeiro o cliente em Cadastros › Clientes.</span>'}</div>
@@ -3076,12 +3076,12 @@ function filtrosPainel(){
 function vGantt(){
   carregarHistBase(); FP = filtrosPainel();
   const e = UI.gtEsc || 'horas', bt = (v,t) => `<button type="button" class="btn s${e===v?' p':''}" data-act="gt-escala" data-v="${v}" aria-pressed="${e===v}">${t}</button>`;
-  return `<h2>Gantt</h2><div class="gt-topo"><p class="atu">Previsto × real de cada rotina.</p><div role="group" aria-label="Escala do Gantt">Escala: ${bt('horas','Horas')} ${bt('dias','Dias')} ${bt('tabela','Tabela')}</div></div>` + (e==='tabela' ? ganttPainel() : ganttDias(e==='horas'));
+  return `<div class="crumb">Resultados › Gantt</div><h2>Gantt</h2><div class="gt-topo"><p class="atu">Previsto × real de cada rotina.</p><div role="group" aria-label="Escala do Gantt">Escala: ${bt('horas','Horas')} ${bt('dias','Dias')} ${bt('tabela','Tabela')}</div></div>` + (e==='tabela' ? ganttPainel() : ganttDias(e==='horas'));
 }
 function vPainel(){
   carregarHistBase();
   FP = filtrosPainel();
-  return `<h2>Painel de resultados</h2>${atualizacaoHTML()}${mapaPainel()}` + blocoResultados();
+  return `<div class="crumb">Resultados › Painel de resultados</div><h2>Painel de resultados</h2>${atualizacaoHTML()}${mapaPainel()}` + blocoResultados();
 }
 /* ===== base única: a planilha de amostragem e os lançamentos do aplicativo somados, em coletas ===== */
 const minPorColeta = () => +cfg().minPorColeta > 0 ? +cfg().minPorColeta : 60;   // 1 coleta = N minutos de uma pessoa
