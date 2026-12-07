@@ -1,6 +1,6 @@
 /* Opções do ECharts que reproduzem os modelos do Histórico (mesmas cores e traços do design system). */
 import { pct, num } from './opcoes.js';
-const CINZA = '#6b7069', VERDE = '#276342', AMBAR = '#c07412', AZUL = '#0000FF', TEXTO = '#183e2a', TINTA = '#201e1e', GRADE = '#d9dcd6', EIXO = '#4f534d';
+const VERDE = '#276342', AMBAR = '#c07412', AZUL = '#0000FF', TEXTO = '#183e2a', TINTA = '#201e1e', GRADE = '#d9dcd6', EIXO = '#4f534d';
 
 export function roscaItem(d, item) {
   const g = ['P', 'S', 'N', 'X'].filter(k => item.g[k] > 0);
@@ -130,10 +130,7 @@ export function evolucaoHist(d) {
   const primeira = L.findIndex(i => i.w != null);   // semanas anteriores ao primeiro dado não são lacuna
   const prender = v => Math.min(max, Math.max(min, v));
 
-  const qMax = Math.max(4, Math.ceil(Math.max(0, ...d.dias.map(x => x.q || 0)) / 400) * 400);   // topo do eixo de coletas em múltiplos de 400 (4 divisões)
   const series = [
-    { id: 'qd', type: 'line', xAxisIndex: 1, yAxisIndex: 1, symbol: 'none', silent: true, z: 1, lineStyle: { color: CINZA, width: 1 }, areaStyle: { color: 'rgba(107,112,105,.14)' },
-      data: d.dias.length > 1 ? d.dias.map(x => [x.pos, x.q]) : [] },
     /* só a linha por dia (e a tendência); sem dados diários, cai para a linha semanal para o gráfico não ficar vazio */
     d.dias.length > 1
       ? { id: 'dia', type: 'line', xAxisIndex: 1, symbol: 'circle', symbolSize: 3, showSymbol: false, clip: true, z: 3, lineStyle: { color: VERDE, width: 1.6 }, itemStyle: { color: VERDE },
@@ -150,17 +147,14 @@ export function evolucaoHist(d) {
     data: [[tend.i1, prender(tend.a0 + tend.b * tend.i1)]] });
 
   const option = {
-    grid: { left: 66, right: 60, top: 22, bottom: 4 },
+    grid: { left: 66, right: 18, top: 22, bottom: 4 },
     xAxis: [
       { type: 'category', data: L.map(i => i.lab), axisLine: { lineStyle: { color: EIXO, width: 2 } }, axisTick: { show: false },
         splitLine: { show: false }, axisLabel: { show: false } },   // os níveis do eixo (Dia, Semana, Mês, Ano) são desenhados em HTML abaixo do gráfico
       { type: 'value', min: -0.5, max: n - 0.5, show: false }
     ],
-    yAxis: [{ type: 'value', min, max, interval: (max - min) / 4, name: 'Horas Produtivas (%)', nameLocation: 'middle', nameGap: 24, nameTextStyle: { color: EIXO, fontSize: 11 },
-        axisLabel: { show: false }, axisLine: { show: true, lineStyle: { color: EIXO, width: 2 } }, splitLine: { lineStyle: { color: GRADE } } },
-      /* coletas por dia (soma de QTDE) no eixo da direita, na mesma linha do tempo diária */
-      { type: 'value', min: 0, max: qMax, interval: qMax / 4, position: 'right', name: 'Coletas por dia', nameLocation: 'middle', nameGap: 44, nameTextStyle: { color: CINZA, fontSize: 11 },
-        axisLabel: { color: CINZA, fontSize: 11, formatter: v => num(v, 0) }, axisLine: { show: true, lineStyle: { color: CINZA, width: 1 } }, axisTick: { show: true }, splitLine: { show: false } }],
+    yAxis: { type: 'value', min, max, interval: (max - min) / 4, name: 'Horas Produtivas (%)', nameLocation: 'middle', nameGap: 24, nameTextStyle: { color: EIXO, fontSize: 11 },
+      axisLabel: { show: false }, axisLine: { show: true, lineStyle: { color: EIXO, width: 2 } }, splitLine: { lineStyle: { color: GRADE } } },
     tooltip: { trigger: 'item', confine: true,
       formatter: p => { const x = p.data; if (x && x.dia) return x.t + '/' + x.dia.slice(0, 4) + ': Horas Produtivas ' + pct(x.value[1]) + ' · ' + num(x.q, 0) + ' coletas';
         const it = L[p.dataIndex]; return it ? it.t + ': ' + (it.w == null ? 'sem dados' : pct(it.w)) : ''; } },

@@ -80,7 +80,7 @@ function Evolucao({ d }) {
   const { option, tend } = useMemo(() => evolucaoHist(d), [d]);
   if (!d.itens.length) return <div className="empty">Sem dados para este filtro.</div>;
   return <div className="lchart">
-    <div className="lc-leg"><span><i className="lg-w" />{d.dias.length > 1 ? 'Diário' : 'Semanal'}</span>{d.dias.length > 1 && <span><i className="lg-q" />Coletas por dia (eixo à direita)</span>}
+    <div className="lc-leg"><span><i className="lg-w" />{d.dias.length > 1 ? 'Diário' : 'Semanal'}</span>
       {tend && <span><i className="lg-t" />Tendência (regressão linear: {tend.b >= 0 ? '+' : ''}{num(tend.b * 100, 2)} p.p./semana · R² {num(tend.r2, 2)})</span>}</div>
     <Chart option={option} height={226} label="Evolução das Horas Produtivas" />
     <Niveis itens={d.itens} nomes={['Semana', 'Mês', 'Ano']} ano={d.anoRef} dias={d.dias} />
@@ -103,7 +103,7 @@ export default function Historico({ d }) {
       <h3 className="sub">Distribuição por situação (método Solomon)</h3><div className="card"><Distribuicao d={d} /></div>
     </Capitulo>
     <Capitulo n="2" titulo="Como evoluiu">
-      <h3 className="sub">Horas Produtivas por dia, tendência e coletas por dia (área cinza, eixo à direita)</h3><div className="card"><Evolucao d={d} /></div>
+      <h3 className="sub">Horas Produtivas por dia e tendência</h3><div className="card"><Evolucao d={d} /></div>
     </Capitulo>
     <Capitulo n="3" titulo="Onde está o resultado">
       <div className="ch-g ch-rd">
