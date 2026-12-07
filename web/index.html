@@ -840,7 +840,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 <header class="kw-banner">
   <div><h1>Gestão de <b>Performance Operacional</b></h1><p class="kw-sub">Rotina diária<i></i>Impactos<i></i>Método Solomon<i></i>Histórico</p></div>
   <span class="kw-grow"></span>
-  <button class="kw-st" id="st" type="button" data-act="nav" data-v="dados" title="Banco de dados e sincronização"></button>
+  <button class="kw-st" id="st" type="button" title="Banco de dados e sincronização"></button>
   <div class="kw-user" id="kwuser"></div>
 </header>
 <aside id="fpside" class="fpside" hidden aria-label="Filtros"></aside>
@@ -1305,7 +1305,7 @@ const UI = { view:'painel', draft:null, cadTab:'clientes', crudEdit:{}, f:{ de:'
              mapSel:[], mapOpen:true, map:{ src:'app', metric:'wt', nivel:'area', de:'', ate:'', ano:'', mes:'' } };
 /* a área Sistema (Configurações e Docs) saiu do menu lateral: vive no menu do usuário (canto
    superior direito), visível só para administradores */
-const NAV = [['_g','Resultados'],['painel','Painel de resultados'],['gantt','Gantt'],['_g','Operação'],['apontamentos','Apontamento diário'],['rotinas','Rotina por área'],['_g','Parametrização'],['cadastros','Cadastros'],['criterios','Critérios Solomon'],['dados','Dados / backup']];
+const NAV = [['_g','Resultados'],['painel','Painel de resultados'],['gantt','Gantt'],['_g','Operação'],['apontamentos','Apontamento diário'],['rotinas','Rotina por área'],['_g','Parametrização'],['cadastros','Cadastros'],['criterios','Critérios Solomon']];
 /* ícones de navegação (traço 1,8 em grade de 24); a cor acompanha o texto do botão */
 const ICONES = {
   painel:'<path d="M4 20V10M10 20V4M16 20v-7M3 20h18"/>',
@@ -1425,7 +1425,7 @@ function render(){
   if(UI.view==='historico') UI.view = 'painel';   // histórico e mapa de calor fazem parte da mesma página do painel
   if(UI.view==='mapa'){ UI.view = 'painel'; UI.mapOpen = true; UI.mapGrande = true; }
   mapaParaFiltros(); if(UI.view==='painel') sincHist(); renderNav(); renderUsuario();
-  const V = { painel:vPainel, gantt:vGantt, apontamentos:vApontamentos, rotinas:vRotinas, cadastros:vCadastros, criterios:vCriterios, dados:vDados, configuracoes:vConfiguracoes, docs:vDocs }[UI.view];
+  const V = { painel:vPainel, gantt:vGantt, apontamentos:vApontamentos, rotinas:vRotinas, cadastros:vCadastros, criterios:vCriterios, configuracoes:vConfiguracoes, docs:vDocs }[UI.view];
   const y = window.scrollY;
   FP = ''; let html = V();
   if(UI.view==='painel' || (UI.view==='apontamentos' && !UI.draft && UI.mapAp))
@@ -1439,7 +1439,6 @@ function render(){
   ajustaTopo(); ajustaGraficos(); pvIniciar(); rotulaControles();
   window.scrollTo(0,y);
   $('#foot').textContent = 'Fonte dos dados: ' + (SRV.url ? 'banco compartilhado ('+SRV.url+')' : 'banco local deste dispositivo') + ' · ' + S.apontamentos.length + ' apontamento(s) · APP Performance · KW Brasil';
-  if(UI.view==='dados') setState(syncState);
   syncMap();
   if(UI.view==='apontamentos' && UI.draft) refreshCalc();
 }
@@ -2568,7 +2567,7 @@ const REGRAS = [
   ['Base de cálculo','Só as etapas remuneradas (a refeição, por exemplo, fica fora). Os registros fora da base continuam nas exportações.'],
   ['Soma dos impactos','Impactos que ultrapassam o tempo real da etapa bloqueiam o salvamento.'],
   ['Deslocamento (07–10)','Decidido por duas perguntas: dentro ou fora do local de trabalho, com ou sem ferramenta.'],
-  ['Meta de Horas Produtivas','A linha de referência do painel é ajustada em Dados / backup.']
+  ['Meta de Horas Produtivas','A linha de referência do painel é de 60% de Horas Produtivas.']
 ];
 const FORMULAS = [['Horas Produtivas','situação 01 ÷ base'],['Taxa de utilização','situações 01 + 02 ÷ base'],['Suplementar','situações 03 a 10 ÷ base'],['Não produtivo','situações 11 + 12 ÷ base']];
 function guiaHTML(){
@@ -2621,7 +2620,7 @@ function xRows(buf){
   return out;
 }
 async function plnLerArquivo(file, nome){
-  PLN.busy = true; PLN.erro = ''; if(UI.view==='dados') render();
+  PLN.busy = true; PLN.erro = '';
   try { await xlsxLib(); PLN.rows = xRows(await file.arrayBuffer()); PLN.nome = nome||file.name; PLN.quando = new Date().toLocaleString('pt-BR'); }
   catch(e){ PLN.erro = e.message||String(e); }
   PLN.busy = false; HIST.base = null; HIST.baseTried = false; HIST.dados = null; HIST.key = ''; HEAT.key = ''; HEAT.data = null;
@@ -2999,7 +2998,7 @@ function semDadosMapa(){
   if(!calor) linhas.push('Nesta tela o mapa usa só os lançamentos do aplicativo.');
   else if(f.clienteId || f.contratoId) linhas.push('Com Cliente ou Contrato, o mapa usa só os lançamentos do aplicativo: a planilha não tem esses campos.');
   if(calor && avisoPlanilha()) linhas.push(avisoPlanilha());
-  else if(calor && !PLN.rows && HIST.base && !HIST.base.linhas) linhas.push('Não há planilha carregada nem histórico no servidor. <button type="button" class="btn s" data-act="nav" data-v="dados">Abrir Dados / backup</button>');
+  else if(calor && !PLN.rows && HIST.base && !HIST.base.linhas) linhas.push('Não há planilha carregada nem histórico no servidor.');
   if(!linhas.length) linhas.push('Nenhum registro está ligado a uma área do mapa. Confira os nomes em Cadastros › Clientes e planta.');
   return `<div class="semdados"><b>Nenhuma área tem dados para o mapa.</b>${linhas.map(l => `<p>${l}</p>`).join('')}</div>`;
 }
@@ -3043,31 +3042,6 @@ function mapaLateral(){
   const rodape = `<div class="maprodape"><div id="maplegend" class="maplegend"></div>${opcoes}</div>`;
   const planta = `<div class="card mapcard">${barra}${mapaSlotHTML()}${rodape}</div>`;
   return grande ? `<div class="mg"><div class="mg-lado" id="maprank"></div><div class="mg-planta">${planta}</div></div>` : planta;
-}
-function vDados(){
-  const n = S.apontamentos.length, on = !!SRV.url, hb = HIST.base;
-  const linha = (rot, dica, ctl, tag='div') => `<${tag} class="aj"><span class="aj-t"><b>${rot}</b>${dica?`<span class="muted">${dica}</span>`:''}</span><span class="aj-c">${ctl}</span></${tag}>`;
-  const grupo = (t, linhas, cls='') => `<div class="card ajustes ${cls}"><h4>${t}</h4>${linhas.join('')}</div>`;
-  const fato = (r, v) => `<div><dt>${r}</dt><dd>${v}</dd></div>`;
-  const plan = PLN.rows ? `Lendo <b>${esc(PLN.nome)}</b> (aba ENTRADA DADOS): <b>${PLN.rows.length.toLocaleString('pt-BR')}</b> observações${PLN.quando ? ' · carregada em '+esc(PLN.quando) : ''}.` : PLN.busy ? 'Lendo a planilha…' : PLN.h ? `Planilha vinculada: <b>${esc(PLN.nome)}</b>. Clique em <b>Reabrir</b> para autorizar a leitura.` : 'Nenhuma planilha vinculada.';
-  return `<div class="crumb">Parametrização › Dados / backup</div><h2>Dados, exportação e backup</h2>
-  <div class="dados">
-  ${persistent?'':'<div class="banner"><b>Atenção:</b> o armazenamento local do navegador não está disponível (janela anônima ou bloqueio). Sem servidor, os dados valem só nesta sessão — exporte o backup antes de fechar.</div>'}
-  <dl class="fatos">${fato('Banco compartilhado', on ? `Conectado como ${esc(SRV.user)}` : 'Sem sessão')}${fato('Apontamentos neste dispositivo', n.toLocaleString('pt-BR'))}${fato('Histórico no servidor', hb&&hb.linhas ? `${hb.linhas.toLocaleString('pt-BR')} observações` : '–')}${fato('Planilha local', PLN.rows ? esc(PLN.nome) : 'Não carregada')}</dl>
-  ${grupo('Histórico de observações', [
-    linha('Planilha local', plan + (PLN.erro?`<span class="banner">${esc(PLN.erro)}</span>`:''), `<button class="btn ${PLN.h?'':'p'}" data-act="pln-pick">${PLN.h?'Trocar planilha':'Escolher planilha'}</button>${PLN.h?'<button class="btn" data-act="pln-reload">'+(PLN.rows?'Recarregar':'Reabrir')+'</button><button class="btn link-d" data-act="pln-off">Desvincular</button>':''}`),
-    linha('Histórico no banco', (hb&&hb.linhas ? `<b>${hb.linhas.toLocaleString('pt-BR')}</b> observações, de ${fmtD(hb.inicio)} a ${fmtD(hb.fim)}. ` : on ? 'Nenhum histórico no servidor ainda. ' : 'O histórico é guardado no banco do servidor. '), '<button class="btn" data-act="nav" data-v="painel">Ver no painel</button>')])}
-  ${grupo('Exportar e guardar', [
-    linha('Planilha para Excel / Power BI (CSV)', '', `<button class="btn p" data-act="exp-csv" ${n?'':'disabled'}>Exportar CSV (${n})</button>${on?'<button class="btn" data-act="srv-csv">CSV do servidor</button><button class="btn" data-act="srv-csvh">CSV do histórico</button>':''}`),
-    linha('Backup completo (JSON)', '', '<button class="btn p" data-act="exp-json">Exportar backup</button><label class="btn" style="margin:0">Importar backup<input type="file" accept=".json,application/json" data-act-change="imp-json" hidden></label>')])}
-  ${grupo('Parâmetros do painel', [
-    linha('Referência de Horas Produtivas (%)', '', `<input type="number" min="1" max="100" step="1" data-cfg="wtRef" value="${cfg().wtRef||60}">`, 'label'),
-    linha('1 coleta equivale a (minutos de uma pessoa)', '', `<input type="number" min="1" max="480" step="1" data-cfg="minPorColeta" value="${minPorColeta()}">`, 'label')])}
-  ${grupo('Conexão com o banco (Supabase)', [
-    linha(on ? 'Sincronização' : 'Sem sessão', '<span id="srv-status"></span>', on?'<button class="btn" data-act="srv-sync">Sincronizar agora</button><button class="btn" data-act="srv-reproc" title="Reenvia todos os apontamentos e refaz a tabela de fatos do servidor">Reprocessar fatos</button><button class="btn" data-act="srv-off">Sair do painel</button>':'<button class="btn p" data-act="srv-gate">Entrar</button>')])}
-  ${grupo('Zona de risco', [
-    linha(on?'Limpar o cache deste dispositivo':'Apagar todos os dados', on?'O que ainda não foi enviado ao servidor se perde.':'Não pode ser desfeito.', `<button class="btn d" data-act="reset-all">${on?'Limpar e ressincronizar':'Apagar tudo e restaurar padrão'}</button>`)], 'risco')}
-  </div>`;
 }
 function download(name, text, mime){ const b=new Blob([text],{type:mime}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500); }
 /* colunas do "banco" (fato): mesma estrutura no CSV do app e na tabela fato do servidor */
@@ -3757,8 +3731,7 @@ function docsOperacao(){
   <li><b>Histórico legado</b>: importe a planilha em Configurações › Migração legada.</li></ol>
   <h3>Guia do usuário final</h3>
   <ul><li><b>Painel</b>: abra o endereço do servidor e escolha a forma de entrada. Indicadores no Painel de resultados; filtros à esquerda; mapa de calor ao lado.</li>
-  <li><b>App de campo</b>: continua igual — matrícula e senha, offline-first; conta criada em Cadastros › Usuários.</li>
-  <li><b>Exportações</b>: Dados / backup → CSV do servidor, CSV do histórico e backup JSON.</li></ul>
+  <li><b>App de campo</b>: continua igual — matrícula e senha, offline-first; conta criada em Cadastros › Usuários.</li></ul>
   <h3>Segurança — resumo</h3>
   <ul><li>Senhas: PBKDF2-SHA256 (local) e bcrypt no Supabase Auth; nunca em claro em log ou API.</li>
   <li>Segredos de integração cifrados no banco (Fernet, chave <code>GPO_SEGREDO</code> do ambiente).</li>

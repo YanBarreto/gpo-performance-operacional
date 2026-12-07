@@ -116,8 +116,8 @@ Passo a passo:
 | Alterar o banco | novo arquivo em `supabase/migrations/` e `npx supabase db push` |
 | Atualizar a função de contas | `npx supabase functions deploy admin-usuarios` |
 | Reimportar o histórico da planilha | `python scripts/importar_historico.py "planilha.xlsx"` (substitui a mesma fonte) |
-| Backup | **Dados / backup** no painel (JSON) e **Supabase › Database › Backups**. O plano gratuito não tem backup diário automático: baixe o JSON com frequência |
-| Excel / Power BI | CSV em **Dados / backup**, ou o conector PostgreSQL do Supabase (Project Settings › Database) |
+| Backup | **Configurações › Backup do sistema** e **Supabase › Database › Backups**. O plano gratuito não tem backup diário automático: faça o backup do sistema com frequência |
+| Excel / Power BI | Conector PostgreSQL do Supabase (Project Settings › Database) |
 | Testar localmente sem internet | `cd tests && npm install && npm run mock` e abra `http://localhost:54321/` (simulador do Supabase com as regras reais) |
 
 ## Segurança, em resumo

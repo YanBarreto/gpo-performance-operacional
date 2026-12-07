@@ -51,8 +51,8 @@ Endereço: `https://USUARIO.github.io/REPOSITORIO/campo/` (veja `DEPLOY.md`).
 - **Apontamento**: data, responsável equipe, área, subárea/ativo/equipamento, cliente, contrato, disciplina, efetivo → etapas da rotina (horário real) → impactos → classificação 01–12.
 - **Banco** (Supabase, Postgres): `docs` (registros de sincronização), `fato` (uma linha por apontamento × etapa × situação × impacto), `historico` (planilha), `auditoria` (quem salvou/excluiu).
 - **Views SQL** com os 7 campos-chave: `v_apontamentos` e `v_historico`.
-- **Excel / Power BI**: painel › Dados / backup › *CSV do servidor* e *CSV do histórico* (todas as equipes), ou o conector PostgreSQL do Supabase.
-- **Base única**: o Painel soma o histórico da planilha (pessoas observadas) e os lançamentos do aplicativo, convertidos em coletas: por padrão **1 coleta = 60 minutos de uma pessoa** (ajuste em Dados / backup; o valor muda o peso dos lançamentos no total). A planilha não tem Cliente nem Contrato: com um desses filtros ativo, aparecem só os lançamentos do aplicativo. Se a planilha cobrir os mesmos dias lançados no aplicativo, eles contam duas vezes.
+- **Excel / Power BI**: conector PostgreSQL do Supabase.
+- **Base única**: o Painel soma o histórico da planilha (pessoas observadas) e os lançamentos do aplicativo, convertidos em coletas: por padrão **1 coleta = 60 minutos de uma pessoa** (o valor muda o peso dos lançamentos no total). A planilha não tem Cliente nem Contrato: com um desses filtros ativo, aparecem só os lançamentos do aplicativo. Se a planilha cobrir os mesmos dias lançados no aplicativo, eles contam duas vezes.
 - **Backup**: o painel exporta backup JSON.
 
 ## Mapa da planta (filtro e mapa de calor)
@@ -121,7 +121,6 @@ Indicador de precisão estatística **nominal** das proporções nas 12 situaç�
 
 A hierarquia verde do Gantt vale para todas as tabelas: cabeçalho **verde 700** (segunda linha em diante verde 600), texto branco e filete âmbar embaixo; nas tabelas agrupadas, grupo em **verde 100** e subgrupo em **verde 50**; linhas de item em branco. No Painel de resultados, a distribuição por situação (desenhada em `painel-react/src/opcoesHist.js`, com recompilação) e os rankings seguem a mesma regra.
 
-A aba **Dados / backup** usa o mesmo cabeçalho verde nos quadros e no resumo do topo, em largura total; a **Zona de risco** continua em vermelho.
 
 **Critérios Solomon** segue o mesmo padrão nas quatro abas: aba atual e títulos dos quadros em verde 700, grupos em verde 100 e títulos de linha em verde 50.
 
