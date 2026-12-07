@@ -104,9 +104,9 @@ export default function Historico({ d }) {
       <Kpi tipo="N" l="Não produtivo (11–12)" v={pct(k.np)} c={num(k.n, 0) + ' coletas'} />
       <Kpi l="Coletas" v={num(k.base, 0)} c={<span title={k.origem}>{k.periodo}</span>} />
     </div>
-    {d.abaixoKpi ? <div style={{ marginTop: 'var(--space-3)' }} dangerouslySetInnerHTML={{ __html: d.abaixoKpi }} /> : null}
     <Capitulo n="1" titulo="Para onde vai o tempo">
       <h3 className="sub">Distribuição por situação (método Solomon)</h3><div className="card"><Distribuicao d={d} /></div>
+      {d.abaixoKpi ? <div style={{ marginTop: 'var(--space-3)' }} dangerouslySetInnerHTML={{ __html: d.abaixoKpi }} /> : null}
     </Capitulo>
     <Capitulo n="2" titulo="Como evoluiu">
       <h3 className="sub">Horas Produtivas por dia e tendência</h3><div className="card"><Evolucao d={d} /></div>
