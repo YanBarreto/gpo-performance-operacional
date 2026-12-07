@@ -1485,7 +1485,7 @@ function apSlices(ap){ const out=[]; (ap.etapas||[]).forEach(et => calcEtapa(ap,
    ESTADO DE INTERFACE
    ===================================================================== */
 const UI = { view:'painel', draft:null, cadTab:'clientes', crudEdit:{}, f:{ de:'', ate:'', ano:'', mes:'', unidade:'', clienteId:'', contratoId:'', areaId:'', disciplinaId:'' },
-             rotArea:'', apF:{ de:'', ate:'', ano:'', mes:'', areaId:'' }, tree:{ node:'q1', path:[] }, hf:{ de:'', ate:'', ano:'', mes:'', planta:'', especialidade:'', amostrador:'' },
+             rotArea:'', apF:{ de:'', ate:'', ano:'', mes:'', contratoId:'', areaId:'', disciplinaId:'' }, tree:{ node:'q1', path:[] }, hf:{ de:'', ate:'', ano:'', mes:'', planta:'', especialidade:'', amostrador:'' },
              mapSel:[], mapOpen:true, map:{ src:'app', metric:'wt', nivel:'area', de:'', ate:'', ano:'', mes:'' } };
 /* a área Sistema (Configurações e Docs) saiu do menu lateral: vive no menu do usuário (canto
    superior direito), visível só para administradores */
@@ -2557,7 +2557,9 @@ function vListaAp(){
   <div class="head"><div class="grow"><h2>Apontamento diário</h2></div>${UI.mapAp?'':'<button class="btn" data-act="map-toggle">Mostrar mapa</button>'}<button class="btn p" data-act="ap-new">+ Novo apontamento</button></div>
   ${mapaChips()}${(FP = `<div class="card fp"><h4><span>Filtros</span></h4><div class="fgrid">
     ${periodoHTML('apf', f, 'ap')}
-    <label class="f">Área<select data-apf="areaId">${optStore('areas',f.areaId,'Todas as áreas')}</select></label>
+    <label class="f h">Contrato<select data-apf="contratoId">${optStore('contratos',f.contratoId,'Todos os contratos',c=>true)}</select></label>
+    <label class="f">Área<select data-apf="areaId">${f.contratoId&&idsDoContrato(f,'areaIds')?optStore('areas',f.areaId,'Todas as áreas',x=>idsDoContrato(f,'areaIds').includes(x.id)):optStore('areas',f.areaId,'Todas as áreas')}</select></label>
+    <label class="f">Disciplina<select data-apf="disciplinaId">${f.contratoId&&idsDoContrato(f,'disciplinaIds')?optStore('disciplinas',f.disciplinaId,'Todas as disciplinas',x=>idsDoContrato(f,'disciplinaIds').includes(x.id)):optStore('disciplinas',f.disciplinaId,'Todas as disciplinas')}</select></label>
     ${limparBtn('apf-clear', UI.apF)}</div></div>`, '')}
   ${list.length ? `<div class="scroll"><table class="apt"><thead><tr><th>Data</th><th>Área / ativo</th><th>Contrato / cliente</th><th>Disciplina</th><th class="n">Efetivo</th><th class="n">H realizadas</th><th class="n">Horas Produtivas</th><th class="n">Taxa util.</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
   : `<div class="empty">${S.apontamentos.length?'Nenhum apontamento no filtro.':'Nenhum apontamento registrado ainda.<br><br>Clique em <b>+ Novo apontamento</b> para começar.'}</div>`}`;
@@ -3118,7 +3120,7 @@ function idsDoContrato(f, campo){ const ct = by('contratos', f.contratoId), ids 
 function optDoContrato(f, tabela, sel, ph, chave, campo){ const ids = idsDoContrato(f, campo);
   return ids && S[tabela].some(x => ids.includes(x.id)) ? optStore(tabela, sel, ph, x => ids.includes(x.id)) : optUniao(tabela, sel, ph, chave); }
 function aoMudarContrato(f){ const ct = by('contratos', f.contratoId); if(!ct) return;
-  f.clienteId = ct.clienteId || f.clienteId; f.unidade = ct.unidade || f.unidade;
+  if('clienteId' in f){ f.clienteId = ct.clienteId || f.clienteId; f.unidade = ct.unidade || f.unidade; }
   const a = idsDoContrato(f,'areaIds'), d = idsDoContrato(f,'disciplinaIds');
   if(a && f.areaId && !a.includes(f.areaId)){ f.areaId = ''; UI.mapSel = []; UI._ms = '[]'; UI.hf.planta = ''; UI.apF.areaId = ''; }
   if(d && f.disciplinaId && !d.includes(f.disciplinaId)) f.disciplinaId = ''; }
@@ -4562,7 +4564,7 @@ document.addEventListener('click', e => {
     case 'imp-del': d.etapas[i].impactos.splice(j,1); render(); break;
     case 'imp-desvio': d.etapas[i].impactos.push({impactoId:'',minutos:'',pessoas:'',obs:'',antes:b.dataset.antes==='1'}); d.etapas[i]._open=true; render(); break;
     /* painel */
-    case 'apf-clear': UI.apF={de:'',ate:'',ano:'',mes:'',areaId:''}; UI.mapSel=[]; UI._ms='[]'; render(); break;
+    case 'apf-clear': UI.apF={de:'',ate:'',ano:'',mes:'',contratoId:'',areaId:'',disciplinaId:''}; UI.mapSel=[]; UI._ms='[]'; render(); break;
     case 'pf-clear': UI.mapSel=[]; UI._ms='[]'; UI.f={de:'',ate:'',ano:'',mes:'',unidade:'',clienteId:'',contratoId:'',areaId:'',disciplinaId:''}; render(); break;
     /* critérios */
     case 'tree-go': UI.tree.path.push(UI.tree.node); UI.tree.node=b.dataset.to; render(); break;
@@ -4609,7 +4611,7 @@ document.addEventListener('input', e => {
   filtroT = setTimeout(async () => {
     const attr = k.pf ? 'data-pf' : k.apf ? 'data-apf' : 'data-hf', key = k.pf||k.apf||k.hf, st = k.pf ? UI.f : k.apf ? UI.apF : UI.hf;
     if(st[key]===t.value) return;
-    st[key] = t.value; if(key==='ano'||key==='mes') calcPeriodo(st,key); if(k.pf && (key==='clienteId'||key==='unidade')) UI.f.contratoId = ''; if(k.pf && key==='contratoId') aoMudarContrato(UI.f);
+    st[key] = t.value; if(key==='ano'||key==='mes') calcPeriodo(st,key); if(k.pf && (key==='clienteId'||key==='unidade')) UI.f.contratoId = ''; if(k.pf && key==='contratoId') aoMudarContrato(UI.f); if(k.apf && key==='contratoId') aoMudarContrato(UI.apF);
     if(key==='areaId') filtroDeArea(k.pf?'pf':'apf', t.value); else if(k.hf && key==='planta') filtroDeArea('hf', t.value);
     if(k.hf) await carregarHist(true);
     const eraAtivo = document.activeElement===t; render();
@@ -4637,8 +4639,8 @@ document.addEventListener('change', e => {
     c.campo = Object.assign({}, c.campo, {[k]:v}); saveCfg(); toast('Parâmetro salvo. Chega ao celular na próxima sincronização.'); render(); return; }
   if(t.dataset.mesck){ const st = t.dataset.mesck==='apf' ? UI.apF : UI.f, set = new Set(mesesDe(st)); if(t.checked) set.add(t.value); else set.delete(t.value);
     st.mes = Array.from(set).sort().join(','); UI.mesOpen = true; calcPeriodo(st,'mes'); render(); return; }
-  if(t.dataset.pf){ if(UI.f[t.dataset.pf]===t.value) return; UI.f[t.dataset.pf]=t.value; if(t.dataset.pf==='ano'||t.dataset.pf==='mes') calcPeriodo(UI.f,t.dataset.pf); if(t.dataset.pf==='clienteId'||t.dataset.pf==='unidade') UI.f.contratoId=''; if(t.dataset.pf==='contratoId') aoMudarContrato(UI.f); if(t.dataset.pf==='areaId') filtroDeArea('pf',t.value); render(); return; }
-  if(t.dataset.apf){ if(UI.apF[t.dataset.apf]===t.value) return; UI.apF[t.dataset.apf]=t.value; if(t.dataset.apf==='ano'||t.dataset.apf==='mes') calcPeriodo(UI.apF,t.dataset.apf); if(t.dataset.apf==='areaId') filtroDeArea('apf',t.value); render(); return; }
+  if(t.dataset.pf){ if(UI.f[t.dataset.pf]===t.value) return; UI.f[t.dataset.pf]=t.value; if(t.dataset.pf==='ano'||t.dataset.pf==='mes') calcPeriodo(UI.f,t.dataset.pf); if(t.dataset.pf==='clienteId'||t.dataset.pf==='unidade') UI.f.contratoId=''; if(t.dataset.pf==='contratoId') aoMudarContrato(UI.f); if(t.dataset.apf==='contratoId') aoMudarContrato(UI.apF); if(t.dataset.pf==='areaId') filtroDeArea('pf',t.value); render(); return; }
+  if(t.dataset.apf){ if(UI.apF[t.dataset.apf]===t.value) return; UI.apF[t.dataset.apf]=t.value; if(t.dataset.apf==='ano'||t.dataset.apf==='mes') calcPeriodo(UI.apF,t.dataset.apf); if(t.dataset.apf==='contratoId') aoMudarContrato(UI.apF); if(t.dataset.apf==='areaId') filtroDeArea('apf',t.value); render(); return; }
   if(t.dataset.mapcfg){ const k=t.dataset.mapcfg;
     UI.map[k]=t.value; if(k==='ano'||k==='mes') calcPeriodo(UI.map,k); render(); return; }
   if(t.dataset.hf){ if(UI.hf[t.dataset.hf]===t.value) return; UI.hf[t.dataset.hf]=t.value; if(t.dataset.hf==='ano'||t.dataset.hf==='mes') calcPeriodo(UI.hf,t.dataset.hf); if(t.dataset.hf==='planta') filtroDeArea('hf',t.value); carregarHist(true); render(); return; }
