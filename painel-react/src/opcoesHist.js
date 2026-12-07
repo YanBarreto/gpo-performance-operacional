@@ -116,7 +116,7 @@ function tendencia(itens) {
 
 export function evolucaoHist(d) {
   const L = d.itens, n = L.length, tend = tendencia(L);
-  const vals = L.flatMap(i => [i.w, i.mv]).filter(v => v != null);
+  const vals = (d.dias.length > 1 ? d.dias.map(x => x.w) : L.flatMap(i => [i.w, i.mv])).filter(v => v != null);   // com série diária, a escala vertical acompanha os dias
   let min = 0, max = Math.max(0.01, d.ref, ...vals, ...d.dias.map(x => x.w));
   if (d.dias.length > 1 && vals.length > 1) {   // eixo vertical ajustado aos dados
     min = Math.max(0, Math.floor((Math.min(...vals, d.ref) - 0.04) * 20) / 20);
@@ -134,15 +134,15 @@ export function evolucaoHist(d) {
   const series = [
     { id: 'qd', type: 'line', xAxisIndex: 1, yAxisIndex: 1, symbol: 'none', silent: true, z: 1, lineStyle: { color: CINZA, width: 1 }, areaStyle: { color: 'rgba(107,112,105,.14)' },
       data: d.dias.length > 1 ? d.dias.map(x => [x.pos, x.q]) : [] },
-    { id: 'sem', type: 'line', connectNulls: true, symbol: 'circle', symbolSize: 4, z: 3, lineStyle: { color: VERDE, width: 2 }, itemStyle: { color: VERDE },
-      data: L.map(i => i.w),
-      markLine: { silent: true, symbol: 'none', lineStyle: { color: AMBAR, width: 1.4, type: 'solid' }, label: { position: 'insideStartTop', color: AMBAR, formatter: 'ref. ' + num(d.ref * 100, 0) + '%' }, data: [{ yAxis: d.ref }] } },
-    { id: 'dia', type: 'line', xAxisIndex: 1, symbol: 'none', silent: true, clip: true, z: 2, lineStyle: { color: 'rgba(39,99,66,.6)', width: 1 }, data: d.dias.length > 1 ? d.dias.map(x => [x.pos, x.w]) : [],
-      markLine: { silent: true, symbol: 'none', animation: false, label: { show: false }, lineStyle: { color: GRADE, type: 'solid', width: 1, opacity: .7 }, data: L.map((_, i) => ({ xAxis: i })) } },   // grade vertical no centro de cada semana
-    { id: 'mes', type: 'line', connectNulls: true, symbol: 'circle', symbolSize: 4, z: 4, lineStyle: { color: AMBAR, width: 1.4, type: [6, 4] }, itemStyle: { color: AMBAR },
-      label: { show: true, position: 'top', color: AMBAR, fontSize: 11, textBorderColor: '#fff', textBorderWidth: 3, formatter: p => num(p.value * 100, 0) + '%' }, data: mensal },
-    { id: 'vazio', type: 'scatter', symbolSize: 1, z: 5, itemStyle: { color: 'transparent' }, label: { show: true, position: 'top', color: '#6b7069', fontSize: 11, formatter: 'x' },
-      data: L.map((it, i) => it.w == null && !it.fut && i > primeira ? naLinha(i) : null) }
+    /* só a linha por dia (e a tendência); sem dados diários, cai para a linha semanal para o gráfico não ficar vazio */
+    d.dias.length > 1
+      ? { id: 'dia', type: 'line', xAxisIndex: 1, symbol: 'circle', symbolSize: 3, showSymbol: false, clip: true, z: 3, lineStyle: { color: VERDE, width: 1.6 }, itemStyle: { color: VERDE },
+          data: d.dias.map(x => ({ value: [x.pos, x.w], t: x.t, dia: x.dia, q: x.q })),
+          markLine: { silent: true, symbol: 'none', animation: false,
+            data: [...L.map((_, i) => ({ xAxis: i, label: { show: false }, lineStyle: { color: GRADE, type: 'solid', width: 1, opacity: .7 } })),
+              { yAxis: d.ref, lineStyle: { color: AMBAR, width: 1.4, type: 'solid', opacity: 1 }, label: { show: true, position: 'insideStartTop', color: AMBAR, formatter: 'ref. ' + num(d.ref * 100, 0) + '%' } }] } }
+      : { id: 'sem', type: 'line', connectNulls: true, symbol: 'circle', symbolSize: 4, z: 3, lineStyle: { color: VERDE, width: 2 }, itemStyle: { color: VERDE }, data: L.map(i => i.w),
+          markLine: { silent: true, symbol: 'none', lineStyle: { color: AMBAR, width: 1.4, type: 'solid' }, label: { position: 'insideStartTop', color: AMBAR, formatter: 'ref. ' + num(d.ref * 100, 0) + '%' }, data: [{ yAxis: d.ref }] } }
   ];
   if (tend) series.push({ id: 'tend', type: 'line', xAxisIndex: 1, symbol: 'none', z: 4, lineStyle: { color: AZUL, width: 1.5, type: 'dotted' },
     data: [[tend.i0, prender(tend.a0 + tend.b * tend.i0)], [tend.i1, prender(tend.a0 + tend.b * tend.i1)]] }, { id: 'tendTxt', type: 'scatter', xAxisIndex: 1, symbolSize: 1, silent: true, z: 5, itemStyle: { color: 'transparent' },
@@ -161,8 +161,9 @@ export function evolucaoHist(d) {
       /* coletas por dia (soma de QTDE) no eixo da direita, na mesma linha do tempo diária */
       { type: 'value', min: 0, max: qMax, interval: qMax / 4, position: 'right', name: 'Coletas por dia', nameLocation: 'middle', nameGap: 44, nameTextStyle: { color: CINZA, fontSize: 11 },
         axisLabel: { color: CINZA, fontSize: 11, formatter: v => num(v, 0) }, axisLine: { show: true, lineStyle: { color: CINZA, width: 1 } }, axisTick: { show: true }, splitLine: { show: false } }],
-    tooltip: { trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: GRADE } },
-      formatter: ps => { const p = Array.isArray(ps) ? ps[0] : ps, it = L[p.dataIndex]; if (!it) return ''; return it.t + ': ' + (it.w == null ? 'sem dados' : pct(it.w)) + (it.mv != null ? '\n' + it.mt + ': ' + pct(it.mv) : ''); } },
+    tooltip: { trigger: 'item', confine: true,
+      formatter: p => { const x = p.data; if (x && x.dia) return x.t + '/' + x.dia.slice(0, 4) + ': Horas Produtivas ' + pct(x.value[1]) + ' · ' + num(x.q, 0) + ' coletas';
+        const it = L[p.dataIndex]; return it ? it.t + ': ' + (it.w == null ? 'sem dados' : pct(it.w)) : ''; } },
     series
   };
   return { option, tend };
