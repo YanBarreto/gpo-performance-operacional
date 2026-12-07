@@ -55,6 +55,7 @@ button:not([disabled]):active{filter:brightness(.92)}
 .btn:not([disabled]):active,.chip:active,.stp button:active,.qa button:not([disabled]):active{transform:scale(.97)}
 @media(hover:hover){.btn:not([disabled]):hover{filter:brightness(.96)}.btn.o:not([disabled]):hover{background:var(--green-50);filter:none}.btn.x:not([disabled]):hover{background:var(--danger-bg);filter:none}}
 @media(prefers-reduced-motion:reduce){button{transition:none}button:active{transform:none!important}}
+.dias-res{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin:0 0 10px;background:var(--n200);border:1px solid var(--n200);border-radius:4px;overflow:hidden}.dias-res>div{background:#fff;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}.dias-res span{font-size:13px;font-weight:700;color:var(--n600)}.dias-res b{font-size:24px;line-height:28px;font-variant-numeric:tabular-nums}.dias-res small{font-size:12px;line-height:16px;color:var(--n600)}
 .fcx{margin:2px 0 10px;border:1px solid var(--n300,#d4d9d1);border-radius:10px;background:#fff;padding:0 12px}.fcx>summary{min-height:44px;display:flex;align-items:center;gap:8px;font-weight:700;color:var(--n600);cursor:pointer;list-style:none}.fcx>summary::-webkit-details-marker{display:none}.fcx>summary::after{content:'';margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s}.fcx[open]>summary::after{transform:rotate(-135deg)}.fcx>summary b{background:var(--g700,#1f5036);color:#fff;border-radius:10px;padding:0 8px;font-size:13px}.fcx[open]{padding-bottom:12px}.fcx[open]>div{margin-top:10px}
 .row2{display:flex;gap:10px}.row2.vert>.btn{flex-direction:column;gap:3px;min-height:60px;padding:6px 4px;font-size:14px;line-height:18px}.row2>*{flex:1;min-width:0}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
@@ -1231,9 +1232,28 @@ function placarHist(G){
     <div class="pl-meta">${Math.abs(dw).toFixed(1).replace('.',',')} p.p. ${dw>=0?'acima':'abaixo'} da meta de ${fmtP(mw)}</div>
     <div class="pl-nums">${num('Utilização',fmtP(k.util),'situações 01 e 02')}${num('Suplementar',fmtP1(k.g.S/k.base),'situações 03 a 10')}${num('Coletas',Math.round(k.base).toLocaleString('pt-BR'),'na planilha')}</div></section>`;
 }
+/* indicadores por dia (como no painel): dias na referência, melhor, pior e variação; planilha por dia só sem filtro de área/disciplina */
+function diasCampo(G){
+  const D = new Map(), soma = (dia, cod, q) => { const o = D.get(dia) || { t:0, p:0 }; o.t += q; if(cod==='01') o.p += q; D.set(dia, o); };
+  const semFiltro = !G.areaId && !G.disciplinaId && !G.contratoId;
+  if(semFiltro && HC.d && Array.isArray(HC.d.dias)) HC.d.dias.forEach(x => soma(x.d, x.c, +x.q));
+  S.apontamentos.filter(a => a.data && passaCtx(a,G)).forEach(a => apSlices(a).forEach(x => { if(!x.fora) soma(a.data, x.cod, x.pm/(+(cfgDoc().minPorColeta)>0 ? +cfgDoc().minPorColeta : 60)); }));
+  const L = [...D].filter(([, o]) => o.t > 0).map(([dia, o]) => ({ dia, w:o.p/o.t, q:o.t }));
+  if(L.length < 3) return '';
+  const ref = metaWT(), med = L.reduce((a,x)=>a+x.w,0)/L.length, dp = Math.sqrt(L.reduce((a,x)=>a+(x.w-med)**2,0)/(L.length-1));
+  const max = L.reduce((a,x)=>x.w>a.w?x:a), min = L.reduce((a,x)=>x.w<a.w?x:a), acima = L.filter(x=>x.w>=ref-1e-9).length;
+  const dt = x => fmtD(x.dia), pc = x => (x*100).toFixed(1).replace('.',',')+'%', n0 = x => Math.round(x).toLocaleString('pt-BR');
+  const c = (l,v,n) => `<div><span>${l}</span><b>${v}</b><small>${n}</small></div>`;
+  return `<section class="dias-res" aria-label="Resumo dos dias com dados">
+    ${c('Dias na referência (≥ '+fmtP(ref)+')', fmtP(acima/L.length), acima+' de '+L.length+' dias com dados')}
+    ${c('Melhor dia', fmtP1(max.w), dt(max)+' · '+n0(max.q)+' coletas')}
+    ${c('Pior dia', fmtP1(min.w), dt(min)+' · '+n0(min.q)+' coletas')}
+    ${c('Variação entre dias', '± '+(dp*100).toFixed(1).replace('.',',')+' p.p.', 'desvio-padrão diário'+(med?' · '+pc(dp/med)+' da média':''))}
+  </section>${semFiltro ? '' : `<div class="sm muted" style="margin:-4px 0 8px">Com filtro, só entram os apontamentos do aplicativo.</div>`}`;
+}
 function corpoIndicadores(){
   const P = periodo(), aps = P.aps, sl = []; aps.forEach(x => apSlices(x).forEach(s=>sl.push(s)));
-  const k = sumSlices(sl), filtro = filtroPeriodo(P) + placarHist(P.G);
+  const k = sumSlices(sl), filtro = filtroPeriodo(P) + placarHist(P.G) + diasCampo(P.G);
   if(!k.base) return filtro+`<div class="note info">${I.info}<span><b>${P.nome}:</b> nenhum apontamento com etapas concluídas. Escolha outro período.${semDados(P)}${SRV.on?'':' Conecte ao servidor para ver os dados da equipe.'}</span></div>`+precisaoCampo(sl);
   const mw = metaWT(), mu = metaUtil(), sm = semaforo(k.wt), dw = (k.wt-mw)*100;
   const impP = ['03','04','05','06','07','08'].reduce((t,c)=>t+(k.byCod[c]||0),0)/k.base;
