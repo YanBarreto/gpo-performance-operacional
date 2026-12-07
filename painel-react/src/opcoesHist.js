@@ -153,8 +153,9 @@ export function evolucaoHist(d) {
         splitLine: { show: false }, axisLabel: { show: false } },   // os níveis do eixo (Dia, Semana, Mês, Ano) são desenhados em HTML abaixo do gráfico
       { type: 'value', min: -0.5, max: n - 0.5, show: false }
     ],
-    yAxis: { type: 'value', min, max, interval: (max - min) / 4, name: 'Horas Produtivas (%)', nameLocation: 'middle', nameGap: 24, nameTextStyle: { color: EIXO, fontSize: 11 },
-      axisLabel: { show: false }, axisLine: { show: true, lineStyle: { color: EIXO, width: 2 } }, splitLine: { lineStyle: { color: GRADE } } },
+    yAxis: { type: 'value', min, max, interval: .05, name: 'Horas Produtivas (%)', nameLocation: 'middle', nameGap: 42, nameTextStyle: { color: EIXO, fontSize: 11 },   // marcas a cada 5 p.p., com o valor em cada linha da grade
+      axisLabel: { show: true, color: TEXTO, fontSize: 10, margin: 6, formatter: v => num(v * 100, 0) + '%' }, axisTick: { show: true, length: 4, lineStyle: { color: EIXO } },
+      axisLine: { show: true, lineStyle: { color: EIXO, width: 2 } }, splitLine: { lineStyle: { color: GRADE } } },
     tooltip: { trigger: 'item', confine: true,
       formatter: p => { const x = p.data; if (x && x.dia) return x.t + '/' + x.dia.slice(0, 4) + ': Horas Produtivas ' + pct(x.value[1]) + ' · ' + num(x.q, 0) + ' coletas';
         const it = L[p.dataIndex]; return it ? it.t + ': ' + (it.w == null ? 'sem dados' : pct(it.w)) : ''; } },
