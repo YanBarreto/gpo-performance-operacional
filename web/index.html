@@ -875,6 +875,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 .dg-b.rec{box-shadow:3px 3px 0 -1px #cdd2c9,5px 5px 0 -2px #9aa398}.dg-oc{position:absolute;right:6px;bottom:1px;font-size:9px;font-weight:700;background:#faac3d;color:#3a2a00;border-radius:8px;padding:0 5px}.dg-ee{display:inline-flex;gap:4px}
 .dg-fxv{width:26px;white-space:nowrap}.dg-fx{white-space:nowrap}
 .dg-sep{position:absolute;left:0;top:0;border-top:2px dashed #6f8f7b;z-index:0;pointer-events:none}.dg-sepv{border-top:0;border-left:2px dashed #6f8f7b;width:0}
+.dg-logo{height:22px;width:auto;max-width:30px;object-fit:contain;margin-right:3px;flex:none}.logo-prev{display:inline-flex;align-items:center;justify-content:center;min-width:120px;height:60px;background:#fff;border:1px dashed #9aa398;padding:4px}.logo-prev img{max-width:240px;max-height:52px;object-fit:contain}
 </style>
 <script src="config.js"></script>
 <script src="gpo-supabase.js"></script>
@@ -1522,7 +1523,7 @@ const impVale = (i, areaId, disId) => { const ok = (L,id) => !Array.isArray(L) |
 const ligNomes = (n, ids) => { const L = (Array.isArray(ids)?ids:[]).map(id => nm(n,id)).filter(Boolean); return L.length ? L.join(', ') : 'Todas'; };
 const UNIDADES_NEG = ['Manut. Rotina','Manut. Spot','Manut. Parada','CAPEX'];
 const CRUD = {
-  clientes:    { titulo:'Clientes', cols:[{k:'nome',l:'Cliente',req:1},{k:'planta',l:'Planta / mapa',t:'planta',show:r => r.planta ? 'Imagem cadastrada' : (cliAmp(r) ? 'Mapa padrão (Pecém)' : '— sem planta —')}] },
+  clientes:    { titulo:'Clientes', cols:[{k:'nome',l:'Cliente',req:1},{k:'logo',l:'Logotipo do cliente',t:'logo'},{k:'planta',l:'Planta / mapa',t:'planta',show:r => r.planta ? 'Imagem cadastrada' : (cliAmp(r) ? 'Mapa padrão (Pecém)' : '— sem planta —')}] },
   contratos:   { titulo:'Contratos', cols:[{k:'clienteId',l:'Cliente',t:'sel',o:()=>optStore('clientes'),req:1,show:r=>nm('clientes',r.clienteId)},{k:'numero',l:'Contrato (nº / identificação)',req:1},{k:'unidade',l:'Unidade de negócio',t:'sel',o:()=>opts(UNIDADES_NEG.map(x=>({v:x,t:x}))),req:1,show:r=>r.unidade||'— definir —'},{k:'gestor',l:'Gestor CR KW'},{k:'descricao',l:'Descrição'},
     {k:'areaIds',l:'Áreas do contrato',t:'multi',dica:'Nenhuma marcada = todas as áreas.',o:()=>S.areas.slice().sort((a,b)=>cmp(a.nome,b.nome)),show:r=>ligNomes('areas',r.areaIds)},
     {k:'disciplinaIds',l:'Disciplinas do contrato',t:'multi',dica:'Nenhuma marcada = todas as disciplinas.',o:()=>S.disciplinas.slice().sort((a,b)=>cmp(a.nome,b.nome)),show:r=>ligNomes('disciplinas',r.disciplinaIds)}] },
@@ -1596,6 +1597,17 @@ function fotoLer(file){   // recorta no centro e reduz para 96 px antes de grava
   img.onerror = () => { URL.revokeObjectURL(url); toast('Não foi possível ler a imagem. Use um arquivo JPG ou PNG.'); };
   img.src = url;
 }
+const temLogo = f => /^data:image\/(png|jpeg|webp);base64,/.test(f||'');
+function logoLer(file){   // reduz para caber em 240×120 mantendo proporção e transparência
+  if(!file) return;
+  if(file.size > 3*1024*1024){ toast('Imagem grande demais (máx. 3 MB).'); return; }
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => { const k = Math.min(1, 240/img.width, 120/img.height), w = Math.max(1,Math.round(img.width*k)), h = Math.max(1,Math.round(img.height*k)), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    cv.getContext('2d').drawImage(img, 0, 0, w, h); URL.revokeObjectURL(url); UI.crudLogo = cv.toDataURL('image/png'); logoPrevia(); };
+  img.onerror = () => { URL.revokeObjectURL(url); toast('Não foi possível ler a imagem. Use PNG, JPG, WEBP ou SVG.'); };
+  img.src = url;
+}
+function logoPrevia(){ const box = $('#logoPrev'); if(!box) return; box.innerHTML = temLogo(UI.crudLogo) ? `<img src="${esc(UI.crudLogo)}" alt="Logotipo">` : '<span class="muted">Sem logotipo</span>'; const rem = $('#logoRem'); if(rem) rem.hidden = !temLogo(UI.crudLogo); }
 function fotoPrevia(){   // atualiza só a prévia, para não perder o que foi digitado
   const box = $('#fotoPrev'); if(!box) return;
   const nome = ($('[data-crudform] [data-k="nome"]')||{}).value || '';
@@ -1605,6 +1617,9 @@ function fotoPrevia(){   // atualiza só a prévia, para não perder o que foi d
 function campoCrud(n, c, ed){
   const v = ed ? (ed[c.k] ?? '') : '';
   const lab = `<label class="f ${c.t==='area'?'larga':''}">${esc(c.l)}${c.req?' <span class="req" title="Obrigatório">*</span>':''}`;
+  if(c.t==='logo'){ const atual = UI.crudLogo!==undefined ? UI.crudLogo : (ed && ed.logo || '');
+    return `<div class="f larga bloco"><span class="rot">${esc(c.l)}</span><div class="muted">Aparece na caixa do cliente no diagrama. PNG, JPG, WEBP ou SVG (fundo transparente funciona melhor).</div>
+      <div class="tools" style="margin-top:6px;align-items:center"><span id="logoPrev" class="logo-prev">${temLogo(atual)?`<img src="${esc(atual)}" alt="Logotipo">`:'<span class="muted">Sem logotipo</span>'}</span><label class="btn" style="margin:0">Escolher logotipo…<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-logo hidden></label><button type="button" class="btn d" id="logoRem" data-act="logo-rem" ${temLogo(atual)?'':'hidden'}>Remover</button></div></div>`; }
   if(c.t==='foto'){ const atual = UI.crudFoto!==undefined ? UI.crudFoto : (ed && ed.foto || '');
     return `<div class="f larga bloco"><span class="rot">${esc(c.l)}</span><div class="muted">Aparece na coluna Responsável do Gantt. A imagem é recortada no centro.</div>
       <div class="tools" style="margin-top:6px;align-items:center"><span id="fotoPrev" class="av-g">${avatar(ed||{}, atual)}</span><label class="btn" style="margin:0">Escolher foto…<input type="file" accept="image/jpeg,image/png,image/webp" data-foto hidden></label><button type="button" class="btn d" id="fotoRem" data-act="foto-rem" ${temFoto(atual)?'':'hidden'}>Remover foto</button></div></div>`; }
@@ -1864,7 +1879,7 @@ function dgLayout(){
   const H = DG.H, TOP = 26;
   const ctx = dgLayout._c || (dgLayout._c = document.createElement('canvas').getContext('2d')), fam = getComputedStyle(document.body).fontFamily;
   const cabe = (b, fs, av) => { ctx.font = (b.l===0?'700 ':'400 ')+fs+'px '+fam; let linhas = 1, w = 0; for(const p of String(b.d.nome).split(/\s+/)){ const pw = ctx.measureText(p).width; if(pw > av) return false; const novo = w ? w + ctx.measureText(' ').width + pw : pw; if(novo > av && w){ linhas++; w = pw; } else w = novo; } return linhas <= 2; };
-  caixas.forEach(b => { b.w = DG.W; const av = DG.W - 17; let fs = 11; while(fs > 7.5 && !cabe(b, fs, av)) fs -= .5; b.fs = fs; });   // caixa padrão estreita e alta; o texto quebra em até 2 linhas e se ajusta
+  caixas.forEach(b => { b.w = DG.W; const av = DG.W - 17 - (b.n==='clientes' && temLogo(b.d.logo) ? 32 : 0); let fs = 11; while(fs > 7.5 && !cabe(b, fs, av)) fs -= .5; b.fs = fs; });   // caixa padrão estreita e alta; o texto quebra em até 2 linhas e se ajusta
   const colW = [0,1,2].map(l => Math.max(128, ...caixas.filter(b=>b.l===l).map(b=>b.w))), cellW = Math.max(...colW);
   const colX = [0,1,2].map(l => DG.PAD + colW.slice(0,l).reduce((x,y)=>x+y,0) + l*DG.GX);
   const LH = H + 80, passo = V ? cellW+DG.GY+8 : H+DG.GY;
@@ -1884,8 +1899,8 @@ function dgHTML(){
     return `<div class="dg-b l${b.l} ${sel?'sel':''} ${b.fe?'rec':''}" data-n="${b.n}" data-id="${esc(b.id)}" data-l="${b.l}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${DG.H}px" tabindex="0" aria-label="${esc(aviso(b)+': '+d.nome)}">
       ${b.l>0?'<i class="dg-p dg-pin" data-porta="in" title="Arraste até a caixa do nível acima para conectar"></i>':''}
       ${b.n==='subareas' && (d.tipo||'Subárea')!=='Subárea' ? `<span class="dg-tipo ${cor}">${esc(d.tipo)}</span>` : ''}
-      <span class="dg-nome" style="font-size:${b.fs}px" title="${esc(d.nome)} · duplo clique renomeia">${esc(d.nome)}</span>
-      <span class="dg-ac">${b.tem?`<button type="button" data-act="dg-rec" title="${b.fe?'Expandir':'Recolher'}" aria-label="${b.fe?'Expandir':'Recolher'}" aria-expanded="${!b.fe}">${b.fe?'▸':'▾'}</button>`:''}${b.n==='subareas'?'<button type="button" data-act="dg-tipo" title="Trocar tipo: Subárea / Ativo / Equipamento" aria-label="Trocar tipo">⇄</button>':''}${b.l<2?`<button type="button" data-act="dg-add" title="Adicionar ${b.l===0?'área':'subárea / ativo'} dentro desta caixa" aria-label="Adicionar filho">+</button>`:''}<button type="button" data-act="dg-del" title="Excluir" aria-label="Excluir">✕</button></span>
+      ${b.n==='clientes' && temLogo(d.logo) ? `<img class="dg-logo" src="${esc(d.logo)}" alt="">` : ''}<span class="dg-nome" style="font-size:${b.fs}px" title="${esc(d.nome)} · duplo clique renomeia">${esc(d.nome)}</span>
+      <span class="dg-ac">${b.n==='clientes'?'<button type="button" data-act="dg-ficha" title="Ficha do cliente: logotipo e planta" aria-label="Ficha do cliente">✎</button>':''}${b.tem?`<button type="button" data-act="dg-rec" title="${b.fe?'Expandir':'Recolher'}" aria-label="${b.fe?'Expandir':'Recolher'}" aria-expanded="${!b.fe}">${b.fe?'▸':'▾'}</button>`:''}${b.n==='subareas'?'<button type="button" data-act="dg-tipo" title="Trocar tipo: Subárea / Ativo / Equipamento" aria-label="Trocar tipo">⇄</button>':''}${b.l<2?`<button type="button" data-act="dg-add" title="Adicionar ${b.l===0?'área':'subárea / ativo'} dentro desta caixa" aria-label="Adicionar filho">+</button>`:''}<button type="button" data-act="dg-del" title="Excluir" aria-label="Excluir">✕</button></span>
       ${b.fe?`<span class="dg-oc" title="${b.oc} item(ns) recolhido(s)">+${b.oc}</span>`:''}${b.l<2?'<i class="dg-p dg-pout" data-porta="out" title="Arraste até uma caixa do nível abaixo para conectar · clique para recolher/expandir"></i>':''}</div>`; }).join('');
   const NQ = [S.clientes.length, S.areas.length, S.subareas.length], TOP = 26, HV = DG.H+64;
   const cab = DG_NIV.map((n,i)=> V
@@ -2048,11 +2063,12 @@ const ponteCadastro = {
 };
 function crudSave(n, mais){
   const d = CRUD[n]; const box = $(`[data-crudform="${n}"]`); const o = UI.crudEdit[n] ? {...by(n,UI.crudEdit[n])} : {id:uid()};
-  for(const c of d.cols){ if(c.ro || c.t==='planta' || c.t==='foto') continue; const el = box.querySelector(`[data-k="${c.k}"]`);
+  for(const c of d.cols){ if(c.ro || c.t==='planta' || c.t==='foto' || c.t==='logo') continue; const el = box.querySelector(`[data-k="${c.k}"]`);
     if(c.t==='multi'){ o[c.k] = [...el.querySelectorAll('input:checked')].map(i=>i.value); continue; }
     o[c.k] = el.value.trim(); if(c.req && !o[c.k]){ erroCampo(el, 'Preencha este campo para salvar.'); return; } }
+  if(n==='clientes' && UI.crudLogo!==undefined) o.logo = UI.crudLogo;
   if(n==='clientes' && UI.crudPlanta!==undefined) o.planta = UI.crudPlanta;   // planta/mapa do cliente (imagem)
-  UI.crudPlanta = undefined; UI.crudFoto = undefined;
+  UI.crudPlanta = undefined; UI.crudFoto = undefined; UI.crudLogo = undefined;
   if(!UI.crudEdit[n]){ o.id = mkId(n,o); if(by(n,o.id)){ toast('Já existe um cadastro com este nome.'); return; } }
   /* ao entrar o segundo cliente, grava nas áreas antigas o primeiro, para não ficarem sem dono */
   if(n==='clientes' && !UI.crudEdit[n] && S.clientes.length===1) S.areas.filter(a=>!a.clienteId).forEach(a=>persist('areas',{...a, clienteId:S.clientes[0].id}));
@@ -3948,7 +3964,7 @@ function vDocs(){
    ===================================================================== */
 const main = $('#main');
 const $$ = q => document.querySelectorAll(q);
-function fecharForms(){ UI.crudNew=''; UI.crudEdit={}; UI.crudPlanta=undefined; UI.crudFoto=undefined; UI.plantaMsg=''; UI.usuNew=false; UI.usuEdit=''; }
+function fecharForms(){ UI.crudNew=''; UI.crudEdit={}; UI.crudPlanta=undefined; UI.crudFoto=undefined; UI.crudLogo=undefined; UI.plantaMsg=''; UI.usuNew=false; UI.usuEdit=''; }
 /* busca nas listas e teclado nos formulários */
 document.addEventListener('input', e => {
   const t = e.target; if(t.dataset && t.dataset.busca){ (UI.busca ||= {})[t.dataset.busca] = t.value; filtrarLista(t.dataset.busca); return; }
@@ -3978,11 +3994,11 @@ document.addEventListener('click', e => {
     case 'fun-mover': { cfg().funcoes = funcoes().map(f=>f.id===b.dataset.id ? Object.assign({},f,{disciplinaId:b.dataset.disc}) : f); saveCfg(); toast('Função movida'); render(); break; }
     case 'fun-del': { const f=funcoes().find(x=>x.id===b.dataset.id); if(f && confirm('Excluir a função “'+f.nome+'”? Apontamentos já salvos não mudam.')){ cfg().funcoes=funcoes().filter(x=>x.id!==f.id); saveCfg(); render(); } break; }
     case 'crud-save': crudSave(b.dataset.n, !!b.dataset.mais); break;
-    case 'crud-new': UI.crudNew=b.dataset.n; UI.crudEdit[b.dataset.n]=null; UI.crudPlanta=undefined; UI.crudFoto=undefined; UI.plantaMsg=''; render(); $('[data-crudform] input:not([readonly]), [data-crudform] select')?.focus(); break;
+    case 'crud-new': UI.crudNew=b.dataset.n; UI.crudEdit[b.dataset.n]=null; UI.crudPlanta=undefined; UI.crudFoto=undefined; UI.crudLogo=undefined; UI.plantaMsg=''; render(); $('[data-crudform] input:not([readonly]), [data-crudform] select')?.focus(); break;
     case 'imp-grupo': UI.impG=b.dataset.v; $$('[data-act=imp-grupo]').forEach(x=>x.setAttribute('aria-pressed', x.dataset.v===UI.impG)); filtrarLista('impactos'); break;
     case 'ir-crit': fecharForms(); UI.critTab=b.dataset.v; go('criterios'); break;
     case 'tree-ir': { const k=+b.dataset.k; UI.tree={node:UI.tree.path[k], path:UI.tree.path.slice(0,k)}; render(); break; }
-    case 'crud-cancel': UI.crudEdit[b.dataset.n]=null; UI.crudNew=''; UI.crudPlanta=undefined; UI.crudFoto=undefined; UI.plantaMsg=''; render(); break;
+    case 'crud-cancel': UI.crudEdit[b.dataset.n]=null; UI.crudNew=''; UI.crudPlanta=undefined; UI.crudFoto=undefined; UI.crudLogo=undefined; UI.plantaMsg=''; render(); break;
     case 'planta-modelo': plantaModelo(); break;
     case 'map-fclear': UI.map.ano=''; UI.map.mes=''; UI.map.de=''; UI.map.ate=''; UI.mapSel=[]; UI._ms='[]'; render(); break;
     case 'crittab': if(UI.critTab!==b.dataset.v) fecharForms(); UI.critTab = b.dataset.v; render(); break;
@@ -4026,9 +4042,11 @@ document.addEventListener('click', e => {
     case 'fp-mobile': UI.fpMobile = !UI.fpMobile; render(); break;
     case 'pv-z': pvZoom(+b.dataset.d); break;
     case 'pv-fit': pvFit(); break;
+    case 'logo-rem': UI.crudLogo=''; logoPrevia(); break;
+    case 'dg-ficha': fecharForms(); UI.crudEdit.clientes = b.closest('.dg-b').dataset.id; render(); $('[data-crudform]')?.scrollIntoView({block:'center'}); break;
     case 'foto-rem': UI.crudFoto=''; fotoPrevia(); break;
     case 'planta-rem': UI.crudPlanta=''; UI.plantaMsg=''; render(); break;
-    case 'crud-edit': UI.crudNew=''; UI.plantaMsg=''; UI.crudEdit[b.dataset.n]=b.dataset.id; UI.crudPlanta=undefined; UI.crudFoto=undefined; render(); $('[data-crudform]')?.scrollIntoView({block:'center'}); break;
+    case 'crud-edit': UI.crudNew=''; UI.plantaMsg=''; UI.crudEdit[b.dataset.n]=b.dataset.id; UI.crudPlanta=undefined; UI.crudFoto=undefined; UI.crudLogo=undefined; render(); $('[data-crudform]')?.scrollIntoView({block:'center'}); break;
     case 'dg-ori': UI.dgOri = b.dataset.v; dgRedesenha(); { const q = $('#dg-quadro'), c0 = $('.dg-b.l0'); if(q && c0) q.scrollLeft = Math.max(0, c0.offsetLeft + c0.offsetWidth/2 - q.clientWidth/2); } break;
     case 'dg-rec': case 'dg-exp-tudo': case 'dg-rec-tudo': case 'dg-z': case 'dg-z1': case 'dg-fit': case 'dg-tela': case 'dg-novo': case 'dg-add': case 'dg-del': case 'dg-tipo': dgAcao(a, b); break;
     case 'crud-del': { const n=b.dataset.n, id=b.dataset.id, item=by(n,id), nomeItem=item && (item.nome||item.numero||item.cod||'');
@@ -4124,6 +4142,7 @@ document.addEventListener('change', e => {
   if(t.dataset && t.dataset.prov !== undefined && t.type==='checkbox'){ provToggle(t.dataset.prov, t.checked, t); return; }
   if(t.dataset && t.dataset.usuperfil){ usuApiPatch(t.dataset.usuperfil, {perfil:t.value}); return; }
   if(t.dataset && t.dataset.planta!==undefined){ plantaLer(t.files[0]); t.value=''; return; }
+  if(t.dataset && t.dataset.logo!==undefined){ logoLer(t.files[0]); t.value=''; return; }
   if(t.dataset && t.dataset.foto!==undefined){ fotoLer(t.files[0]); t.value=''; return; }
   if(t.dataset.actChange==='rot-area'){ UI.rotArea=t.value; render(); return; }
   if(t.dataset.actChange==='imp-json'){ if(t.files[0]) importJSON(t.files[0]); t.value=''; return; }
