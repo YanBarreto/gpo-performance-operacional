@@ -869,6 +869,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 .dg-nome{padding-right:0}.dg-ac{position:absolute;right:2px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.96);padding:0 1px;border-radius:3px;box-shadow:0 0 0 1px #d4d7d2}.dg-b.l0 .dg-ac{background:rgba(232,241,236,.97)}
 .dg-b{padding:0 62px 0 8px;border-left-width:5px}.dg-nome{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.15;font-size:12px}.dg-edit{font-size:12px}.dg-ac{right:4px;box-shadow:none;background:transparent}.dg-ac button{width:18px;height:18px;font-size:11px}.dg-p{width:12px;height:12px;margin-top:-6px}.dg-pout{right:-7px}.dg-pin{left:-11px}.dg-v .dg-pout{bottom:-7px;margin-left:-6px}.dg-v .dg-pin{top:-11px;margin-left:-6px}
 .dg-b{padding:0 46px 0 8px;border-left-width:5px}.dg-nome{white-space:nowrap;display:block;-webkit-line-clamp:unset;line-height:1.2;font-size:11px}.dg-edit{font-size:11px}.dg-ac button{width:16px;height:16px;font-size:10px}.dg-p{width:10px;height:10px;margin-top:-5px}.dg-pout{right:-6px}.dg-pin{left:-9px}.dg-v .dg-pout{bottom:-6px;margin-left:-5px}.dg-v .dg-pin{top:-9px;margin-left:-5px}
+.dg-b{padding:0 6px 0 7px;border-left-width:4px;z-index:1}.dg-b:hover,.dg-b.sel{z-index:3}.dg-ac{top:-12px;right:-4px;transform:none;background:#fff;border:1px solid #9aa398;border-radius:4px;padding:1px;box-shadow:0 1px 3px rgba(0,0,0,.2)}.dg-ac button{width:16px;height:16px;border:0;background:transparent}.dg-ac button:hover{background:#e8f1ec}
 </style>
 <script src="config.js"></script>
 <script src="gpo-supabase.js"></script>
@@ -1836,7 +1837,7 @@ function estForm(){
     </div><div class="barra-form"><button class="btn p" data-act="crud-save" data-n="${n}">Salvar alterações</button><button class="btn" data-act="crud-cancel" data-n="${n}">Cancelar</button><span class="muted">Enter salva · Esc cancela</span></div></div>`;
 }
 /* ---------- Clientes e planta como diagrama de hierarquia: caixas ligadas por conexões (cliente › área › subárea/ativo) ---------- */
-const DG = { W:200, H:28, GX:64, GY:6, PAD:20, drag:null };
+const DG = { W:200, H:24, GX:56, GY:5, PAD:20, drag:null };
 const DG_NIV = [['clientes','Cliente'],['areas','Área'],['subareas','Subárea / ativo']];
 function dgLayout(){
   const V = UI.dgOri==='v';
@@ -1855,7 +1856,7 @@ function dgLayout(){
   if(soltasA.length || soltasS.length){ uLivre = u; u += .6; soltasA.forEach(a=>area(a,'')); soltasS.forEach(x=>{ caixas.push({n:'subareas',l:2,id:x.id,d:x,p:u}); u++; }); }
   const H = DG.H, TOP = 26;
   const ctx = dgLayout._c || (dgLayout._c = document.createElement('canvas').getContext('2d')), fam = getComputedStyle(document.body).fontFamily;
-  let wMax = 90; caixas.forEach(b => { ctx.font = (b.l===0?'700 ':'400 ')+'11px '+fam; let t = ctx.measureText(b.d.nome).width; if(b.n==='subareas' && (b.d.tipo||'Subárea')!=='Subárea') t += 56; wMax = Math.max(wMax, Math.ceil(t)+13+46); });
+  let wMax = 90; caixas.forEach(b => { ctx.font = (b.l===0?'700 ':'400 ')+'11px '+fam; let t = ctx.measureText(b.d.nome).width; if(b.n==='subareas' && (b.d.tipo||'Subárea')!=='Subárea') t += 56; wMax = Math.max(wMax, Math.ceil(t)+13+10); });
   caixas.forEach(b => { b.w = wMax; });   // todas do mesmo tamanho: o mínimo que cabe o maior nome
   const colW = [0,1,2].map(l => Math.max(70, ...caixas.filter(b=>b.l===l).map(b=>b.w))), cellW = Math.max(...colW);
   const colX = [0,1,2].map(l => DG.PAD + colW.slice(0,l).reduce((x,y)=>x+y,0) + l*DG.GX);
