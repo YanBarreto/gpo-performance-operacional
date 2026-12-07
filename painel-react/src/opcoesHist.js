@@ -150,7 +150,7 @@ export function evolucaoHist(d, vis = { dia: true, mes: true, tend: true, todos:
           markLine: { silent: true, symbol: 'none', lineStyle: { color: '#000', width: 1.4, type: [6, 4] }, label: { position: 'insideEndTop', color: '#000', formatter: 'ref. ' + num(d.ref * 100, 0) + '%' }, data: [{ yAxis: d.ref }] } }
   ];
   /* média do mês: pontos no centro das semanas de cada mês, ligados em tracejado, com o valor */
-  if (vis.mes && mensal.some(v => v != null)) series.push({ id: 'mes', type: 'line', connectNulls: true, symbol: 'circle', symbolSize: 5, z: 4, lineStyle: { color: AMBAR, width: 1.6, type: [6, 4] }, itemStyle: { color: AMBAR },
+  if (vis.mes && mensal.some(v => v != null)) series.push({ id: 'mes', type: 'line', connectNulls: true, symbol: 'circle', symbolSize: 2, z: 4, lineStyle: { width: 0 }, itemStyle: { color: 'rgba(0,0,0,0)', borderWidth: 0 },   // só o rótulo (o rótulo precisa de um símbolo invisível) do valor, sem linha
     label: { show: true, position: 'top', color: AMBAR, fontSize: 11, fontWeight: 600, textBorderColor: '#fff', textBorderWidth: 3, formatter: p => num(p.value * 100, 0) + '%' }, data: mensal });
   if (tend && vis.tend) series.push({ id: 'tend', type: 'line', xAxisIndex: 1, symbol: 'none', z: 4, lineStyle: { color: AZUL, width: 1.5, type: 'dotted' },
     data: [[tend.i0, prender(tend.a0 + tend.b * tend.i0)], [tend.i1, prender(tend.a0 + tend.b * tend.i1)]] }, { id: 'tendTxt', type: 'scatter', xAxisIndex: 1, symbolSize: 1, silent: true, z: 5, itemStyle: { color: 'transparent' },

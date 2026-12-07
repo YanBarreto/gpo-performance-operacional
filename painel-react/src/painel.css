@@ -34,3 +34,5 @@
 .lc-b:hover{border-color:#276342;background:#f3f8f4}.lc-b:focus-visible{outline:2px solid #276342;outline-offset:1px}
 .lc-b[aria-pressed=false]{background:#f4f5f2;color:#7b8079;border-style:dashed}.lc-b[aria-pressed=false] i{opacity:.35}
 .lc-b i{flex:none;display:inline-block;width:16px;height:0;border-top:2px solid #276342}
+
+.lc-b i.lg-m{width:auto;height:auto;border:0;background:none}.lc-b i.lg-m::before{content:'%';font-weight:700;font-size:12px;line-height:1;color:var(--amber-600,#c47f0a)}
