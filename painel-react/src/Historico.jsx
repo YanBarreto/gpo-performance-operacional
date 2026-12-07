@@ -50,9 +50,9 @@ function Ranking({ d, itens }) {
   const mx = 1, Q = quartisRanking(itens, d.ref);   // eixo fixo em 0–100%
   return <>
     <div className="rk-leg"><span className="rk-refk" />Referência {num(d.ref * 100, 0)}%<span className="rk-qh">Coletas</span></div>
-    <div className="rk">{itens.map((i, n) => <div className="rk-r" key={i.nome}><span className={'rk-p' + (Q ? ' q' + (Q.qs[n] + 1) : '')} title={Q ? QUARTIS[Q.qs[n]].join(' · ') : undefined}>{n + 1}</span><span className="rk-n" title={i.nome}>{i.nome}</span>
+    <div className="rk">{itens.map((i, n) => <div className={'rk-r' + (Q ? ' c-q' : '')} key={i.nome}><span className="rk-p">{n + 1}</span>{Q && <span className="rk-qt" title={QUARTIS[Q.qs[n]].join(' · ')}><b className={'q' + (Q.qs[n] + 1)}>{QUARTIS[Q.qs[n]][0]}</b></span>}<span className="rk-n" title={i.nome}>{i.nome}</span>
       <div className="rk-c"><div className="rk-t"><i style={{ width: i.wt / mx * 100 + '%', background: i.cor }} /><span className="rk-v" style={{ left: `calc(${i.wt / mx * 100}% + 6px)` }}>{pct(i.wt)}</span><b className="rk-ref" style={{ left: d.ref / mx * 100 + '%' }} /></div></div><span className="rk-q" title="Quantidade de coletas">{num(i.base, 0)}</span></div>)}</div>
-    {Q && <p className="rk-nota"><span className="rk-qs">{QUARTIS.map((x, k) => <span key={x[0]} title={x[1] + ' · ' + x[2]}><i className={'q' + (k + 1)} />{x[0]} {x[2].toLowerCase()}</span>)}</span>
+    {Q && <p className="rk-nota"><span className="rk-qs"><strong>Quartis</strong>{QUARTIS.map((x, k) => <span key={x[0]} title={x[1] + ' · ' + x[2]}><b className={'q' + (k + 1)}>{x[0]}</b>{x[2].toLowerCase()}</span>)}</span>
       {Q.m1 - Q.atual > 0.0005 ? <>Se as demais igualassem a média do Q1 ({pct(Q.m1)}), o total iria de {pct(Q.atual)} para {pct(Q.depois)}.</> : null}</p>}
   </>;
 }
