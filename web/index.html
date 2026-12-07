@@ -2705,7 +2705,7 @@ function distMulti(K, fmtV){   // fmtV(v) → texto do valor (ex.: "10.421 colet
   if(K.byCod['NC']) rows.push({ cod:'NC', g:'X', fam:'', det:'Não classificado', v:K.byCod['NC'], p:K.byCod['NC']/K.base });
   const run = (i, key) => { let n = 1; while(i+n < rows.length && key(rows[i+n]) === key(rows[i]) && rows[i+n].g === rows[i].g) n++; return n; };
   const igual = (i, key) => i>0 && key(rows[i-1]) === key(rows[i]) && rows[i-1].g === rows[i].g;
-  const kg = r => r.g, kf = r => r.fam, mxD = Math.max(0.01, ...rows.map(r => r.p)) * 1.5;   // escala com folga à direita para o percentual na ponta da barra (mesmo formato do ranking)
+  const kg = r => r.g, kf = r => r.fam, mxD = 1;   // eixo fixo em 0–100%: a barra cheia equivale a 100% da base
   const trs = rows.map((r,i) => {
     const gCell = (i>0 && rows[i-1].g === r.g) ? '' : `<td class="dg" rowspan="${run(i,kg)}" style="border-left:5px solid ${GCOR[r.g]}">${GRUPOS[r.g]}</td>`;
     let fCell = '', span = 2;
