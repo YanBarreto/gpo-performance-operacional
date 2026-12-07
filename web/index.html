@@ -866,6 +866,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 .dg-quadro{max-height:none}#arv-slot:fullscreen{background:#f6f7f5;padding:12px;overflow:auto}
 .dg-b{padding:0 8px;gap:6px}.dg-ac button{width:18px;height:18px;font-size:11px}.dg-tipo{font-size:9px;padding:1px 4px}.dg-p{width:12px;height:12px;margin-top:-6px}.dg-pout{right:-7px}.dg-pin{left:-11px}.dg-v .dg-pout{bottom:-7px;margin-left:-6px}.dg-v .dg-pin{top:-11px;margin-left:-6px}
 .dg-b{padding:0 6px;gap:4px;border-left-width:4px}.dg-nome,.dg-edit{font-size:11px}.dg-b.l0{font-size:11px}.dg-ac button{width:16px;height:16px;font-size:10px}.dg-p{width:10px;height:10px;margin-top:-5px;border-width:2px}.dg-pout{right:-6px}.dg-pin{left:-9px}.dg-v .dg-pout{bottom:-6px;margin-left:-5px}.dg-v .dg-pin{top:-9px;margin-left:-5px}
+.dg-nome{padding-right:0}.dg-ac{position:absolute;right:2px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.96);padding:0 1px;border-radius:3px;box-shadow:0 0 0 1px #d4d7d2}.dg-b.l0 .dg-ac{background:rgba(232,241,236,.97)}
 </style>
 <script src="config.js"></script>
 <script src="gpo-supabase.js"></script>
@@ -1850,22 +1851,26 @@ function dgLayout(){
   const soltasA = ar.filter(a=>!dono(a)), soltasS = sb.filter(x=>!aid.has(x.areaId));
   let uLivre = null;
   if(soltasA.length || soltasS.length){ uLivre = u; u += .6; soltasA.forEach(a=>area(a,'')); soltasS.forEach(x=>{ caixas.push({n:'subareas',l:2,id:x.id,d:x,p:u}); u++; }); }
-  const W = DG.W, H = DG.H, TOP = 26;
-  const passo = V ? W+DG.GY+8 : H+DG.GY;
-  caixas.forEach(b => { if(V){ b.x = DG.PAD + 96 + b.p*passo; b.y = TOP + DG.PAD + b.l*(H+64); } else { b.x = DG.PAD + b.l*(W+DG.GX); b.y = TOP + DG.PAD + b.p*passo; } });
-  const tw = V ? DG.PAD*2 + 96 + Math.max(u,1)*passo : DG.PAD*2 + 3*W + 2*DG.GX, th = V ? TOP + DG.PAD*2 + 3*H + 2*64 : TOP + DG.PAD*2 + Math.max(u,1)*passo;
-  return { caixas, lig, uLivre, passo, V, w: tw, h: th };
+  const H = DG.H, TOP = 26;
+  const ctx = dgLayout._c || (dgLayout._c = document.createElement('canvas').getContext('2d')), fam = getComputedStyle(document.body).fontFamily;
+  caixas.forEach(b => { ctx.font = (b.l===0?'700 ':'400 ')+'11px '+fam; let t = ctx.measureText(b.d.nome).width; if(b.n==='subareas' && (b.d.tipo||'Subárea')!=='Subárea') t += 56; b.w = Math.max(64, Math.ceil(t)+24); });
+  const colW = [0,1,2].map(l => Math.max(70, ...caixas.filter(b=>b.l===l).map(b=>b.w))), cellW = Math.max(...colW);
+  const colX = [0,1,2].map(l => DG.PAD + colW.slice(0,l).reduce((x,y)=>x+y,0) + l*DG.GX);
+  const passo = V ? cellW+DG.GY+8 : H+DG.GY;
+  caixas.forEach(b => { if(V){ b.x = DG.PAD + 96 + b.p*passo + (cellW-b.w)/2; b.y = TOP + DG.PAD + b.l*(H+64); } else { b.x = colX[b.l]; b.y = TOP + DG.PAD + b.p*passo; } });
+  const tw = V ? DG.PAD*2 + 96 + Math.max(u,1)*passo : DG.PAD*2 + colW.reduce((x,y)=>x+y,0) + 2*DG.GX, th = V ? TOP + DG.PAD*2 + 3*H + 2*64 : TOP + DG.PAD*2 + Math.max(u,1)*passo;
+  return { caixas, lig, uLivre, passo, V, colX, colW, w: tw, h: th };
 }
 function dgHTML(){
   const L = dgLayout(), V = L.V, por = Object.fromEntries(L.caixas.map(b=>[b.n+'|'+b.id,b]));
   const caminhos = L.lig.map(k => { const a = por[(k.n==='areas'?'clientes':'areas')+'|'+k.de], b = por[k.n+'|'+k.para]; if(!a||!b) return '';
     let d, mx, my;
-    if(V){ const x1=a.x+DG.W/2, y1=a.y+DG.H, x2=b.x+DG.W/2, y2=b.y; my=(y1+y2)/2; mx=(x1+x2)/2; d=`M${x1} ${y1} C${x1} ${my} ${x2} ${my} ${x2} ${y2}`; }
-    else { const x1=a.x+DG.W, y1=a.y+DG.H/2, x2=b.x, y2=b.y+DG.H/2; mx=(x1+x2)/2; my=(y1+y2)/2; d=`M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`; }
+    if(V){ const x1=a.x+a.w/2, y1=a.y+DG.H, x2=b.x+b.w/2, y2=b.y; my=(y1+y2)/2; mx=(x1+x2)/2; d=`M${x1} ${y1} C${x1} ${my} ${x2} ${my} ${x2} ${y2}`; }
+    else { const x1=a.x+a.w, y1=a.y+DG.H/2, x2=b.x, y2=b.y+DG.H/2; mx=(x1+x2)/2; my=(y1+y2)/2; d=`M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`; }
     return `<g class="dg-lig"><path d="${d}"/><g class="dg-cut" data-n="${k.n}" data-id="${esc(k.para)}" transform="translate(${mx} ${my})" role="button" aria-label="Desfazer esta conexão"><title>Desfazer conexão</title><circle r="9"/><path d="M-3.5 -3.5 L3.5 3.5 M3.5 -3.5 L-3.5 3.5"/></g></g>`; }).join('');
   const aviso = k => k.n==='subareas' ? (k.d.tipo||'Subárea') : DG_NIV[k.l][1];
   const caixas = L.caixas.map(b => { const d = b.d, sel = UI.dgSel===b.n+'|'+b.id, cor = b.l===0?'c':b.l===1?'a':'s';
-    return `<div class="dg-b l${b.l} ${sel?'sel':''}" data-n="${b.n}" data-id="${esc(b.id)}" data-l="${b.l}" style="left:${b.x}px;top:${b.y}px;width:${DG.W}px;height:${DG.H}px" tabindex="0" aria-label="${esc(aviso(b)+': '+d.nome)}">
+    return `<div class="dg-b l${b.l} ${sel?'sel':''}" data-n="${b.n}" data-id="${esc(b.id)}" data-l="${b.l}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${DG.H}px" tabindex="0" aria-label="${esc(aviso(b)+': '+d.nome)}">
       ${b.l>0?'<i class="dg-p dg-pin" data-porta="in" title="Arraste até a caixa do nível acima para conectar"></i>':''}
       ${b.n==='subareas' && (d.tipo||'Subárea')!=='Subárea' ? `<span class="dg-tipo ${cor}">${esc(d.tipo)}</span>` : ''}
       <span class="dg-nome" title="Duplo clique para renomear">${esc(d.nome)}</span>
@@ -1874,7 +1879,7 @@ function dgHTML(){
   const NQ = [S.clientes.length, S.areas.length, S.subareas.length], TOP = 26, HV = DG.H+64;
   const cab = DG_NIV.map((n,i)=> V
     ? `<div class="dg-faixa f${i}" style="left:0;top:${i===0?0:TOP+DG.PAD+i*HV-32}px;width:${L.w}px;height:${i===0?TOP+DG.PAD+HV-32:HV}px"><span class="dg-fx dg-fxv">${n[1]} · ${NQ[i]}</span></div>`
-    : `<div class="dg-faixa f${i}" style="top:0;left:${i===0?0:DG.PAD+i*(DG.W+DG.GX)-DG.GX/2}px;height:${L.h+24}px;width:${i===0?DG.PAD+DG.W+DG.GX/2:i===2?L.w-(DG.PAD+2*(DG.W+DG.GX)-DG.GX/2):DG.W+DG.GX}px"><span class="dg-fx">${n[1]} · ${NQ[i]}</span></div>`).join('');
+    : `<div class="dg-faixa f${i}" style="top:0;left:${i===0?0:L.colX[i]-DG.GX/2}px;height:${L.h+24}px;width:${(i===2?L.w:L.colX[i]+L.colW[i]+DG.GX/2)-(i===0?0:L.colX[i]-DG.GX/2)}px"><span class="dg-fx">${n[1]} · ${NQ[i]}</span></div>`).join('');
   const solto = L.uLivre!=null ? (V ? `<div class="dg-solto dg-soltov" style="left:${DG.PAD+96+L.uLivre*L.passo-8}px;height:${L.h}px"><span>Sem conexão</span></div>` : `<div class="dg-solto" style="top:${26+DG.PAD+L.uLivre*L.passo-4}px;width:${L.w}px"><span>Sem conexão — arraste até a caixa do nível acima</span></div>`) : '';
   const vazio = !L.caixas.length ? '<div class="dg-vazio"><b>Nenhuma caixa ainda.</b><br>Use “+ Cliente” para começar.</div>' : '';
   const ori = `<div class="seg" role="group" aria-label="Orientação do diagrama"><button type="button" data-act="dg-ori" data-v="h" aria-pressed="${!V}">Horizontal</button><button type="button" data-act="dg-ori" data-v="v" aria-pressed="${V}">Vertical</button></div>`;
@@ -1892,7 +1897,7 @@ function dgAltura(){ const q = $('#dg-quadro'); if(q) q.style.height = Math.max(
 if(!window._dgRz){ window._dgRz = true; const rz = () => { if($('#dg-quadro')){ dgAltura(); if(UI.dgAuto!==false) dgAjusta(); } }; addEventListener('resize', rz); document.addEventListener('fullscreenchange', () => setTimeout(rz, 60)); }
 function dgAjusta(){
   const q = $('#dg-quadro'); if(!q) return; const t = q.querySelector('.dg-tela'); if(!t) return;
-  const z = Math.min(1.25, (q.clientWidth-12)/+t.dataset.w, (q.clientHeight-12)/+t.dataset.h);
+  const z = Math.min(1.6, (q.clientWidth-12)/+t.dataset.w, (q.clientHeight-12)/+t.dataset.h);
   UI.dgAuto = true; dgZoomSet(z, 0, 0); q.scrollLeft = 0; q.scrollTop = 0;
 }
 function dgRedesenha(){ const q = $('#dg-quadro'), sx = q?q.scrollLeft:0, sy = q?q.scrollTop:0, slot = $('#arv-slot'); if(!slot) return; slot.innerHTML = dgHTML(); const n = $('#dg-quadro'); if(n){ n.scrollLeft = sx; n.scrollTop = sy; } dgLigar(); const t = $('.cfg-menu button[data-v="estrutura"] .n'); if(t) t.textContent = S.clientes.length+S.areas.length+S.subareas.length; }
@@ -1945,7 +1950,7 @@ function dgLigar(){
     if(!d.on){ if(Math.hypot(e.clientX-d.x0, e.clientY-d.y0) < 5) return; d.on = true; q.classList.add('arrastando'); d.el.classList.add('indo');
       const tela = q.querySelector('.dg-tela'); d.linha = document.createElementNS('http://www.w3.org/2000/svg','path'); d.linha.setAttribute('class','dg-fio'); q.querySelector('.dg-svg').appendChild(d.linha); d.tela = tela; }
     const Z = UI.dgZoom||1, r = d.tela.getBoundingClientRect(), px = (e.clientX-r.left)/Z, py = (e.clientY-r.top)/Z, bx = d.el.offsetLeft, by_ = d.el.offsetTop;
-    const V = UI.dgOri==='v', ent = d.porta==='in', sx = V ? bx+DG.W/2 : (ent ? bx : bx+DG.W), sy = V ? (ent ? by_ : by_+DG.H) : by_+DG.H/2;
+    const V = UI.dgOri==='v', ent = d.porta==='in', sx = V ? bx+d.el.offsetWidth/2 : (ent ? bx : bx+d.el.offsetWidth), sy = V ? (ent ? by_ : by_+DG.H) : by_+DG.H/2;
     d.linha.setAttribute('d', V ? `M${sx} ${sy} C${sx} ${(sy+py)/2} ${px} ${(sy+py)/2} ${px} ${py}` : `M${sx} ${sy} C${(sx+px)/2} ${sy} ${(sx+px)/2} ${py} ${px} ${py}`);
     const alvoEl = document.elementFromPoint(e.clientX, e.clientY), t = alvoEl && alvoEl.closest && alvoEl.closest('.dg-b');
     q.querySelectorAll('.dg-b.alvo').forEach(x=>x.classList.remove('alvo')); d.alvo = null;
@@ -4006,7 +4011,7 @@ document.addEventListener('click', e => {
     case 'foto-rem': UI.crudFoto=''; fotoPrevia(); break;
     case 'planta-rem': UI.crudPlanta=''; UI.plantaMsg=''; render(); break;
     case 'crud-edit': UI.crudNew=''; UI.plantaMsg=''; UI.crudEdit[b.dataset.n]=b.dataset.id; UI.crudPlanta=undefined; UI.crudFoto=undefined; render(); $('[data-crudform]')?.scrollIntoView({block:'center'}); break;
-    case 'dg-ori': UI.dgOri = b.dataset.v; dgRedesenha(); { const q = $('#dg-quadro'), c0 = $('.dg-b.l0'); if(q && c0) q.scrollLeft = Math.max(0, c0.offsetLeft + DG.W/2 - q.clientWidth/2); } break;
+    case 'dg-ori': UI.dgOri = b.dataset.v; dgRedesenha(); { const q = $('#dg-quadro'), c0 = $('.dg-b.l0'); if(q && c0) q.scrollLeft = Math.max(0, c0.offsetLeft + c0.offsetWidth/2 - q.clientWidth/2); } break;
     case 'dg-z': case 'dg-z1': case 'dg-fit': case 'dg-tela': case 'dg-novo': case 'dg-add': case 'dg-del': case 'dg-tipo': dgAcao(a, b); break;
     case 'crud-del': { const n=b.dataset.n, id=b.dataset.id, item=by(n,id), nomeItem=item && (item.nome||item.numero||item.cod||'');
       if(inUse(n,id)) { alert('Não é possível excluir: o registro está em uso (apontamentos, rotinas ou outros cadastros).'); break; }
