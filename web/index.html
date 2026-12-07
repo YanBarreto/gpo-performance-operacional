@@ -1219,13 +1219,12 @@ async function entrarPelaApi(usuario){
 }
 
 /* ---------- entrada: formas de login da API ou, sem API, matrícula + senha (Supabase) ---------- */
-const GATE = { passo:'ms', email:'', espera:0, info:null };   // entrada padrão: só o botão Microsoft
+const GATE = { passo:'op', email:'', espera:0, info:null };   // entrada padrão: todas as formas de entrar numa lista
 function mostrarGate(msg){
   let g = $('#gate'); if(!g){ g = document.createElement('div'); g.id = 'gate'; document.body.appendChild(g); }
   g.style.cssText = 'position:fixed;inset:0;z-index:100;background:#1f5036;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
   const entraOn = API.on && API.provedores.some(p => p.tipo==='entra_id' && p.habilitado);
   if(!API.on) GATE.passo = 'supabase';
-  else if(GATE.passo==='ms' && !entraOn) GATE.passo = 'op';   // sem Microsoft habilitada, vai direto à lista
   const volta = API.on ? '<button class="btn" type="button" id="gate-volta" style="align-self:flex-start">‹ Outras formas de entrada</button>' : '';
   const F = {
     ms: () => `<p class="muted" style="margin:0">Entre com sua conta Microsoft corporativa.</p>
@@ -1236,11 +1235,11 @@ function mostrarGate(msg){
     op: () => {
       const SUB = { senha:'Conta local do administrador', ldap:'Usuário e senha da rede Windows (Active Directory)',
                     email_codigo:'Código temporário enviado ao seu e-mail corporativo', entra_id:'Entrada integrada com a conta Microsoft corporativa' };
-      const GL = { senha:'A', ldap:'R', email_codigo:'@', entra_id:'M' };
+      const MS = '<svg width="18" height="18" viewBox="0 0 21 21" aria-hidden="true"><rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/><rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/></svg>';
+      const GL = { senha:'A', ldap:'R', email_codigo:'@', entra_id:MS };
       const ops = API.provedores.map(p => `<button class="gate-op ${p.ordem===1?'pri':''}" type="button" data-prov="${p.tipo}" ${p.habilitado?'':'disabled'}>
           <span class="gi">${GL[p.tipo]||'·'}</span><span><b>${esc(p.rotulo)}</b><small>${p.habilitado ? (SUB[p.tipo]||'') : 'Não habilitado'}</small></span></button>`).join('');
-      return `${entraOn?'<button class="btn" type="button" id="gate-volta-ms" style="align-self:flex-start">‹ Entrar com a Microsoft</button>':''}
-        <p class="muted" style="margin:0">Escolha como entrar.</p>${ops}
+      return `<p class="muted" style="margin:0">Escolha como entrar.</p>${ops}
         <button class="btn" type="button" data-prov="supabase" style="align-self:flex-start">Entrar por matrícula (modo direto)</button>`;
     },
     senha: () => `${volta}<p class="muted" style="margin:0"><b>Senha do administrador</b> — conta local do sistema.</p>
@@ -4482,7 +4481,7 @@ document.addEventListener('click', e => {
     case 'cfgtab': UI.cfgTab = b.dataset.v; render(); carregarCfg(UI.cfgTab); break;
     case 'docstab': UI.docsTab = b.dataset.v; render(); window.scrollTo(0,0); break;
     case 'cfg-reload': carregarCfg(b.dataset.v || UI.cfgTab, true); toast('Atualizando…'); break;
-    case 'cfg-login': GATE.passo = 'ms'; mostrarGate(); break;
+    case 'cfg-login': GATE.passo = 'op'; mostrarGate(); break;
     case 'smtp-save': smtpSalvar(); break;
     case 'smtp-test': smtpTestar(); break;
     case 'entra-save': entraSalvar(); break;
