@@ -108,6 +108,7 @@ function Evolucao({ d }) {
   if (!d.itens.length) return <div className="empty">Sem dados para este filtro.</div>;
   const filtrado = d.diasTodos && d.diasTodos.length > 1, temMes = d.itens.some(i => i.mv != null);
   return <div className="lchart">
+    <ResumoDias d={d} />
     <div className="lc-leg" role="group" aria-label="Séries do gráfico">
       <Bt vis={vis} setVis={setVis} k="dia" cls="lg-w">{d.dias.length > 1 ? (filtrado ? 'Diário (filtro)' : 'Diário') : 'Semanal'}</Bt>
       {filtrado && <Bt vis={vis} setVis={setVis} k="todos" cls="lg-f">Diário sem filtro</Bt>}
@@ -115,7 +116,6 @@ function Evolucao({ d }) {
       {tend && <Bt vis={vis} setVis={setVis} k="tend" cls="lg-t">Tendência ({tend.b >= 0 ? '+' : ''}{num(tend.b * 100, 2)} p.p./semana · R² {num(tend.r2, 2)})</Bt>}</div>
     <Chart option={option} height={226} label="Evolução das Horas Produtivas" />
     <Niveis itens={d.itens} nomes={['Semana', 'Mês', 'Ano']} />
-    <ResumoDias d={d} />
   </div>;
 }
 
@@ -144,8 +144,8 @@ export default function Historico({ d }) {
       <Kpi l="Coletas" v={num(k.base, 0)} c={<span title={k.origem}>{k.periodo}</span>} />
     </div>
     <Capitulo n="1" titulo="Para onde vai o tempo">
-      <h3 className="sub">Distribuição por situação (método Solomon)</h3><div className="card"><Distribuicao d={d} /></div>
-      {d.abaixoKpi ? <div style={{ marginTop: 'var(--space-3)' }} dangerouslySetInnerHTML={{ __html: d.abaixoKpi }} /> : null}
+      <h3 className="sub">Distribuição por situação (método Solomon)</h3><div className="card"><Distribuicao d={d} />
+        {d.abaixoKpi ? <div className="pa-junta" dangerouslySetInnerHTML={{ __html: d.abaixoKpi }} /> : null}</div>
     </Capitulo>
     <Capitulo n="2" titulo="Como evoluiu">
       <h3 className="sub">Horas Produtivas por dia e tendência</h3><div className="card"><Evolucao d={d} /></div>

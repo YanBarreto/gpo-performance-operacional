@@ -982,8 +982,8 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 </style>
 <script src="config.js"></script>
 <script src="gpo-supabase.js"></script>
-<script src="precisao-amostral.js?v=3"></script>
-<link rel="stylesheet" href="painel-react/painel.css?v=75">
+<script src="precisao-amostral.js?v=4"></script>
+<link rel="stylesheet" href="painel-react/painel.css?v=77">
 </head>
 <body>
 <div class="app">
@@ -1002,7 +1002,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 </div></div>
 <div class="toast" id="toast" hidden role="status"></div>
 
-<script src="painel-react/painel.js?v=75"></script>
+<script src="painel-react/painel.js?v=77"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -1613,6 +1613,7 @@ function render(){
   if(UI.view==='painel' || (UI.view==='apontamentos' && !UI.draft && UI.mapAp))
     html = `<div class="withmap ${mapaAberto()?(UI.view==='painel' && UI.mapGrande?'grande':''):'nomap'}"><div class="wm-data">${html}</div><aside class="wm-map">${mapaLateral()}</aside></div>`;
   $('#main').innerHTML = html;
+  alinharMapa();
   { const slot = $('#hi-slot'); if(slot) PainelReact.montarHistorico(slot, UI.hiDados); }
   { const slot = $('#mapslot'); if(slot && mapaECharts() && !slot.classList.contains('plantaslot')) PainelReact.montarMapa(slot, {}, acoesMapa); }
   const fs = $('#fpside');   // filtros na barra superior da coluna principal
@@ -3652,6 +3653,17 @@ function mapaChips(){
   if(!UI.mapSel.length) return '';
   return `<div class="banner"><b>Filtro do mapa:</b> ${UI.mapSel.map(esc).join(', ')} <span class="tools" style="display:inline-flex;margin-left:8px"><button class="btn s" data-act="map-clear">Limpar seleção</button>${UI.view!=='painel'?'<button class="btn s" data-act="nav" data-v="mapa">Ver mapa de calor</button>':''}</span></div>`;
 }
+/* painel: o topo do mapa acompanha o topo dos indicadores (a coluna do mapa começa abaixo do título da página) */
+function alinharMapa(){
+  const m = document.querySelector('.wm-map'); if(!m) return;
+  m.style.marginTop = '';
+  const k = UI.view==='painel' ? document.querySelector('.wm-data .grid.k') : null;
+  if(!k || innerWidth <= 1100 || UI.mapGrande) return;
+  const d = k.getBoundingClientRect().top - m.parentElement.getBoundingClientRect().top;   // posição natural da coluna = topo da grade (o mapa é sticky)
+  if(d > 0) m.style.marginTop = d + 'px';
+}
+addEventListener('resize', alinharMapa);
+let _alM = 0; new MutationObserver(() => { cancelAnimationFrame(_alM); _alM = requestAnimationFrame(alinharMapa); }).observe(document.getElementById('main') || document.body, { childList:true, subtree:true });   // a coluna de dados também muda sem redesenhar a página (carga da base)
 function mapaPainel(){ return mapaChips(); }
 const mapaAberto = () => UI.view==='apontamentos' ? !!UI.mapAp : UI.mapOpen;   // no apontamento diário a tabela tem prioridade
 function mapaLateral(){
