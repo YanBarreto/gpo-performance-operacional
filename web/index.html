@@ -522,6 +522,12 @@ table.cad td.nw{white-space:nowrap}
 .pick:hover span{border-color:var(--primary);background:var(--primary-subtle)}
 .pick input:checked+span{background:var(--primary);border-color:var(--primary);color:var(--on-primary);font-weight:700}
 .pick input:focus-visible+span{outline:2px solid var(--focus-ring);outline-offset:2px}
+.pk legend.rot{display:flex;align-items:center;gap:var(--space-3);float:none;width:auto}.grid.form .pk legend.rot+*{clear:none}
+.pk-t{font-weight:700}.pk-n{font:var(--text-label);color:var(--ink-muted);background:var(--neutral-100,#f1f3ef);border-radius:var(--radius-full);padding:1px 10px}.pk-n.on{background:var(--primary-subtle);color:var(--primary)}.pk-n b{font-weight:700}
+.pk-ac{margin-left:auto;display:inline-flex;gap:var(--space-1)}.pk-b{border:0;background:none;color:var(--primary);font:var(--text-label);padding:2px 8px;border-radius:var(--radius-sm);cursor:pointer;text-decoration:underline;text-underline-offset:2px}.pk-b:hover{background:var(--primary-subtle)}.pk-b:focus-visible{outline:2px solid var(--focus-ring)}
+.pk-d{display:none}.pk .picks{margin-top:var(--space-2)}.pick span{gap:6px}.pick span::before{content:"";width:12px;height:12px;border-radius:50%;border:1.5px solid var(--neutral-500);box-sizing:border-box;flex:0 0 12px}
+.pick input:checked+span::before{border-color:#fff;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.4 2.4 4.6-5' fill='none' stroke='%231f5036' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/10px no-repeat}
+@media(min-width:1000px){.grid.form[data-crudform=contratos]{grid-template-columns:1.1fr 1.7fr 1fr 1fr 1.4fr}}
 .barra-form{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);margin-top:var(--space-4);padding-top:var(--space-3);border-top:1px solid var(--border)}
 .barra-form .muted{margin-left:auto}
 [aria-invalid=true]{border-color:var(--danger)}
@@ -1744,6 +1750,8 @@ function fotoPrevia(){   // atualiza só a prévia, para não perder o que foi d
   box.innerHTML = avatar({nome}, UI.crudFoto);
   const rem = $('#fotoRem'); if(rem) rem.hidden = !temFoto(UI.crudFoto);
 }
+function pickResumo(n, t){ return n ? `<b>${n}</b> de ${t} marcada${n>1?'s':''}` : 'Todas · sem restrição'; }
+function pickAtualiza(fs){ const ins=[...fs.querySelectorAll('.picks input')], n=ins.filter(i=>i.checked).length, el=fs.querySelector('[data-pkn]'); if(el){ el.innerHTML = pickResumo(n, ins.length); el.classList.toggle('on', n>0); } }
 function campoCrud(n, c, ed){
   const v = ed ? (ed[c.k] ?? '') : '';
   const lab = `<label class="f ${c.t==='area'?'larga':''}">${esc(c.l)}${c.req?' <span class="req" title="Obrigatório">*</span>':''}`;
@@ -1761,7 +1769,7 @@ function campoCrud(n, c, ed){
       <div id="plantaMsg" class="plantamsg">${UI.plantaMsg||''}</div>
       ${atual && atual.startsWith('<svg') ? `<div class="plantaprev" id="plantaPrev">${atual}</div>` : (atual ? `<img id="plantaPrev" class="plantaprev" alt="Planta" src="${atual}">` : '<div id="plantaPrev" hidden></div>')}</div>`; }
   if(c.t==='multi'){ const sel = new Set(Array.isArray(ed&&ed[c.k]) ? ed[c.k] : []), itens = c.o();
-    return `<fieldset class="larga bloco"><legend class="rot">${esc(c.l)}</legend><div class="muted">${esc(c.dica||'')}</div>
+    return `<fieldset class="larga bloco pk"><legend class="rot"><span class="pk-t">${esc(c.l)}</span><span class="pk-n" data-pkn aria-live="polite">${pickResumo(sel.size, itens.length)}</span>${itens.length>1?`<span class="pk-ac"><button type="button" class="pk-b" data-act="pick-all">Marcar todas</button><button type="button" class="pk-b" data-act="pick-none">Limpar</button></span>`:''}</legend><div class="muted pk-d">${esc(c.dica||'')}</div>
       <div data-k="${c.k}" data-multi="1" class="picks">${itens.length ? itens.map(o=>`<label class="pick"><input type="checkbox" value="${esc(o.id)}" ${sel.has(o.id)?'checked':''}><span>${esc(o.nome)}</span></label>`).join('') : vazio('Nada cadastrado.')}</div></fieldset>`; }
   if(c.ro) return `${lab}<input data-k="${c.k}" value="${esc(v)}" readonly></label>`;
   if(c.t==='sel') return `${lab}<select data-k="${c.k}">${c.o().replace(`value="${esc(v)}"`,`value="${esc(v)}" selected`)}</select></label>`;
@@ -2007,12 +2015,12 @@ function dgEmpilha(L, paiDe){
   const por = new Map(L.caixas.map(b=>[b.n+'|'+b.id,b])), filhos = new Map(), comPai = new Set();
   L.lig.forEach(k => { const pk = paiDe(k), ck = k.n+'|'+k.para; if(!por.has(pk) || !por.has(ck)) return; if(!filhos.has(pk)) filhos.set(pk,[]); filhos.get(pk).push(por.get(ck)); comPai.add(ck); });
   const IND = 22, GXE = 28, raizes = L.caixas.filter(b=>b.l===0).sort((a,b)=>a.p-b.p), soltas = L.caixas.filter(b=>b.l>0 && !comPai.has(b.n+'|'+b.id)).sort((a,b)=>a.l-b.l || a.p-b.p);
-  let x = DG.PAD, maxY = 0, soltoX = null;
+  let x = DG.PAD + 34, maxY = 0, soltoX = null;
   const lugar = (b, x0, y, ind) => { b.x = x0 + ind; b.y = y; let w = ind + b.w, ny = y + b.h + (b.l===0 ? 12 : DG.GY);
     (filhos.get(b.n+'|'+b.id) || []).forEach(f => { const r = lugar(f, x0, ny, ind + IND); ny = r.y; w = Math.max(w, r.w); }); return { y: ny, w }; };
   raizes.forEach(r0 => { const r = lugar(r0, x, DG.PAD, 0); maxY = Math.max(maxY, r.y); x += r.w + GXE; });
   if(soltas.length){ soltoX = x; let y = DG.PAD, w = 0; soltas.forEach(b0 => { const r = lugar(b0, x, y, 0); y = r.y; w = Math.max(w, r.w); }); maxY = Math.max(maxY, y); x += w + GXE; }
-  return Object.assign(L, { E:true, seps:[], soltoX, uLivre: soltoX==null ? null : 0, w: Math.max(x - GXE + DG.PAD, 200), h: Math.max(maxY + DG.PAD, 120) });
+  return Object.assign(L, { E:true, fH: DG.PAD + Math.max(0, ...raizes.map(b=>b.h)) + 8, seps:[], soltoX, uLivre: soltoX==null ? null : 0, w: Math.max(x - GXE + DG.PAD, 200), h: Math.max(maxY + DG.PAD, 120) });
 }
 function dgBarra(V, novos){
   const b = (act, ico, txt, ex, tt) => `<button type="button" class="btn s${txt?'':' ib'}" data-act="${act}" ${ex||''} title="${tt}" aria-label="${tt}">${icone(ico)}${txt?`<span>${txt}</span>`:''}</button>`;
@@ -2070,7 +2078,7 @@ function dgHTML(){
       <span class="dg-ac">${b.n==='clientes'?'<button type="button" data-act="dg-ficha" title="Ficha do cliente: logotipo e planta" aria-label="Ficha do cliente">✎</button>':''}${b.tem?`<button type="button" data-act="dg-rec" title="${b.fe?'Expandir':'Recolher'}" aria-label="${b.fe?'Expandir':'Recolher'}" aria-expanded="${!b.fe}">${b.fe?'▸':'▾'}</button>`:''}${b.n==='subareas'?'<button type="button" data-act="dg-tipo" title="Trocar tipo: Subárea / Ativo / Equipamento" aria-label="Trocar tipo">⇄</button>':''}${b.l<2?`<button type="button" data-act="dg-add" title="Adicionar ${b.l===0?'área':'subárea / ativo'} dentro desta caixa" aria-label="Adicionar filho">+</button>`:''}<button type="button" data-act="dg-del" title="Excluir" aria-label="Excluir">✕</button></span>
       ${b.fe?`<span class="dg-oc" title="${b.oc} item(ns) recolhido(s)">+${b.oc}</span>`:''}${b.l<2?'<i class="dg-p dg-pout" data-porta="out" title="Arraste até uma caixa do nível abaixo para conectar · clique para recolher/expandir"></i>':''}</div>`; }).join('');
   const NQ = [S.clientes.length, S.areas.length, S.subareas.length], TOP = 26, HV = DG.H+64;
-  const cab = L.E ? `<div class="dg-faixa f0" style="left:0;top:0;width:${L.w}px;height:${L.LH}px"><span class="dg-fx dg-fxv">Cliente · ${NQ[0]}</span></div><div class="dg-faixa f1" style="left:0;top:${L.LH}px;width:${L.w}px;height:${L.h+24-L.LH}px"><span class="dg-fx dg-fxv">Área · ${NQ[1]} › Subárea · ${NQ[2]}</span></div>` : DG_NIV.map((n,i)=> V
+  const cab = L.E ? `<div class="dg-faixa f0" style="left:0;top:0;width:${L.w}px;height:${L.fH}px"><span class="dg-fx dg-fxv">Cliente · ${NQ[0]}</span></div><div class="dg-faixa f1" style="left:0;top:${L.fH}px;width:${L.w}px;height:${L.h+24-L.fH}px"><span class="dg-fx dg-fxv">Área · ${NQ[1]} › Subárea · ${NQ[2]}</span></div>` : DG_NIV.map((n,i)=> V
     ? `<div class="dg-faixa f${i}" style="left:0;top:${i*L.LH}px;width:${L.w}px;height:${L.LH}px"><span class="dg-fx dg-fxv">${['Cliente','Área','Subárea'][i]} · ${NQ[i]}</span></div>`
     : `<div class="dg-faixa f${i}" style="top:0;left:${i===0?0:L.colX[i]-DG.GX/2}px;height:${L.h+24}px;width:${(i===2?L.w:L.colX[i]+L.colW[i]+DG.GX/2)-(i===0?0:L.colX[i]-DG.GX/2)}px"><span class="dg-fx">${['Cliente','Área','Subárea'][i]} · ${NQ[i]}</span></div>`).join('');
   const solto = L.uLivre!=null ? (V ? `<div class="dg-solto dg-soltov" style="left:${L.E ? L.soltoX-8 : DG.PAD+96+L.uLivre*L.passo-8}px;height:${L.h}px"><span>Sem conexão</span></div>` : `<div class="dg-solto" style="top:${26+DG.PAD+L.uLivre*L.passo-4}px;width:${L.w}px"><span>Sem conexão — arraste até a caixa do nível acima</span></div>`) : '';
@@ -2239,7 +2247,7 @@ function dsHTML(){
       <span class="dg-ac">${b.tem?`<button type="button" data-act="dg-rec" title="${b.fe?'Expandir':'Recolher'}" aria-label="${b.fe?'Expandir':'Recolher'}" aria-expanded="${!b.fe}">${b.fe?'▸':'▾'}</button>`:''}${b.l===0?'<button type="button" data-act="dg-add" title="Adicionar função nesta disciplina" aria-label="Adicionar função">+</button>':''}<button type="button" data-act="dg-del" title="Excluir" aria-label="Excluir">✕</button></span>
       ${b.fe?`<span class="dg-oc" title="${b.oc} função(ões) recolhida(s)">+${b.oc}</span>`:''}${b.l===0?'<i class="dg-p dg-pout" data-porta="out" title="Arraste até uma função para conectar · clique para recolher/expandir"></i>':''}</div>`; }).join('');
   const NQ = [S.disciplinas.length, funcoes().length], NOM = ['Disciplina','Função'];
-  const cab = L.E ? `<div class="dg-faixa f1" style="left:0;top:0;width:${L.w}px;height:${L.LH}px"><span class="dg-fx dg-fxv">${NOM[0]} · ${NQ[0]}</span></div><div class="dg-faixa f2" style="left:0;top:${L.LH}px;width:${L.w}px;height:${L.h+24-L.LH}px"><span class="dg-fx dg-fxv">${NOM[1]} · ${NQ[1]}</span></div>` : NOM.map((t,i)=> V
+  const cab = L.E ? `<div class="dg-faixa f1" style="left:0;top:0;width:${L.w}px;height:${L.fH}px"><span class="dg-fx dg-fxv">${NOM[0]} · ${NQ[0]}</span></div><div class="dg-faixa f2" style="left:0;top:${L.fH}px;width:${L.w}px;height:${L.h+24-L.fH}px"><span class="dg-fx dg-fxv">${NOM[1]} · ${NQ[1]}</span></div>` : NOM.map((t,i)=> V
     ? `<div class="dg-faixa f${i+1}" style="left:0;top:${i*L.LH}px;width:${L.w}px;height:${L.LH}px"><span class="dg-fx dg-fxv">${t} · ${NQ[i]}</span></div>`
     : `<div class="dg-faixa f${i+1}" style="top:0;left:${i===0?0:L.colX[1]-DG.GX/2}px;height:${L.h+24}px;width:${i===0?L.colX[1]-DG.GX/2:L.w-(L.colX[1]-DG.GX/2)}px"><span class="dg-fx">${t} · ${NQ[i]}</span></div>`).join('');
   const solto = L.uLivre!=null ? (V ? `<div class="dg-solto dg-soltov" style="left:${L.E ? L.soltoX-8 : DG.PAD+96+L.uLivre*L.passo-8}px;height:${L.h}px"><span>Sem disciplina</span></div>` : `<div class="dg-solto" style="top:${26+DG.PAD+L.uLivre*L.passo-4}px;width:${L.w}px"><span>Sem disciplina (vale para todas)</span></div>`) : '';
@@ -4449,6 +4457,7 @@ document.addEventListener('click', e => {
     case 'fun-mover': { cfg().funcoes = funcoes().map(f=>f.id===b.dataset.id ? Object.assign({},f,{disciplinaId:b.dataset.disc}) : f); saveCfg(); toast('Função movida'); render(); break; }
     case 'fun-del': { const f=funcoes().find(x=>x.id===b.dataset.id); if(f && confirm('Excluir a função “'+f.nome+'”? Apontamentos já salvos não mudam.')){ cfg().funcoes=funcoes().filter(x=>x.id!==f.id); saveCfg(); render(); } break; }
     case 'crud-save': crudSave(b.dataset.n, !!b.dataset.mais); break;
+    case 'pick-all': case 'pick-none': { const fs = b.closest('fieldset'); fs.querySelectorAll('.picks input').forEach(i => i.checked = b.dataset.act==='pick-all'); pickAtualiza(fs); break; }
     case 'crud-new': UI.crudNew=b.dataset.n; UI.crudEdit[b.dataset.n]=null; UI.crudPlanta=undefined; UI.crudFoto=undefined; UI.crudLogo=undefined; UI.plantaMsg=''; render(); $('[data-crudform] input:not([readonly]), [data-crudform] select')?.focus(); break;
     case 'imp-grupo': UI.impG=b.dataset.v; $$('[data-act=imp-grupo]').forEach(x=>x.setAttribute('aria-pressed', x.dataset.v===UI.impG)); filtrarLista('impactos'); break;
     case 'ir-crit': fecharForms(); UI.critTab=b.dataset.v; go('criterios'); break;
@@ -4690,6 +4699,7 @@ document.addEventListener('change', e => {
   window.addEventListener('online', () => syncNow());
   document.addEventListener('visibilitychange', () => { if(!document.hidden) syncNow(); });
 })();
+document.addEventListener('change', e => { const fs = e.target.closest && e.target.closest('fieldset.pk'); if(fs) pickAtualiza(fs); });
 </script>
 </body>
 </html>
