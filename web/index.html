@@ -983,7 +983,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 <script src="config.js"></script>
 <script src="gpo-supabase.js"></script>
 <script src="precisao-amostral.js?v=4"></script>
-<link rel="stylesheet" href="painel-react/painel.css?v=78">
+<link rel="stylesheet" href="painel-react/painel.css?v=79">
 </head>
 <body>
 <div class="app">
@@ -1002,7 +1002,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 </div></div>
 <div class="toast" id="toast" hidden role="status"></div>
 
-<script src="painel-react/painel.js?v=78"></script>
+<script src="painel-react/painel.js?v=79"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -1621,7 +1621,7 @@ function render(){
   fs.hidden = !FP; fs.innerHTML = FP ? `<button type="button" class="fptoggle" data-act="fp-mobile" aria-expanded="${!!UI.fpMobile}"><span>Filtros${nAt ? ' · '+nAt+(nAt>1?' ativos':' ativo') : ''}</span><i class="chev" aria-hidden="true"></i></button><div class="fpbody${UI.fpMobile?' open':''}">${FP}</div>` : '';   /* o Sair vive no menu do usuário (canto superior direito) */
   ajustaTopo(); ajustaGraficos(); pvIniciar(); rotulaControles();
   window.scrollTo(0,y);
-  $('#foot').textContent = 'Fonte dos dados: ' + (SRV.url ? 'banco compartilhado ('+SRV.url+')' : 'banco local deste dispositivo') + ' · ' + S.apontamentos.length + ' apontamento(s) · APP Performance · KW Brasil';
+  $('#foot').textContent = 'Fonte dos dados: ' + (SRV.url ? 'banco compartilhado ('+SRV.url+')' : 'banco local deste dispositivo') + ' · ' + S.apontamentos.length + (S.apontamentos.length === 1 ? ' apontamento' : ' apontamentos') + ' · APP Performance · KW Brasil';
   syncMap();
   if(UI.view==='apontamentos' && UI.draft) refreshCalc();
 }
@@ -3133,7 +3133,7 @@ function dadosHistorico(x){
   const itens = Array.from({ length:nSem }, (_, i) => String(i+1)).map(k => { const mk = semanaChave(anoRef, k), tem = !!sem[k];
     return { lab:String(+k), g:semanaMes(anoRef, k), w:tem ? (kpiFrom(sem[k]).wt||0) : null, fut:!tem && (+anoRef > hojeW.y || (+anoRef === hojeW.y && +k > hojeW.w)), t:'Semana '+k, mk, mv:mesH[mk] ? kpiFrom(mesH[mk]).wt : null, mt:'Média de '+mk.slice(5)+'/'+mk.slice(0,4) }; });
   return { ref, cores:GCOR, nomesGrupo:GRUPOS, grupos:GRUPOS,
-    kpi:{ wt:K.wt, util:K.util, sup:K.sup, np:K.np, s:K.g.S, n:K.g.N, base:K.base, periodo:'planilha '+fmtN(D.coletasPlanilha,0)+' · app '+fmtN(D.coletasApp,0), origem:origemTexto(D) },
+    kpi:{ wt:K.wt, util:K.util, sup:K.sup, np:K.np, s:K.g.S, n:K.g.N, base:K.base, periodo:'Planilha '+fmtN(D.coletasPlanilha,0)+' · Aplicativo '+fmtN(D.coletasApp,0), origem:origemTexto(D) },
     dist, itens, dias:diario, diasTodos:x.diarioTodos || [], anoRef, areas:grupo(x.itAreas), disciplinas:grupo(x.itDisc) };
 }
 /* =====================================================================
@@ -3324,7 +3324,7 @@ function blocoResultados(){
     if(HIST.key!==qs || (!HIST.dados && !HIST.erro)){ carregarHist(); return '<div class="empty">Carregando a base de dados…</div>'; }
     H = HIST.dados;
     if(!H) aviso = `<div class="banner">${esc(HIST.erro)} Mostrando somente os lançamentos do aplicativo. <button type="button" class="btn s" data-act="hist-retry">Tentar novamente</button></div>`;
-  } else if(soApp) aviso = '<div class="banner">A planilha do histórico não tem filtro por Unidade de negócios, Cliente ou Contrato: com ele ativo, aparecem somente os lançamentos do aplicativo.</div>';
+  } else if(soApp) aviso = '<div class="banner">A planilha do histórico não traz Unidade de negócios, Cliente nem Contrato. Com algum desses filtros ativo, o painel mostra só os lançamentos do aplicativo.</div>';
   if(H){ carregarDias(H); if(histQS() && HIST.base) carregarDias(HIST.base, '', 'diaB'); }
   const A = appComoHist(filtAp(UI.f)), D = unirBases(H, A);
   if(!soApp && avisoPlanilha()) aviso += '<div class="banner">'+avisoPlanilha()+'</div>';
@@ -3336,7 +3336,7 @@ function blocoResultados(){
     <div class="kpi"><div class="l">Taxa de utilização (01+02)</div><div class="v">${fmtP(K.util)}</div><div class="c">Trabalhando + Planejando</div></div>
     <div class="kpi S"><div class="l">Tempo suplementar (03–10)</div><div class="v">${fmtP(K.sup)}</div><div class="c">${fmtN(K.g.S,0)} coletas</div></div>
     <div class="kpi N"><div class="l">Não produtivo (11–12)</div><div class="v">${fmtP(K.np)}</div><div class="c">${fmtN(K.g.N,0)} coletas</div></div>
-    <div class="kpi"><div class="l">Coletas</div><div class="v">${fmtN(K.base,0)}</div><div class="c" title="${origemTexto(D)}">planilha ${fmtN(D.coletasPlanilha,0)} · app ${fmtN(D.coletasApp,0)}</div></div></div>`;
+    <div class="kpi"><div class="l">Coletas</div><div class="v">${fmtN(K.base,0)}</div><div class="c" title="${origemTexto(D)}">Planilha ${fmtN(D.coletasPlanilha,0)} · Aplicativo ${fmtN(D.coletasApp,0)}</div></div></div>`;
   const legend = `<div class="legend">${['P','S','N','X'].map(g=>`<span><b style="background:${GCOR[g]}"></b>${GRUPOS[g]}</span>`).join('')}</div>`;
   const dist = distMulti(K, v => fmtN(v,0)+' coletas');
   const stack = (rows, keys, lab) => { const m = aggHist(rows); return keys(m).map(k => { const kk = kpiFrom(m[k]);

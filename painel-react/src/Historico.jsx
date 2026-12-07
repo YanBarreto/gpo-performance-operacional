@@ -46,15 +46,15 @@ function quartisRanking(itens, ref) {
   const ganho = itens.reduce((a, i, k) => a + (qs[k] ? Math.max(0, m1 - i.wt) * i.base : 0), 0) / tot;
   return { qs, m1, atual, depois: atual + ganho };
 }
-function Ranking({ d, itens }) {
+function Ranking({ d, itens, nome }) {
   if (!itens.length) return <div className="empty">Sem dados para este filtro.</div>;
   const mx = 1, Q = quartisRanking(itens, d.ref);   // eixo fixo em 0–100%
   return <>
     <div className="rk-leg"><span className="rk-refk" />Referência {num(d.ref * 100, 0)}%<span className="rk-qh">Coletas</span></div>
     <div className="rk">{itens.map((i, n) => <div className={'rk-r' + (Q ? ' c-q' : '')} key={i.nome}><span className="rk-p">{n + 1}</span>{Q && <span className="rk-qt" title={QUARTIS[Q.qs[n]].join(' · ')}><b className={'q' + (Q.qs[n] + 1)}>{QUARTIS[Q.qs[n]][0]}</b></span>}<span className="rk-n" title={i.nome}>{i.nome}</span>
       <div className="rk-c"><div className="rk-t"><i style={{ width: i.wt / mx * 100 + '%', background: i.cor }} /><span className="rk-v" style={{ left: `calc(${i.wt / mx * 100}% + 6px)` }}>{pct(i.wt)}</span><b className="rk-ref" style={{ left: d.ref / mx * 100 + '%' }} /></div></div><span className="rk-q" title="Quantidade de coletas">{num(i.base, 0)}</span></div>)}</div>
-    {Q && <p className="rk-nota"><span className="rk-qs"><strong>Quartis</strong>{QUARTIS.map((x, k) => <span key={x[0]} title={x[1] + ' · ' + x[2]}><b className={'q' + (k + 1)}>{x[0]}</b>{x[2].toLowerCase()}</span>)}</span>
-      {Q.m1 - Q.atual > 0.0005 ? <>Se as demais igualassem a média do Q1 ({pct(Q.m1)}), o total iria de {pct(Q.atual)} para {pct(Q.depois)}.</> : null}</p>}
+    {Q && <p className="rk-nota"><span className="rk-qs"><strong title="Quartis pela posição no ranking: cada faixa reúne 25% dos itens">Quartis</strong>{QUARTIS.map((x, k) => <span key={x[0]} title={x[1] + ' · ' + x[2]}><b className={'q' + (k + 1)}>{x[0]}</b>{x[2].toLowerCase()}</span>)}</span>
+      {Q.m1 - Q.atual > 0.0005 ? <>Se {nome === 'área' ? 'as áreas fora do Q1 chegassem' : 'os itens fora do Q1 chegassem'} à média do Q1 ({pct(Q.m1)}), as Horas Produtivas totais subiriam de {pct(Q.atual)} para {pct(Q.depois)}.</> : null}</p>}
   </>;
 }
 
@@ -80,8 +80,8 @@ function Niveis({ itens, nomes }) {
   return <div className="hr-niveis">
     <div className="hr-nivel"><span>{nomes[0]}</span><div>{itens.map((it, i) => <i key={i} style={{ flex: 1 }} title={it.t}>{it.lab}</i>)}</div></div>{niveis.map((L, lv) => <div className="hr-nivel" key={lv}><span>{nomes[lv + 1]}</span><div>{L.map(c => <i key={c.k} style={{ flex: c.n }}>{c.t}</i>)}</div></div>)}</div>;
 }
-function Bt({ k, cls, vis, setVis, children }) {
-  return <button type="button" className="lc-b" aria-pressed={vis[k]} title={vis[k] ? 'Ocultar série' : 'Exibir série'} onClick={() => setVis(v => ({ ...v, [k]: !v[k] }))}><i className={cls} />{children}</button>;
+function Bt({ k, cls, vis, setVis, children, dica }) {
+  return <button type="button" className="lc-b" aria-pressed={vis[k]} title={(vis[k] ? 'Ocultar série' : 'Exibir série') + (dica ? ' · ' + dica : '')} onClick={() => setVis(v => ({ ...v, [k]: !v[k] }))}><i className={cls} />{children}</button>;
 }
 /* resumo dos dias com dados: o que a linha diária mostra a olho, em números (só indicadores que o gráfico não traz) */
 function ResumoDias({ d }) {
@@ -99,7 +99,7 @@ function ResumoDias({ d }) {
     <C l={'Dias na referência (≥ ' + num(d.ref * 100, 0) + '%)'} v={pct(r.acima / r.n)} c={r.acima + ' de ' + r.n + ' dias com dados'} t="Dias cuja Horas Produtivas ficou igual ou acima da referência" />
     <C l="Melhor dia" v={pct(r.max.w)} c={dt(r.max) + ' · ' + num(r.max.q, 0) + ' coletas'} t="Dia com maior Horas Produtivas; poucas coletas no dia deixam o valor instável" />
     <C l="Pior dia" v={pct(r.min.w)} c={dt(r.min) + ' · ' + num(r.min.q, 0) + ' coletas'} t="Dia com menor Horas Produtivas; poucas coletas no dia deixam o valor instável" />
-    <C l="Variação entre dias" v={'± ' + num(r.dp * 100, 1) + ' p.p.'} c={r.cv == null ? 'desvio-padrão' : 'desvio-padrão · CV ' + pct(r.cv)} t="Desvio-padrão dos valores diários; CV = desvio ÷ média dos dias" />
+    <C l="Variação entre dias" v={'± ' + num(r.dp * 100, 1) + ' p.p.'} c={r.cv == null ? 'desvio-padrão diário' : 'desvio-padrão diário · ' + pct(r.cv) + ' da média'} t="Desvio-padrão dos valores diários e a sua proporção em relação à média dos dias (coeficiente de variação)" />
   </div>;
 }
 function Evolucao({ d }) {
@@ -113,7 +113,7 @@ function Evolucao({ d }) {
       <Bt vis={vis} setVis={setVis} k="dia" cls="lg-w">{d.dias.length > 1 ? (filtrado ? 'Diário (filtro)' : 'Diário') : 'Semanal'}</Bt>
       {filtrado && <Bt vis={vis} setVis={setVis} k="todos" cls="lg-f">Diário sem filtro</Bt>}
       {temMes && <Bt vis={vis} setVis={setVis} k="mes" cls="lg-m">Média do mês</Bt>}
-      {tend && <Bt vis={vis} setVis={setVis} k="tend" cls="lg-t">Tendência ({tend.b >= 0 ? '+' : ''}{num(tend.b * 100, 2)} p.p./semana · R² {num(tend.r2, 2)})</Bt>}</div>
+      {tend && <Bt vis={vis} setVis={setVis} k="tend" cls="lg-t" dica={'R² ' + num(tend.r2, 2) + ': a reta explica ' + num(tend.r2 * 100, 0) + '% da variação dos dias'}>Tendência ({tend.b >= 0 ? '+' : ''}{num(tend.b * 100, 2)} p.p./semana · R² {num(tend.r2, 2)})</Bt>}</div>
     <Chart option={option} height={226} label="Evolução das Horas Produtivas" />
     <Niveis itens={d.itens} nomes={['Semana', 'Mês', 'Ano']} />
   </div>;
@@ -127,7 +127,7 @@ function Dimensao({ d, nome, r }) {
     return <p className="dim-un"><b>{titulo} única:</b> {i.nome} · Horas Produtivas {pct(i.wt)} · {num(i.base, 0)} coletas</p>;
   }
   return <div className="ch-g ch-rd">
-    <div><h3 className="sub">Ranking por {nome} (Horas Produtivas)</h3><div className="card"><Ranking d={d} itens={r.ranking} /></div></div>
+    <div><h3 className="sub">Ranking por {nome} (Horas Produtivas)</h3><div className="card"><Ranking d={d} itens={r.ranking} nome={nome} /></div></div>
     <div><h3 className="sub">Composição do tempo por {nome}</h3><div className="card"><Legenda d={d} /><Roscas d={d} itens={r.ranking} todos={r.roscas} /></div></div>
   </div>;
 }
@@ -137,7 +137,7 @@ export default function Historico({ d }) {
   const bloco = (titulo, primeiro) => <h3 className="sub" style={primeiro ? undefined : { marginTop: 'var(--space-3)' }}>{titulo}</h3>;
   return <>
     <div className="grid k faixa">
-      <Kpi tipo="key" l="Horas Produtivas" v={pct(k.wt)} c={<>Meta {num(d.ref * 100, 0)}% · <span className={dev >= 0 ? 'ok' : 'bad'}>{dev >= 0 ? '+' : ''}{num(dev * 100)} p.p.</span></>} />
+      <Kpi tipo="key" l="Horas Produtivas" v={pct(k.wt)} c={<>Referência {num(d.ref * 100, 0)}% · <span className={dev >= 0 ? 'ok' : 'bad'}>{dev >= 0 ? '+' : ''}{num(dev * 100)} p.p.</span></>} />
       <Kpi l="Utilização (01+02)" v={pct(k.util)} c="Trabalhando + planejando" />
       <Kpi tipo="S" l="Suplementar (03–10)" v={pct(k.sup)} c={num(k.s, 0) + ' coletas'} />
       <Kpi tipo="N" l="Não produtivo (11–12)" v={pct(k.np)} c={num(k.n, 0) + ' coletas'} />
