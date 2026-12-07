@@ -917,6 +917,21 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 .cli-chip{display:flex;align-items:center;gap:8px;border:1px solid var(--grade,#d4d7d2);background:#fff;padding:5px 8px;border-radius:6px}.cli-chip.on{border-color:#276342;background:#f3f8f4}
 .cli-chip img{height:26px;max-width:56px;object-fit:contain}.cli-ini{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#276342;color:#fff;font-weight:700;font-size:12px}
 .cli-chip .muted{font-size:12px}
+
+.rot-split{display:grid;grid-template-columns:minmax(0,1fr) 502px;gap:12px;align-items:start}
+.rot-esq{min-width:0}.rot-hd,.rot-i{grid-template-columns:30px minmax(120px,1fr) 224px minmax(170px,1fr) 62px 40px 94px;gap:8px}
+.rot-hd{height:30px;margin-bottom:3px;padding:0 8px 0 13px;align-items:center;box-sizing:border-box}
+.rot-i{height:40px;padding:0 8px;box-sizing:border-box}.rot-l{gap:3px}
+.rot-h{grid-template-columns:84px 84px 42px;gap:4px}.rot-h i{display:none}
+.rot-p{font-size:11px;color:#5d625a;text-align:center;white-space:nowrap}
+.rot-n.aw{color:#b42318;background:#fde8e6;border-radius:3px;cursor:help}
+.rot-i .rot-nome,.rot-i select,.rot-i input[type=time]{height:30px;min-height:30px}
+.rot-gantt{background:#fff;border:1px solid var(--grade,#d4d7d2);border-top:0;overflow-x:auto}
+.rot-gantt svg{display:block}.rot-gantt .rot-leg{padding:6px 10px;border-top:1px solid var(--grade,#d4d7d2);flex-wrap:wrap}
+.gt-h{fill:#e9efe9}.gt-t{font-size:11px;font-weight:700;fill:#3d4a40}.gt-l{fill:#fff;stroke:#e1e5de}.gt-l.z{fill:#f7faf7}
+.gt-g{stroke:#dfe4dc;stroke-width:1}.gt-s{fill:none;stroke:#5d625a;stroke-width:1.3}.gt-s.x{stroke:#b42318;stroke-dasharray:3 2}
+.gt-n{font-size:10px;font-weight:700;pointer-events:none}.gt-b{stroke:rgba(0,0,0,.18)}
+@media(max-width:1500px){.rot-split{grid-template-columns:1fr}}
 </style>
 <script src="config.js"></script>
 <script src="gpo-supabase.js"></script>
@@ -2234,7 +2249,7 @@ function vRotinas(){
   if(!r){
     body = `<div class="empty">Esta área ainda não possui rotina cadastrada.<br><br><button class="btn p" data-act="rot-modelo">Criar a partir do modelo padrão</button></div>`;
   } else {
-    let prevFim = null, totP = 0, totR = 0, nAv = 0; const segs = [];
+    let prevFim = null, totP = 0, totR = 0, nAv = 0; const segs = [], barras = [];
     const rows = r.etapas.map((e,i) => {
       const d = dur(e.ini,e.fim); if(d!=null){ totP += d; if(e.remunerado) totR += d; }
       let alerta = '';
@@ -2243,25 +2258,25 @@ function vRotinas(){
       if(alerta) nAv++;
       prevFim = e.fim;
       const bd = baseDe(e), cod = bd==='AUTO' ? '12' : bd, g = bd==='AUTO' ? 'S' : grpOf(bd);
+      barras.push({i, nome:e.nome, ini:e.ini, fim:e.fim, d, g, aviso: alerta ? alerta.replace(/<[^>]+>/g,'') : ''});
       if(d) segs.push(`<i class="g${g}" style="flex:${d}" title="${esc(e.nome)} · ${e.ini}–${e.fim} · ${fmtHM(d)}"></i>`);
       return `<div class="rot-i g${g}" data-i="${i}">
-        <span class="rot-n">${i+1}</span>
+        <span class="rot-n ${alerta?'aw':''}" ${alerta?`title="${esc(alerta.replace(/<[^>]+>/g,''))}"`:''}>${alerta?'⚠':i+1}</span>
         <input class="rot-nome" data-rk="nome" value="${esc(e.nome)}" title="${esc(e.nome)}" aria-label="Nome da etapa ${i+1}" placeholder="Nome da etapa">
         <span class="rot-h"><input type="time" data-rk="ini" value="${e.ini||''}" aria-label="Início"><i>às</i><input type="time" data-rk="fim" value="${e.fim||''}" aria-label="Fim"><b>${fmtHM(d)}</b></span>
         <span class="rot-t"><select data-rk="tipo" aria-label="Tipo da etapa ${i+1}">${tipoOpts(e.tipo||tipoDeBase(e.base), e.base)}</select><span class="tag ${g}" title="${bd==='AUTO'?'Situação definida pelo impacto lançado (sem impacto: 12 Ocioso)':esc(catLabel(bd))}">${bd==='AUTO'?'pelo impacto':esc(cod)}</span></span>
-        <label class="rot-r" title="Tempo remunerado: entra na base das Horas Produtivas"><input type="checkbox" data-rk="remunerado" ${e.remunerado?'checked':''} aria-label="Remunerada"></label>
+        <span class="rot-p" title="Predecessora → sucessora (a etapa só começa quando a anterior termina)">${i?i:'—'} → ${i<r.etapas.length-1?i+2:'—'}</span><label class="rot-r" title="Tempo remunerado: entra na base das Horas Produtivas"><input type="checkbox" data-rk="remunerado" ${e.remunerado?'checked':''} aria-label="Remunerada"></label>
         <span class="rot-a"><button class="btn s" data-act="rot-up" data-i="${i}" title="Subir" aria-label="Subir etapa">↑</button><button class="btn s" data-act="rot-down" data-i="${i}" title="Descer" aria-label="Descer etapa">↓</button><button class="btn s d" data-act="rot-del" data-i="${i}" title="Excluir etapa" aria-label="Excluir etapa">✕</button></span>
-        ${alerta?`<span class="rot-w">${alerta}</span>`:''}</div>`;
+        </div>`;
     }).join('');
     const outras = areas.filter(a=>a.id!==UI.rotArea && S.rotinas.some(x=>x.areaId===a.id));
     body = `<div class="rot-kpis"><div class="rk"><small>Jornada prevista</small><b id="rtot">${fmtHM(totP)}</b></div><div class="rk"><small>Base remunerada</small><b>${fmtHM(totR)}</b></div><div class="rk"><small>Etapas</small><b>${r.etapas.length}</b></div><div class="rk ${nAv?'av':'ok'}"><small>Avisos</small><b>${nAv?nAv+' a revisar':'Tudo certo'}</b></div></div>
-      ${segs.length?`<div class="rot-linha" aria-label="Linha do tempo da jornada"><div class="rot-barra">${segs.join('')}</div><div class="rot-leg"><span><i class="gP"></i>Produtivo</span><span><i class="gS"></i>Apoio / deslocamento</span><span><i class="gN"></i>Pessoal / parada</span></div></div>`:''}
       <div class="rot-barra-t"><div class="rot-tit">Etapas da rotina <small>${r.etapas.length} etapas · use ↑ ↓ para reordenar</small></div>
       <span class="rot-tools"><button class="btn p" data-act="rot-add">+ Etapa</button>
       ${outras.length?`<select id="rotcopy" aria-label="Copiar rotina de outra área"><option value="">Copiar de outra área…</option>${outras.map(a=>`<option value="${a.id}">${esc(a.nome)}</option>`).join('')}</select><button class="btn" data-act="rot-copy">Copiar</button>`:''}
       <button class="btn" data-act="rot-modelo" title="Substitui as etapas pelo modelo padrão">Restaurar modelo</button></span></div>
-      <div class="rot-hd"><span>#</span><span>Etapa</span><span>Horário · duração</span><span>Tipo → situação Solomon</span><span>Remun.</span><span></span></div>
-      <div class="rot-l">${rows}</div>
+      <div class="rot-split"><div class="rot-esq"><div class="rot-hd"><span>#</span><span>Etapa</span><span>Início · fim · duração</span><span>Tipo → situação Solomon</span><span style="white-space:nowrap">Pred→Suc</span><span>Rem.</span><span></span></div>
+      <div class="rot-l">${rows}</div></div>${rotGantt(barras)}</div>
       <p class="muted" style="margin:8px 2px">Ao mudar o horário de término, o início da etapa seguinte acompanha quando estavam emendados. A situação Solomon sai do tipo da etapa — ninguém precisa escolher no app.</p>`;
   }
   return `<div class="crumb">Parametrização › Rotina por Área</div><h2>Rotina diária por área</h2>
@@ -2269,6 +2284,24 @@ function vRotinas(){
     <div class="rs-a"><span class="rs-l">2 · Área do cliente <small>${areas.length}</small></span><div class="rs-chips" role="group" aria-label="Áreas">${areas.map(a=>`<button type="button" class="chip ${a.id===UI.rotArea?'on':''} ${S.rotinas.some(x=>x.areaId===a.id)?'':'sem'}" data-act="rot-area-set" data-id="${a.id}" ${a.id===UI.rotArea?'aria-pressed="true"':'aria-pressed="false"'} title="${S.rotinas.some(x=>x.areaId===a.id)?'':'Sem rotina cadastrada'}">${esc(a.nome)}</button>`).join('')||'<span class="muted">Este cliente ainda não tem áreas cadastradas.</span>'}</div></div></div>
   ${body}
   <details class="card rot-ajuda" style="margin-top:12px"><summary>Como a situação Solomon é definida</summary><div class="muted" style="margin-top:8px">Cada etapa tem um <b>tipo</b> (execução, preparação, deslocamento, pessoal, paralisação) e o tipo já define a situação Solomon — o apontador não escolhe situação no app. O tempo realizado vai para a situação do tipo, exceto os minutos consumidos por <b>impactos</b>, que assumem a situação do impacto (02–12). Ex.: “Execução” → 01 (Trabalhando); com 40 min de “Aguardando liberação”, esses 40 min vão para 06 e o restante fica em 01. Em <b>Paralisação / espera</b> a situação vem do impacto lançado (o de maior duração fica com o tempo restante); sem impacto, o tempo é 12 – Ocioso.</div></details>`;
+}
+/* Gantt da rotina: uma barra por etapa (cor do grupo Solomon) alinhada à linha da tabela; setas ligam predecessora → sucessora */
+function rotGantt(B){
+  const W = 500, X0 = 18, HH = 33, P = 43, BH = 24, v = B.filter(b=>b.d!=null && b.ini && b.fim);
+  if(!v.length) return '';
+  const t0 = Math.floor(Math.min(...v.map(b=>toMin(b.ini)))/60)*60, t1 = Math.ceil(Math.max(...v.map(b=>toMin(b.ini)+b.d))/60)*60, k = (W-X0*2)/Math.max(60,t1-t0), H = HH + B.length*P;
+  const X = m => X0 + (m-t0)*k, COR = {P:'#276342',S:'#faac3d',N:'#b42318'};
+  let grade = '', ticks = '';
+  for(let m=t0; m<=t1; m+=60){ const x = X(m); grade += `<line x1="${x}" x2="${x}" y1="${HH-3}" y2="${H}" class="gt-g"/>`; ticks += `<text x="${x}" y="19" text-anchor="middle" class="gt-t">${String(Math.floor(m/60)%24).padStart(2,'0')}h</text>`; }
+  const faixas = B.map((b,i)=>`<rect x="0" y="${HH+i*P}" width="${W}" height="${P-3}" class="gt-l ${i%2?'z':''}"/>`).join('');
+  const pos = Object.fromEntries(B.filter(b=>b.d!=null && b.ini && b.fim).map(b => [b.i, { x:X(toMin(b.ini)), w:Math.max(3,b.d*k), y:HH+b.i*P+(P-3-BH)/2 }]));
+  const setas = B.map(b => { const a = pos[b.i-1], c = pos[b.i]; if(!a || !c) return ''; const xe = a.x+a.w, y1 = a.y+BH/2, ok = !b.aviso;
+    return `<path d="M${xe} ${y1} H${xe+5} V${c.y-4} H${c.x+4} V${c.y-.5}" class="gt-s ${ok?'':'x'}" marker-end="url(#gt-ar${ok?'':'x'})"><title>${b.i}ª → ${b.i+1}ª etapa${ok?'':' — '+esc(b.aviso)}</title></path>`; }).join('');
+  const bars = B.map(b => { const q = pos[b.i]; if(!q) return ''; const lab = q.w>46 ? fmtHM(b.d) : '';
+    return `<g><rect x="${q.x}" y="${q.y}" width="${q.w}" height="${BH}" rx="3" fill="${COR[b.g]||COR.P}" class="gt-b"><title>${esc((b.i+1)+'. '+b.nome+' · '+b.ini+'–'+b.fim+' · '+fmtHM(b.d))}</title></rect>${lab?`<text x="${q.x+q.w/2}" y="${q.y+BH/2+4}" text-anchor="middle" class="gt-n" fill="${b.g==='S'?'#3a2a00':'#fff'}">${lab}</text>`:''}</g>`; }).join('');
+  return `<div class="rot-gantt" aria-label="Gantt da rotina"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img"><defs><marker id="gt-ar" viewBox="0 0 8 8" refX="4" refY="7" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L4 7 L8 0 Z" fill="#5d625a"/></marker><marker id="gt-arx" viewBox="0 0 8 8" refX="4" refY="7" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L4 7 L8 0 Z" fill="#b42318"/></marker></defs>
+    <rect x="0" y="0" width="${W}" height="${HH-3}" class="gt-h"/>${faixas}${grade}${ticks}${setas}${bars}</svg>
+    <div class="rot-leg"><span><i class="gP"></i>Produtivo</span><span><i class="gS"></i>Apoio / deslocamento</span><span><i class="gN"></i>Pessoal / parada</span><span><b>↳</b> predecessora → sucessora</span></div></div>`;
 }
 function rotAtual(){ return S.rotinas.find(x=>x.areaId===UI.rotArea); }
 
