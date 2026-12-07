@@ -989,18 +989,23 @@ async function syncNow(){
    No GitHub Pages (sem API) o painel continua entrando por matrícula + senha (Supabase).
    ===================================================================== */
 const API = { on:false, user:null, provedores:[] };
+function msgErroApi(d){   // 'detail' do FastAPI: texto, ou lista de erros de validação
+  if(Array.isArray(d)) return d.map(x=>{ const c=(x&&x.loc||[]).filter(p=>p!=='body'&&p!=='query'&&p!=='path').join('.'); return (c?c+': ':'')+((x&&x.msg)||'valor inválido'); }).join(' · ')||'Dados inválidos.';
+  if(d&&typeof d==='object') return d.message||d.msg||JSON.stringify(d);
+  return d;
+}
 async function apiFetch(caminho, corpo, metodo){
   const opt = { method: metodo || (corpo!==undefined ? 'POST' : 'GET'), credentials:'same-origin' };
   if(corpo!==undefined){ opt.headers = {'Content-Type':'application/json'}; opt.body = JSON.stringify(corpo); }
   let r; try{ r = await fetch('/api/v1'+caminho, opt); }catch(e){ throw Object.assign(new Error('Sem conexão com a API.'), {status:0}); }
   let j=null; const t=await r.text(); try{ j = t?JSON.parse(t):null; }catch(e){ j = {detail:t}; }
-  if(!r.ok) throw Object.assign(new Error((j&&(j.detail||j.message))||('HTTP '+r.status)), {status:r.status});
+  if(!r.ok) throw Object.assign(new Error(msgErroApi(j&&(j.detail||j.message))||('HTTP '+r.status)), {status:r.status});
   return j;
 }
 async function apiForm(caminho, form){
   let r; try{ r = await fetch('/api/v1'+caminho, {method:'POST', credentials:'same-origin', body:form}); }catch(e){ throw Object.assign(new Error('Sem conexão com a API.'), {status:0}); }
   let j=null; const t=await r.text(); try{ j = t?JSON.parse(t):null; }catch(e){ j = {detail:t}; }
-  if(!r.ok) throw Object.assign(new Error((j&&(j.detail||j.message))||('HTTP '+r.status)), {status:r.status});
+  if(!r.ok) throw Object.assign(new Error(msgErroApi(j&&(j.detail||j.message))||('HTTP '+r.status)), {status:r.status});
   return j;
 }
 async function apiDetectar(){
@@ -1662,7 +1667,9 @@ function usuarioSalvar(){
   const respId = g('resp').value, mat = g('mat').value.trim(), senha = g('senha').value;
   if(!respId){ toast('Escolha o responsável'); g('resp').focus(); return; }
   if(!mat){ toast('Informe a matrícula'); g('mat').focus(); return; }
-  usuarioApi({matricula:mat, nome:nm('responsaveis',respId), responsavelId:respId, senha, papel:g('papel').value, ativo:g('ativo').value==='Sim'}, UI.usuEdit ? 'Conta salva.' : 'Conta criada.');
+  if(!UI.usuEdit && (UI.usu||[]).some(u=>String(u.matricula).toLowerCase()===mat.toLowerCase())){ toast('A matrícula '+mat+' já tem conta. Use Editar / senha na lista.'); g('mat').focus(); return; }
+  if(senha && senha.trim().length<6){ toast('A senha precisa ter ao menos 6 caracteres (sem contar espaços nas pontas).'); g('senha').focus(); return; }
+  usuarioApi({matricula:mat, nome:nm('responsaveis',respId), responsavelId:respId, senha, papel:g('papel').value, ativo:g('ativo').value==='Sim', novo:!UI.usuEdit}, UI.usuEdit ? 'Conta salva.' : 'Conta criada.');
 }
 function usuariosHTML(){
   const aviso = (t, botao='') => `${secHead('Usuários do app de campo')}<div class="empty"><p>${t}</p>${botao}</div>`;
@@ -1675,7 +1682,7 @@ function usuariosHTML(){
     <div class="grid form" data-usuform>
       <label class="f">Responsável <span class="req">*</span><select data-uf="resp"><option value="">Selecione…</option>${resp.map(r=>`<option value="${esc(r.id)}" ${ed&&ed.responsavelId===r.id?'selected':''}>${esc(r.nome)}${r.funcao?' · '+esc(r.funcao):''}</option>`).join('')}</select></label>
       <label class="f">Matrícula (login) <span class="req">*</span><input data-uf="mat" value="${esc(ed?ed.matricula:'')}" ${ed?'readonly':''} autocomplete="off"></label>
-      <label class="f">${ed?'Nova senha (vazio = manter)':'Senha'} ${ed?'':'<span class="req">*</span>'}<input data-uf="senha" type="text" autocomplete="off" placeholder="mínimo 6 caracteres"></label>
+      <label class="f">${ed?'Nova senha (vazio = manter)':'Senha inicial'}<input data-uf="senha" type="text" autocomplete="off" placeholder="${ed?'mínimo 6 caracteres':'vazio = matrícula + primeiro nome (minúsculo)'}"></label>
       <label class="f">Acesso<select data-uf="papel"><option value="operador" ${!ed||ed.papel!=='admin'?'selected':''}>Operador (app de campo)</option><option value="admin" ${ed&&ed.papel==='admin'?'selected':''}>Administrador (painel + campo)</option></select></label>
       <label class="f">Conta ativa<select data-uf="ativo"><option ${!ed||ed.ativo?'selected':''}>Sim</option><option ${ed&&!ed.ativo?'selected':''}>Não</option></select></label>
     </div>

@@ -37,7 +37,8 @@
     let j = null; const txt = await r.text(); try { j = txt ? JSON.parse(txt) : null; } catch (e) { j = { message: txt }; }
     if (!r.ok) {
       if (r.status === 401) salvar(null);                       // sessão do sistema acabou
-      const msg = (j && (j.detail || j.message || j.erro)) || ('HTTP ' + r.status);
+      const d0 = j && (j.detail || j.message || j.erro);
+      const msg = (Array.isArray(d0) ? d0.map(x => ((x && x.loc || []).filter(p => p !== 'body' && p !== 'query' && p !== 'path').join('.') ? (x.loc.filter(p => p !== 'body' && p !== 'query' && p !== 'path').join('.') + ': ') : '') + ((x && x.msg) || 'valor inválido')).join(' · ') : (d0 && typeof d0 === 'object' ? (d0.message || JSON.stringify(d0)) : d0)) || ('HTTP ' + r.status);
       throw erro(msg, r.status, j && j.code);
     }
     return { j, r };

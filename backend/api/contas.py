@@ -131,5 +131,13 @@ def operador_da_sessao(con, request: Request):
         (_token_hash(token),)).fetchone()
 
 
+def revogar_sessoes(con, perfil_id: str, exceto: int | None = None) -> None:
+    """Encerra as sessões de campo abertas da conta (exceto uma, se informada)."""
+    con.execute(
+        "UPDATE sistema.sessoes_campo SET revogada_em = now() "
+        "WHERE perfil_id = %s AND revogada_em IS NULL AND (%s::bigint IS NULL OR id <> %s::bigint)",
+        (perfil_id, exceto, exceto))
+
+
 def encerrar_sessao(con, sessao_id: int) -> None:
     con.execute("UPDATE sistema.sessoes_campo SET revogada_em = now() WHERE id = %s", (sessao_id,))

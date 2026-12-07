@@ -248,6 +248,7 @@ class OpUsuarios(BaseModel):
     papel: str | None = None
     ativo: bool | None = None
     senha: str | None = None
+    novo: bool | None = None   # True = criação: recusa matrícula que já existe (não sobrescreve)
 
 
 def _listar_perfis(parametros: dict) -> list:
@@ -280,6 +281,8 @@ def _admin_usuarios_local(con, dados: "OpUsuarios", usuario: dict, request: Requ
     if not RE_MATRICULA.match(matricula):
         raise HTTPException(400, "Matrícula inválida (3 a 30 caracteres: letras, números, ponto, hífen).")
     alvo = contas.perfil_por_matricula(con, matricula.lower())
+    if dados.novo and alvo and dados.op == "set":
+        raise HTTPException(409, f"A matrícula {matricula} já tem conta. Edite a conta existente.")
 
     if dados.op == "del":
         if alvo:
@@ -297,12 +300,14 @@ def _admin_usuarios_local(con, dados: "OpUsuarios", usuario: dict, request: Requ
     responsavel = (dados.responsavelId or "")[:120] or None
     if not nome:
         raise HTTPException(400, "Nome obrigatório.")
-    if senha and len(senha) < 6:
+    if senha and len(senha.strip()) < 6:
         raise HTTPException(400, "A senha precisa ter ao menos 6 caracteres.")
     dominio = _conexao(con).get("email_dominio") or "gpo.kwbrasil.com.br"
 
     if not alvo:
         senha = senha or contas.senha_padrao(matricula, nome)   # sem senha → padrão (matrícula+1º nome)
+        if senha == matricula.strip().lower():
+            raise HTTPException(400, "Não dá para gerar a senha padrão a partir deste nome. Informe uma senha.")
         contas.criar_operador(con, matricula.lower(), nome, senha, dominio, papel=papel,
                               responsavel_id=responsavel, trocar_senha=True)
         if not ativo:
@@ -316,6 +321,8 @@ def _admin_usuarios_local(con, dados: "OpUsuarios", usuario: dict, request: Requ
             valores.append(contas.gerar_hash(senha))
         valores.append(alvo["user_id"])
         con.execute(f"UPDATE public.perfis SET {', '.join(campos)} WHERE user_id = %s", valores)
+        if senha:   # a senha mudou: as sessões abertas dessa conta deixam de valer
+            contas.revogar_sessoes(con, alvo["user_id"])
         acao = "conta_app.alterada"
     _auditar(con, acao, usuario["id"], matricula, _ip(request))
     return {"usuarios": contas.listar_perfis(con)}
@@ -339,6 +346,8 @@ def admin_usuarios(dados: OpUsuarios, request: Request):
     if not RE_MATRICULA.match(matricula):
         raise HTTPException(400, "Matrícula inválida (3 a 30 caracteres: letras, números, ponto, hífen).")
     alvo = _perfil_por_matricula(parametros, matricula)
+    if dados.novo and alvo and dados.op == "set":
+        raise HTTPException(409, f"A matrícula {matricula} já tem conta. Edite a conta existente.")
 
     if dados.op == "del":
         if alvo:
@@ -356,7 +365,7 @@ def admin_usuarios(dados: OpUsuarios, request: Request):
     responsavel = (dados.responsavelId or "")[:120] or None
     if not nome:
         raise HTTPException(400, "Nome obrigatório.")
-    if senha and len(senha) < 6:
+    if senha and len(senha.strip()) < 6:
         raise HTTPException(400, "A senha precisa ter ao menos 6 caracteres.")
     dominio = parametros.get("email_dominio") or "gpo.kwbrasil.com.br"
     email = f"{matricula.lower()}@{dominio}"
