@@ -28,9 +28,9 @@ const LINHA = 26, CAB = 28, BORDA = '#cfd3ca';
 /* regra de cores das tabelas: cabeçalho verde 700 com filete âmbar, grupo verde 100, família verde 50 */
 const TB = { cab: '#1f5036', filete: '#faac3d', grupo: '#d3e9db', familia: '#eef6f1', linha: 'rgba(255,255,255,.22)', titulo: '#183e2a' };
 export const alturaDistribuicao = d => d.dist.length * LINHA + CAB + 2;
-export function distribuicaoOpc(d, estreito) {
+export function distribuicaoOpc(d, estreito, medio = false) {   // medio: largura intermediária (estreito + colunas de coletas e precisão compactas)
   const R = d.dist, mx = 1;   // eixo fixo em 0–100%
-  const cg = estreito ? 8 : 116, cf = estreito ? 60 : 176, cd = estreito ? 104 : 150, cv = estreito ? 0 : 104, cp = estreito ? 0 : 184;   // cp: coluna de precisão amostral (± p.p.)
+  const cg = estreito ? 8 : 116, cf = estreito ? 60 : 176, cd = estreito ? 104 : 150, cv = estreito ? (medio ? 76 : 0) : 104, cp = estreito ? (medio ? 126 : 0) : 184;   // cp: coluna de precisão amostral (± p.p.)
   const junto = (i, k) => i > 0 && R[i - 1].g === R[i].g && (!k || R[i - 1].fam === R[i].fam);
   const vao = (i, k) => { let n = 1; while (i + n < R.length && junto(i + n, k)) n++; return n; };
   const curto = t => t.startsWith('COM') ? 'COM ferr.' : t.startsWith('SEM') ? 'SEM ferr.' : t.replace('Aguardando', 'Aguard.');
@@ -45,7 +45,7 @@ export function distribuicaoOpc(d, estreito) {
       const topo = cs.y - CAB, fim = cv ? xv + cv + cp - 1.5 : xv;
       itens.push({ type: 'rect', shape: { x: x0, y: topo, width: fim - x0, height: CAB - 3 }, style: { fill: TB.cab } });
       itens.push({ type: 'rect', shape: { x: x0, y: topo + CAB - 3, width: fim - x0, height: 3 }, style: { fill: TB.filete } });
-      const cols = estreito ? [[x0, xb - x0, 'Situação'], [xb, xv - xb, 'Participação']]
+      const cols = estreito ? [[x0, xb - x0, 'Situação'], [xb, xv - xb, 'Participação'], ...(medio ? [[xv, cv - 1.5, 'Coletas', 'right'], [xv + cv, cp - 1.5, 'Precisão', 'right']] : [])]
         : [[x0, cg, 'Grupo'], [xf, xb - xf, 'Situação'], [xb, xv - xb, 'Participação'], [xv, cv - 1.5, 'Coletas', 'right'], [xv + cv, cp - 1.5, 'Precisão', 'right']];
       cols.forEach(([x, w, t, al], i) => {
         if (i) itens.push({ type: 'rect', shape: { x, y: topo, width: 1, height: CAB - 3 }, style: { fill: TB.linha } });
@@ -65,11 +65,11 @@ export function distribuicaoOpc(d, estreito) {
     caixa(x, y, w, h);
     texto('{c|' + r.cod + '} ' + (estreito ? curto(r.det) : r.det), x + 7, y + h / 2, w - 10, { overflow: 'truncate', rich: { c: { fontWeight: 700, fontSize: 11, fill: TINTA } } });
     caixa(xb, y, xv - xb, h);
-    if (cv) { caixa(xv, y, cv - 1.5, h); texto(num(r.v, 0) + ' coletas', xv + cv - 9, y + h / 2, cv - 12, { align: 'right', overflow: 'truncate' });
+    if (cv) { caixa(xv, y, cv - 1.5, h); texto(num(r.v, 0) + (medio ? '' : ' coletas'), xv + cv - 9, y + h / 2, cv - 12, { align: 'right', overflow: 'truncate' });
       caixa(xv + cv, y, cp - 1.5, h);
-      texto(r.e == null ? '–' : '± ' + num(r.e, 2) + ' p.p.', xv + cv + 72, y + h / 2, 64, { align: 'right', overflow: 'truncate' });
+      texto(r.e == null ? '–' : '± ' + num(r.e, 2) + (medio ? '' : ' p.p.'), xv + cv + (medio ? 42 : 72), y + h / 2, medio ? 38 : 64, { align: 'right', overflow: 'truncate' });
       if (r.e != null) {   // régua: cinco faixas (a atual em cor cheia) e o pino na posição da margem
-        const rx = xv + cv + 82, sw = 18, gap = 2, at = faixaDe(r.e), ry = y + h / 2 + 2, larg = 5 * sw + 4 * gap, px = rx + posRegua(r.e) * larg;
+        const rx = xv + cv + (medio ? 50 : 82), sw = medio ? 12 : 18, gap = 2, at = faixaDe(r.e), ry = y + h / 2 + 2, larg = 5 * sw + 4 * gap, px = rx + posRegua(r.e) * larg;
         FAIXAS.forEach((c, i) => itens.push({ type: 'rect', shape: { x: rx + i * (sw + gap), y: ry, width: sw, height: 6, r: i === 0 ? [3, 0, 0, 3] : i === 4 ? [0, 3, 3, 0] : 0 }, style: { fill: c, opacity: i === at ? 1 : .28 } }));
         itens.push({ type: 'polygon', shape: { points: [[px - 4, ry - 7], [px + 4, ry - 7], [px, ry - 1]] }, style: { fill: TINTA } });
       }
@@ -150,7 +150,7 @@ export function evolucaoHist(d, vis = { dia: true, mes: true, tend: true, todos:
           markLine: { silent: true, symbol: 'none', lineStyle: { color: '#000', width: 1.4, type: [6, 4] }, label: { position: 'insideEndTop', color: '#000', formatter: 'ref. ' + num(d.ref * 100, 0) + '%' }, data: [{ yAxis: d.ref }] } }
   ];
   /* média do mês: pontos no centro das semanas de cada mês, ligados em tracejado, com o valor */
-  if (vis.mes && mensal.some(v => v != null)) series.push({ id: 'mes', type: 'line', connectNulls: true, symbol: 'circle', symbolSize: 5, z: 4, lineStyle: { color: AMBAR, width: 1.6, type: [6, 4] }, itemStyle: { color: AMBAR },
+  if (vis.mes && mensal.some(v => v != null)) series.push({ id: 'mes', type: 'line', connectNulls: true, symbol: 'circle', symbolSize: 2, z: 4, lineStyle: { width: 0 }, itemStyle: { color: 'rgba(0,0,0,0)', borderWidth: 0 },   // só o rótulo (o rótulo precisa de um símbolo invisível) do valor, sem linha
     label: { show: true, position: 'top', color: AMBAR, fontSize: 11, fontWeight: 600, textBorderColor: '#fff', textBorderWidth: 3, formatter: p => num(p.value * 100, 0) + '%' }, data: mensal });
   if (tend && vis.tend) series.push({ id: 'tend', type: 'line', xAxisIndex: 1, symbol: 'none', z: 4, lineStyle: { color: AZUL, width: 1.5, type: 'dotted' },
     data: [[tend.i0, prender(tend.a0 + tend.b * tend.i0)], [tend.i1, prender(tend.a0 + tend.b * tend.i1)]] }, { id: 'tendTxt', type: 'scatter', xAxisIndex: 1, symbolSize: 1, silent: true, z: 5, itemStyle: { color: 'transparent' },

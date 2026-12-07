@@ -95,7 +95,7 @@
 
   /* card do indicador. o: { nomes: {cod: nome}, origem: texto, aviso: texto longo, curto: aviso em uma linha, acoes: html } */
   function card(r, o = {}) {
-    const tem = r.linhas.some(l => l.k > 0);
+    const tem = r.linhas.some(l => l.k > 0) && !o.painel;   // no painel, a precisão por situação já está na tabela de distribuição
     return `<section class="pa${o.painel ? ' pa-p' : ''}" style="--pa-cor:${r.cor}" aria-label="Precisão Amostral">
   <h3><button type="button" class="pa-cab" aria-expanded="${!recolhido}"><span class="pa-tit">Precisão Amostral</span><span class="pa-res"><b>${txtMargem(r)}</b>${r.margemErroPP === null ? '' : `<span class="pa-st"><i></i>${r.status}</span>`}</span><span class="pa-acao"><span class="a">Recolher</span><span class="f">Expandir</span></span></button></h3>
   <div class="pa-tudo"${recolhido ? ' hidden' : ''}>
@@ -109,9 +109,9 @@
   </div>
   ${o.curto ? `<p class="pa-av">${esc(o.curto)}</p>` : ''}
   <div class="pa-base"><dl class="pa-aud"><div><dt>Acurácia auditada</dt><dd>${txtAcuracia(r)}</dd></div><div><dt>Representatividade</dt><dd>${r.representatividade}</dd></div></dl>
-  <div class="pa-pe">${tem ? botao('sit', 'Por situação') : ''}${botao('nota', 'Como ler')}${o.acoes || ''}</div></div>
+  <div class="pa-pe">${tem ? botao('sit', 'Por situação') : ''}${botao('nota', 'Como ler')}${o.painel ? '' : o.acoes || ''}</div></div>
   ${tem ? `<div class="pa-d" data-de="sit"${aberto.sit ? '' : ' hidden'}>${situacoes(r, o.nomes || {})}</div>` : ''}
-  <div class="pa-d" data-de="nota"${aberto.nota ? '' : ' hidden'}><p class="pa-nota">${NOTA}</p>${o.origem ? `<p class="pa-nota">${esc(o.origem)}</p>` : ''}${o.aviso ? `<p class="pa-nota">${esc(o.aviso)}</p>` : ''}<p class="pa-nota">A suficiência mede só a quantidade de coletas em relação à meta. O total de coletas válidas é arredondado para baixo.</p></div>
+  <div class="pa-d" data-de="nota"${aberto.nota ? '' : ' hidden'}><p class="pa-nota">${NOTA}</p>${o.origem ? `<p class="pa-nota">${esc(o.origem)}</p>` : ''}${o.aviso ? `<p class="pa-nota">${esc(o.aviso)}</p>` : ''}<p class="pa-nota">A suficiência mede só a quantidade de coletas em relação à meta. O total de coletas válidas é arredondado para baixo.</p>${o.painel && o.acoes ? `<p class="pa-nota pa-exp">${o.acoes}</p>` : ''}</div>
   </div>
 </section>`;
   }

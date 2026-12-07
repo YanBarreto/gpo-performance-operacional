@@ -33,6 +33,7 @@ RPCS = {
     "meu_perfil":  {},
     "resumo_hist": {"p_plantas": "text[]", "p_de": "text", "p_ate": "text",
                     "p_especialidade": "text", "p_amostrador": "text"},
+    "resumo_hist_campo": {},     # resumo da planilha para o app de campo (operador também lê)
     "backup_json": {},
 }
 SO_ADMIN = ("sync_push", "backup_json")
