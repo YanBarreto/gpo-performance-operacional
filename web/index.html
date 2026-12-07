@@ -943,6 +943,33 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 .gt-n{font-size:10.5px;font-weight:600;pointer-events:none}.gt-n.fora{fill:#4b5149;font-weight:700}
 .gt-hach{pointer-events:none}.gt-s{stroke:#4b5149;stroke-width:1.2}.gt-s.x{stroke:#b42318}
 .rot-leg i.gH{background:repeating-linear-gradient(45deg,#276342 0 2px,#8fb39c 2px 4px)}
+
+.rj-cab{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px 24px;margin-bottom:14px}
+.rj-eyebrow{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#6b7068}.rj-cab h2{margin:2px 0 4px;font-size:24px}.rj-cab p{margin:0;max-width:62ch}
+.rj-acoes{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rj-busca{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #d4d9d1;border-radius:10px;padding:0 12px;height:40px;min-width:300px;color:#6b7068}
+.rj-busca input{border:0;outline:0;background:transparent;flex:1;font:inherit;color:#1f2a22;height:100%}.rj-busca:focus-within{border-color:#276342;box-shadow:0 0 0 2px rgba(39,99,66,.18)}
+.rj-acoes .btn{height:40px;border-radius:10px;padding:0 16px}
+.rot-mais{position:relative}.rot-mais summary{list-style:none;cursor:pointer;width:40px;height:40px;display:grid;place-items:center;border:1px solid #d4d9d1;border-radius:10px;background:#fff;font-size:20px;font-weight:700}
+.rot-mais summary::-webkit-details-marker{display:none}.rot-mais summary:hover{background:#f3f8f4}
+.rot-menu{position:absolute;right:0;top:46px;z-index:20;width:280px;background:#fff;border:1px solid #d4d9d1;border-radius:10px;box-shadow:0 8px 24px rgba(20,40,28,.16);padding:12px;display:flex;flex-direction:column;gap:10px}
+.rot-menu .btn{height:34px;border-radius:8px}
+.rj-card{background:#fff;border:1px solid #e3e7e0;border-radius:12px;box-shadow:0 1px 3px rgba(20,40,28,.08);min-width:0}
+.rj-ct{height:48px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 14px}.rj-ct>b{font-size:14px}
+.rj-chips{display:flex;gap:6px;margin-left:6px;flex-wrap:nowrap;overflow:hidden}
+.rj-chip{display:flex;align-items:baseline;gap:5px;background:#f1f5f1;border-radius:14px;padding:2px 10px;font-size:12px;white-space:nowrap}.rj-chip small{color:#5d625a}.rj-chip b{font-size:12px}
+.rj-chip.av{background:#fde8e6}.rj-chip.av b{color:#b42318}.rj-chip.ok b{color:#276342}
+.rj-add{margin-left:auto;height:32px;border-radius:8px;padding:0 14px}
+.rot-esq .rot-hd{margin:0 12px 3px;border:0;border-radius:8px;background:#eef4ef;padding:0 8px 0 14px}
+.rot-esq .rot-l{padding:0 12px 12px;gap:3px}
+.rot-esq .rot-i{border:0;border-bottom:1px solid #eef1ec;border-radius:0;background:transparent;padding:0 8px 0 14px;position:relative}
+.rot-esq .rot-i::before{content:"";position:absolute;left:0;top:7px;width:4px;height:26px;border-radius:2px;background:#92978f}
+.rot-esq .rot-i.gP::before{background:#276342}.rot-esq .rot-i.gS::before{background:#faac3d}.rot-esq .rot-i.gN::before{background:#b42318}
+.rot-esq .rot-i:hover,.rot-esq .rot-i.hl{background:#f6faf7;box-shadow:none}
+.rot-i.dim,.gt-bar.dim{opacity:.28}
+.rot-i .rot-nome,.rot-i select,.rot-i input[type=time]{border-radius:8px}
+.rot-a .btn.s{width:28px;height:28px;padding:0;border-radius:7px;display:inline-grid;place-items:center}.rot-a .btn.s.d{color:#b42318;border-color:#f0c9c5;background:#fff}.rot-a .btn.s.d:hover{background:#fde8e6}
+.rj-g .rot-gantt{border:0;background:transparent}.rj-g .rot-gantt svg{margin:0 auto}
 </style>
 <script src="config.js"></script>
 <script src="gpo-supabase.js"></script>
@@ -2332,11 +2359,12 @@ function vRotinas(){
   const clientes = S.clientes.slice().sort((a,b)=>cmp(a.nome,b.nome));
   const todas = S.areas.slice().sort((a,b)=>cmp(a.nome,b.nome));
   const aAtual = todas.find(a=>a.id===UI.rotArea);
-  if(!clientes.some(c=>c.id===UI.rotCli)) UI.rotCli = aAtual && clienteDaArea(aAtual) ? clienteDaArea(aAtual) : (clientes[0]||{}).id || '';
+  if(!clientes.some(c=>c.id===UI.rotCli)) UI.rotCli = aAtual && clienteDaArea(aAtual) ? clienteDaArea(aAtual) : ((clientes.find(c=>todas.some(a=>clienteDaArea(a)===c.id))||clientes[0]||{}).id || '');   // abre no 1º cliente que tem áreas
   const areas = clientes.length ? todas.filter(a=>clienteDaArea(a)===UI.rotCli) : todas;   // as áreas surgem a partir do cliente escolhido
   if(!areas.some(a=>a.id===UI.rotArea)) UI.rotArea = areas.length ? areas[0].id : '';
   const r = S.rotinas.find(x=>x.areaId===UI.rotArea);
   let body = '';
+  const outras = areas.filter(a=>a.id!==UI.rotArea && S.rotinas.some(x=>x.areaId===a.id));
   if(!r){
     body = `<div class="empty">Esta área ainda não possui rotina cadastrada.<br><br><button class="btn p" data-act="rot-modelo">Criar a partir do modelo padrão</button></div>`;
   } else {
@@ -2351,26 +2379,30 @@ function vRotinas(){
       const bd = baseDe(e), cod = bd==='AUTO' ? '12' : bd, g = bd==='AUTO' ? 'S' : grpOf(bd);
       barras.push({i, nome:e.nome, ini:e.ini, fim:e.fim, d, g, rem:!!e.remunerado, aviso: alerta ? alerta.replace(/<[^>]+>/g,'') : ''});
       if(d) segs.push(`<i class="g${g}" style="flex:${d}" title="${esc(e.nome)} · ${e.ini}–${e.fim} · ${fmtHM(d)}"></i>`);
-      return `<div class="rot-i g${g}" data-i="${i}">
+      return `<div class="rot-i g${g}" data-i="${i}" data-txt="${esc(semAc([e.nome, e.tipo, cod, catLabel(bd), bd==='AUTO'?'pelo impacto paralisação':''].join(' ')))}">
         <span class="rot-n ${alerta?'aw':''}" ${alerta?`title="${esc(alerta.replace(/<[^>]+>/g,''))}"`:''}>${alerta?'⚠':i+1}</span>
         <input class="rot-nome" data-rk="nome" value="${esc(e.nome)}" title="${esc(e.nome)}" aria-label="Nome da etapa ${i+1}" placeholder="Nome da etapa">
         <span class="rot-h"><input type="time" data-rk="ini" value="${e.ini||''}" aria-label="Início"><i>às</i><input type="time" data-rk="fim" value="${e.fim||''}" aria-label="Fim"><b>${fmtHM(d)}</b></span>
         <span class="rot-t"><select data-rk="tipo" aria-label="Tipo da etapa ${i+1}">${tipoOpts(e.tipo||tipoDeBase(e.base), e.base)}</select><span class="tag ${g}" title="${bd==='AUTO'?'Situação definida pelo impacto lançado (sem impacto: 12 Ocioso)':esc(catLabel(bd))}">${bd==='AUTO'?'pelo impacto':esc(cod)}</span></span>
         <span class="rot-p" title="Predecessora → sucessora (a etapa só começa quando a anterior termina)">${i?i:'—'} → ${i<r.etapas.length-1?i+2:'—'}</span><label class="rot-r" title="Tempo remunerado: entra na base das Horas Produtivas"><input type="checkbox" data-rk="remunerado" ${e.remunerado?'checked':''} aria-label="Remunerada"></label>
-        <span class="rot-a"><button class="btn s" data-act="rot-up" data-i="${i}" title="Subir" aria-label="Subir etapa">↑</button><button class="btn s" data-act="rot-down" data-i="${i}" title="Descer" aria-label="Descer etapa">↓</button><button class="btn s d" data-act="rot-del" data-i="${i}" title="Excluir etapa" aria-label="Excluir etapa">✕</button></span>
+        <span class="rot-a"><button class="btn s" data-act="rot-up" data-i="${i}" title="Subir" aria-label="Subir etapa">↑</button><button class="btn s" data-act="rot-down" data-i="${i}" title="Descer" aria-label="Descer etapa">↓</button><button class="btn s d" data-act="rot-del" data-i="${i}" title="Excluir etapa" aria-label="Excluir etapa"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/></svg></button></span>
         </div>`;
     }).join('');
-    const outras = areas.filter(a=>a.id!==UI.rotArea && S.rotinas.some(x=>x.areaId===a.id));
-    body = `<div class="rot-kpis"><div class="rk"><small>Jornada prevista</small><b id="rtot">${fmtHM(totP)}</b></div><div class="rk"><small>Base remunerada</small><b>${fmtHM(totR)}</b></div><div class="rk"><small>Etapas</small><b>${r.etapas.length}</b></div><div class="rk ${nAv?'av':'ok'}"><small>Avisos</small><b>${nAv?nAv+' a revisar':'Tudo certo'}</b></div></div>
-      <div class="rot-barra-t"><div class="rot-tit">Etapas da rotina <small>${r.etapas.length} etapas · use ↑ ↓ para reordenar</small></div>
-      <span class="rot-tools"><button class="btn p" data-act="rot-add">+ Etapa</button>
-      ${outras.length?`<select id="rotcopy" aria-label="Copiar rotina de outra área"><option value="">Copiar de outra área…</option>${outras.map(a=>`<option value="${a.id}">${esc(a.nome)}</option>`).join('')}</select><button class="btn" data-act="rot-copy">Copiar</button>`:''}
-      <button class="btn" data-act="rot-modelo" title="Substitui as etapas pelo modelo padrão">Restaurar modelo</button></span></div>
-      <div class="rot-split"><div class="rot-esq"><div class="rot-hd"><span>#</span><span>Etapa</span><span>Início · fim · duração</span><span>Tipo → situação Solomon</span><span style="white-space:nowrap">Pred→Suc</span><span>Rem.</span><span></span></div>
-      <div class="rot-l">${rows}</div></div>${rotGantt(barras)}</div>
+    body = `<div class="rot-split"><section class="rj-card rot-esq" aria-label="Etapas da rotina"><div class="rj-ct"><b>Etapas da rotina</b>
+        <span class="rj-chips"><span class="rj-chip"><small>Jornada</small><b id="rtot">${fmtHM(totP)}</b></span><span class="rj-chip"><small>Base remunerada</small><b>${fmtHM(totR)}</b></span><span class="rj-chip"><small>Etapas</small><b>${r.etapas.length}</b></span><span class="rj-chip ${nAv?'av':'ok'}"><small>Avisos</small><b>${nAv?nAv:'nenhum'}</b></span></span>
+        <button class="btn p rj-add" data-act="rot-add">+ Etapa</button></div>
+      <div class="rot-hd"><span>#</span><span>Etapa</span><span>Início · fim · duração</span><span>Tipo → situação Solomon</span><span style="white-space:nowrap">Pred→Suc</span><span>Rem.</span><span>Ações</span></div>
+      <div class="rot-l">${rows}</div></section>
+      <section class="rj-card rj-g" aria-label="Cronograma da jornada"><div class="rj-ct"><b>Cronograma da jornada (Gantt)</b></div>${rotGantt(barras)}</section></div>
       <p class="muted" style="margin:8px 2px">Ao mudar o horário de término, o início da etapa seguinte acompanha quando estavam emendados. A situação Solomon sai do tipo da etapa — ninguém precisa escolher no app.</p>`;
   }
-  return `<div class="crumb">Parametrização › Rotina por Área</div><h2>Rotina diária por área</h2>
+  queueMicrotask(rotBuscaAplica);
+  const mais = r ? `<details class="rot-mais"><summary aria-label="Mais ações" title="Mais ações">⋮</summary><div class="rot-menu">
+      ${outras.length?`<label class="f">Copiar rotina de outra área<select id="rotcopy"><option value="">Escolha a área…</option>${outras.map(a=>`<option value="${a.id}">${esc(a.nome)}</option>`).join('')}</select></label><button class="btn" data-act="rot-copy">Copiar para esta área</button>`:''}
+      <button class="btn" data-act="rot-modelo" title="Substitui as etapas pelo modelo padrão">Restaurar modelo padrão</button></div></details>` : '';
+  return `<header class="rj-cab"><div><div class="rj-eyebrow">Planejamento operacional</div><h2>Jornada / Sequência Operacional</h2><p class="muted">Defina a sequência de etapas, horários, durações e vínculos para a jornada de trabalho. As alterações são salvas na hora.</p></div>
+    ${r?`<div class="rj-acoes"><label class="rj-busca"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="rotbusca" type="search" placeholder="Buscar etapa, tipo ou situação…" value="${esc(UI.rotBusca||'')}" aria-label="Buscar etapa, tipo ou situação" autocomplete="off"></label>
+      <button class="btn rj-exp" data-act="rot-export" title="Baixar as etapas em CSV">Exportar</button>${mais}</div>`:''}</header>
   <div class="card rot-sel"><div class="rs-c">${clientes.length?`<label class="f">1 · Cliente<select data-act-change="rot-cli">${clientes.map(c=>`<option value="${c.id}" ${c.id===UI.rotCli?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></label>`:'<span class="muted">Cadastre primeiro o cliente em Cadastros › Clientes.</span>'}</div>
     <div class="rs-a"><span class="rs-l">2 · Área do cliente <small>${areas.length}</small></span><div class="rs-chips" role="group" aria-label="Áreas">${areas.map(a=>`<button type="button" class="chip ${a.id===UI.rotArea?'on':''} ${S.rotinas.some(x=>x.areaId===a.id)?'':'sem'}" data-act="rot-area-set" data-id="${a.id}" ${a.id===UI.rotArea?'aria-pressed="true"':'aria-pressed="false"'} title="${S.rotinas.some(x=>x.areaId===a.id)?'':'Sem rotina cadastrada'}">${esc(a.nome)}</button>`).join('')||'<span class="muted">Este cliente ainda não tem áreas cadastradas.</span>'}</div></div></div>
   ${body}
@@ -2425,6 +2457,12 @@ if(!window._gtRot){ window._gtRot = true;
   document.addEventListener('mouseover', e => { const el = e.target.closest && e.target.closest('.rot-i, .gt-bar'); if(el){ const i = el.dataset.i; if(i!=null) hl(i,true); } });
   document.addEventListener('mouseout', e => { const el = e.target.closest && e.target.closest('.rot-i, .gt-bar'); if(el){ const i = el.dataset.i; if(i!=null) hl(i,false); } });
 }
+function rotBuscaAplica(){   // a busca só esmaece o que não combina: as linhas continuam alinhadas ao Gantt
+  const q = semAc(UI.rotBusca||'').trim();
+  document.querySelectorAll('.rot-i').forEach(el => { const ok = !q || (el.dataset.txt||'').includes(q); el.classList.toggle('dim', !ok); const b = document.querySelector('.gt-bar[data-i="'+el.dataset.i+'"]'); if(b) b.classList.toggle('dim', !ok); });
+}
+document.addEventListener('input', e => { if(e.target && e.target.id==='rotbusca'){ UI.rotBusca = e.target.value; rotBuscaAplica(); } });
+document.addEventListener('click', e => { document.querySelectorAll('.rot-mais[open]').forEach(d => { if(!d.contains(e.target)) d.removeAttribute('open'); }); });
 function rotAtual(){ return S.rotinas.find(x=>x.areaId===UI.rotArea); }
 
 /* =====================================================================
@@ -4367,6 +4405,10 @@ document.addEventListener('click', e => {
     /* rotina */
     case 'rot-area-set': UI.rotArea = b.dataset.id; render(); break;
     case 'rot-modelo': if(!rotAtual() || confirm('Substituir a rotina atual pelo modelo padrão?')){ criarRotinaModelo(UI.rotArea); render(); } break;
+    case 'rot-export': { const r=rotAtual(); if(!r) break; const ar=by('areas',UI.rotArea); const L=[['#','Etapa','Início','Fim','Duração','Tipo','Situação Solomon','Remunerada']];
+      r.etapas.forEach((e,i)=>{ const bd=baseDe(e); L.push([i+1,e.nome,e.ini,e.fim,fmtHM(dur(e.ini,e.fim)),e.tipo||tipoDeBase(e.base),bd==='AUTO'?'pelo impacto (sem impacto: 12)':catLabel(bd),e.remunerado?'Sim':'Não']); });
+      const csv='\ufeff'+L.map(l=>l.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(';')).join('\r\n'), u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})), el=document.createElement('a');
+      el.href=u; el.download='rotina-'+slug((ar&&ar.nome)||'area')+'.csv'; document.body.appendChild(el); el.click(); el.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); toast('Rotina exportada'); break; }
     case 'rot-add': { const r=rotAtual(); const last=r.etapas[r.etapas.length-1]; r.etapas.push({id:uid(),nome:'Nova etapa',ini:last?.fim||'07:00',fim:last?.fim||'07:00',tipo:'execucao',base:'01',remunerado:true}); persist('rotinas',r); render(); break; }
     case 'rot-del': { const r=rotAtual(); if(!confirm('Remover a etapa "'+r.etapas[i].nome+'"?')) break; r.etapas.splice(i,1); persist('rotinas',r); render(); break; }
     case 'rot-up': { const r=rotAtual(); if(i>0){ [r.etapas[i-1],r.etapas[i]]=[r.etapas[i],r.etapas[i-1]]; persist('rotinas',r); render(); } break; }
