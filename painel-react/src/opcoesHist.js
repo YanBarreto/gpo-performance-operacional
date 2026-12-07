@@ -136,9 +136,11 @@ export function evolucaoHist(d, vis = { dia: true, mes: true, tend: true, todos:
     ...(vis.todos && d.dias.length > 1 && d.diasTodos && d.diasTodos.length > 1 ? [{ id: 'todos', type: 'line', xAxisIndex: 1, symbol: 'circle', symbolSize: 3, showSymbol: false, clip: true, z: 2, lineStyle: { color: '#aab1a8', width: 1.2, opacity: .7 }, itemStyle: { color: '#aab1a8' },
       data: d.diasTodos.map(x => ({ value: [x.pos, x.w], t: x.t, dia: x.dia, q: x.q, todos: true })) }] : []),
     /* só a linha por dia (e a tendência); sem dados diários, cai para a linha semanal para o gráfico não ficar vazio */
+    ...(d.dias.length > 1 ? [{ id: 'dia-lig', type: 'line', xAxisIndex: 1, showSymbol: false, silent: true, clip: true, z: 2.5, lineStyle: { color: VERDE, width: vis.dia ? 1.2 : 0, type: [2, 3], opacity: .8 }, tooltip: { show: false },
+      data: d.dias.map(x => [x.pos, x.w]) }] : []),   // pontilhada por baixo: liga os dias com dados por cima das lacunas, onde a linha cheia quebra
     d.dias.length > 1
       ? { id: 'dia', type: 'line', xAxisIndex: 1, symbol: 'circle', symbolSize: 3, showSymbol: false, clip: true, z: 3, silent: !vis.dia, lineStyle: { color: VERDE, width: vis.dia ? 1.4 : 0 }, itemStyle: { color: VERDE },
-          data: d.dias.flatMap((x, i) => { const pt = { value: [x.pos, x.w], t: x.t, dia: x.dia, q: x.q }; return i && x.pos - d.dias[i - 1].pos > 0.8 ? [{ value: [x.pos - 0.01, null] }, pt] : [pt]; }),   // intervalo sem dados maior que uma semana: a linha quebra em vez de ligar os pontos
+          data: d.dias.flatMap((x, i) => { const pt = { value: [x.pos, x.w], t: x.t, dia: x.dia, q: x.q }; return i && x.pos - d.dias[i - 1].pos > 0.5 ? [{ value: [x.pos - 0.01, null] }, pt] : [pt]; }),   // intervalo sem dados maior que uma semana: a linha quebra em vez de ligar os pontos
           markLine: { silent: true, symbol: 'none', animation: false,
             data: [...L.map((_, i) => ({ xAxis: i, label: { show: false }, lineStyle: { color: '#e9ebe6', type: 'solid', width: 1, opacity: 1 } })),   // semanas: só uma textura de fundo
               /* divisórias dos meses: caem nos mesmos pontos da linha Mês, de modo que o rótulo fica centralizado entre duas linhas */
