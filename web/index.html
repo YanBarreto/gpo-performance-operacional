@@ -2719,7 +2719,7 @@ function distMulti(K, fmtV){   // fmtV(v) → texto do valor (ex.: "10.421 colet
 function rankingHTML(itens, ref){
   const l = itens.filter(i => i.k && i.k.wt!=null && i.k.base>0).sort((a,b) => b.k.wt-a.k.wt);
   if(!l.length) return '<div class="empty">Sem dados para este filtro.</div>';
-  const mx = Math.max(ref, ...l.map(i => i.k.wt))*1.2, lo = l[l.length-1].k.wt, hi = l[0].k.wt;
+  const mx = 1, lo = l[l.length-1].k.wt, hi = l[0].k.wt;
   const cor = w => heatColor(hi>lo ? (w-lo)/(hi-lo) : .5, 'wt');
   const linhas = l.map((i,n) => `<div class="rk-r"><span class="rk-p">${n+1}</span><span class="rk-n" title="${esc(i.nome)}">${esc(i.nome)}</span><div class="rk-c"><div class="rk-t"><i style="width:${(i.k.wt/mx*100).toFixed(2)}%;background:${cor(i.k.wt)}"></i><span class="rk-v" style="left:calc(${(i.k.wt/mx*100).toFixed(2)}% + 6px)">${fmtP(i.k.wt)}</span><b class="rk-ref" style="left:${(ref/mx*100).toFixed(2)}%"></b></div></div><span class="rk-q" title="Quantidade de coletas">${fmtN(i.k.base,0)}</span></div>`).join('');
   return `<div class="rk-leg"><span class="rk-refk"></span>Referência ${fmtN(ref*100,0)}%<span class="rk-qh">Coletas</span></div><div class="rk">${linhas}</div>`;
