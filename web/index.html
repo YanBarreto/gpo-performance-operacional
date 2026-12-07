@@ -2086,8 +2086,12 @@ function crudSave(n, mais){
    VIEW: ROTINA POR ÁREA
    ===================================================================== */
 function vRotinas(){
-  const areas = S.areas.slice().sort((a,b)=>cmp(a.nome,b.nome));
-  if(!UI.rotArea && areas.length) UI.rotArea = areas[0].id;
+  const clientes = S.clientes.slice().sort((a,b)=>cmp(a.nome,b.nome));
+  const todas = S.areas.slice().sort((a,b)=>cmp(a.nome,b.nome));
+  const aAtual = todas.find(a=>a.id===UI.rotArea);
+  if(!clientes.some(c=>c.id===UI.rotCli)) UI.rotCli = aAtual && clienteDaArea(aAtual) ? clienteDaArea(aAtual) : (clientes[0]||{}).id || '';
+  const areas = clientes.length ? todas.filter(a=>clienteDaArea(a)===UI.rotCli) : todas;   // as áreas surgem a partir do cliente escolhido
+  if(!areas.some(a=>a.id===UI.rotArea)) UI.rotArea = areas.length ? areas[0].id : '';
   const r = S.rotinas.find(x=>x.areaId===UI.rotArea);
   let body = '';
   if(!r){
@@ -2118,7 +2122,7 @@ function vRotinas(){
       <p class="muted" style="margin:8px 2px">Ao mudar o horário de término, o início da etapa seguinte acompanha quando estavam emendados. A situação Solomon sai do tipo da etapa — ninguém precisa escolher no app.</p>`;
   }
   return `<div class="crumb">Parametrização › Rotina por Área</div><h2>Rotina diária por área</h2>
-  <div class="card"><label class="f" style="max-width:360px">Área<select data-act-change="rot-area">${areas.map(a=>`<option value="${a.id}" ${a.id===UI.rotArea?'selected':''}>${esc(a.nome)}</option>`).join('')}</select></label></div>
+  <div class="card" style="display:flex;gap:14px;flex-wrap:wrap">${clientes.length?`<label class="f" style="min-width:260px;max-width:360px">Cliente<select data-act-change="rot-cli">${clientes.map(c=>`<option value="${c.id}" ${c.id===UI.rotCli?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></label>`:''}<label class="f" style="min-width:260px;max-width:360px">Área<select data-act-change="rot-area">${areas.map(a=>`<option value="${a.id}" ${a.id===UI.rotArea?'selected':''}>${esc(a.nome)}</option>`).join('')}</select></label></div>
   ${body}
   <div class="card" style="margin-top:12px"><h4>Como a situação é definida</h4><div class="muted">Cada etapa tem um <b>tipo</b> (execução, preparação, deslocamento, pessoal, paralisação) e o tipo já define a situação Solomon — o apontador não escolhe situação no app. O tempo realizado vai para a situação do tipo, exceto os minutos consumidos por <b>impactos</b>, que assumem a situação do impacto (02–12). Ex.: “Execução” → 01 (Trabalhando); com 40 min de “Aguardando liberação”, esses 40 min vão para 06 e o restante fica em 01. Em <b>Paralisação / espera</b> a situação vem do impacto lançado (o de maior duração fica com o tempo restante); sem impacto, o tempo é 12 – Ocioso.</div></div></div>`;
 }
@@ -4148,6 +4152,7 @@ document.addEventListener('change', e => {
   if(t.dataset && t.dataset.planta!==undefined){ plantaLer(t.files[0]); t.value=''; return; }
   if(t.dataset && t.dataset.logo!==undefined){ logoLer(t.files[0]); t.value=''; return; }
   if(t.dataset && t.dataset.foto!==undefined){ fotoLer(t.files[0]); t.value=''; return; }
+  if(t.dataset.actChange==='rot-cli'){ UI.rotCli=t.value; UI.rotArea=''; render(); return; }
   if(t.dataset.actChange==='rot-area'){ UI.rotArea=t.value; render(); return; }
   if(t.dataset.actChange==='imp-json'){ if(t.files[0]) importJSON(t.files[0]); t.value=''; return; }
   if(t.dataset.cfg==='minPorColeta'){ const c=cfg(); c.minPorColeta=Math.min(480, Math.max(1, Math.round(+t.value)||60)); saveCfg(); toast('Equivalência salva'); render(); return; }
