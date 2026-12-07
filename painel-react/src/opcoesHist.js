@@ -15,6 +15,11 @@ export function roscaItem(d, item) {
   };
 }
 
+/* régua da precisão (mesmas cinco faixas do cartão de precisão): da pior (esquerda) à melhor (direita); o pino marca a margem da situação */
+const FAIXAS = ['#DC2626', '#EA580C', '#CA8A04', '#65A30D', '#166534'];
+const faixaDe = e => e <= 1 ? 4 : e <= 2 ? 3 : e <= 3 ? 2 : e <= 5 ? 1 : 0;
+const posRegua = e => { const t = e <= 1 ? 4 + (1 - e) : e <= 2 ? 3 + (2 - e) : e <= 3 ? 2 + (3 - e) : e <= 5 ? 1 + (5 - e) / 2 : Math.max(0, 1 - (e - 5) / 20); return Math.min(.988, Math.max(.012, t / 5)); };
+
 export const nomeSituacao = r => r.fam ? r.fam + ' · ' + r.det : r.det;
 
 /* distribuição por situação: mesma estrutura mesclada da tabela (grupo e família ocupando várias linhas),
@@ -25,7 +30,7 @@ const TB = { cab: '#1f5036', filete: '#faac3d', grupo: '#d3e9db', familia: '#eef
 export const alturaDistribuicao = d => d.dist.length * LINHA + CAB + 2;
 export function distribuicaoOpc(d, estreito) {
   const R = d.dist, mx = 1;   // eixo fixo em 0–100%
-  const cg = estreito ? 8 : 116, cf = estreito ? 60 : 176, cd = estreito ? 104 : 150, cv = estreito ? 0 : 104, cp = estreito ? 0 : 96;   // cp: coluna de precisão amostral (± p.p.)
+  const cg = estreito ? 8 : 116, cf = estreito ? 60 : 176, cd = estreito ? 104 : 150, cv = estreito ? 0 : 104, cp = estreito ? 0 : 184;   // cp: coluna de precisão amostral (± p.p.)
   const junto = (i, k) => i > 0 && R[i - 1].g === R[i].g && (!k || R[i - 1].fam === R[i].fam);
   const vao = (i, k) => { let n = 1; while (i + n < R.length && junto(i + n, k)) n++; return n; };
   const curto = t => t.startsWith('COM') ? 'COM ferr.' : t.startsWith('SEM') ? 'SEM ferr.' : t.replace('Aguardando', 'Aguard.');
@@ -61,7 +66,14 @@ export function distribuicaoOpc(d, estreito) {
     texto('{c|' + r.cod + '} ' + (estreito ? curto(r.det) : r.det), x + 7, y + h / 2, w - 10, { overflow: 'truncate', rich: { c: { fontWeight: 700, fontSize: 11, fill: TINTA } } });
     caixa(xb, y, xv - xb, h);
     if (cv) { caixa(xv, y, cv - 1.5, h); texto(num(r.v, 0) + ' coletas', xv + cv - 9, y + h / 2, cv - 12, { align: 'right', overflow: 'truncate' });
-      caixa(xv + cv, y, cp - 1.5, h); texto(r.e == null ? '–' : '± ' + num(r.e, 2) + ' p.p.', xv + cv + cp - 9, y + h / 2, cp - 12, { align: 'right', overflow: 'truncate' }); }
+      caixa(xv + cv, y, cp - 1.5, h);
+      texto(r.e == null ? '–' : '± ' + num(r.e, 2) + ' p.p.', xv + cv + 72, y + h / 2, 64, { align: 'right', overflow: 'truncate' });
+      if (r.e != null) {   // régua: cinco faixas (a atual em cor cheia) e o pino na posição da margem
+        const rx = xv + cv + 82, sw = 18, gap = 2, at = faixaDe(r.e), ry = y + h / 2 + 2, larg = 5 * sw + 4 * gap, px = rx + posRegua(r.e) * larg;
+        FAIXAS.forEach((c, i) => itens.push({ type: 'rect', shape: { x: rx + i * (sw + gap), y: ry, width: sw, height: 6, r: i === 0 ? [3, 0, 0, 3] : i === 4 ? [0, 3, 3, 0] : 0 }, style: { fill: c, opacity: i === at ? 1 : .28 } }));
+        itens.push({ type: 'polygon', shape: { points: [[px - 4, ry - 7], [px + 4, ry - 7], [px, ry - 1]] }, style: { fill: TINTA } });
+      }
+    }
     return { type: 'group', children: itens };
   }
   const esquerda = cg + cf + cd + 0.5;
