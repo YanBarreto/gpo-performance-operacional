@@ -46,3 +46,7 @@
 .rk-qt b,.rk-qs b{display:inline-block;min-width:26px;padding:1px 6px;border-radius:9px;font-size:10.5px;line-height:15px;font-weight:700;text-align:center;color:#1f231f}
 .rk-qt b.q1,.rk-qs b.q1{background:#b9dcbf;color:#14502c}.rk-qt b.q2,.rk-qs b.q2{background:#e0e8c9;color:#44541a}.rk-qt b.q3,.rk-qs b.q3{background:#f7dca3;color:#7a4c05}.rk-qt b.q4,.rk-qs b.q4{background:#f0bcb2;color:#8a1f12}
 .rk-qs strong{font-weight:700;color:#1f231f;margin-right:2px}
+.dim-un{margin:var(--space-3) 0 0;padding:8px 12px;border:1px solid #e3e6e0;border-radius:6px;background:#fafbf9;font-size:12px;color:#4f534d}.dim-un b{color:#1f231f}
+.ch>.ch-g+.ch-g,.ch>.ch-g+.dim-un,.ch>.dim-un+.ch-g{margin-top:var(--space-4,24px)}
+.pa-p .pa-pe{flex-wrap:nowrap;flex:none;white-space:nowrap}.pa-p .pa-aud{flex:1 1 auto;min-width:0}
+@container (min-width:760px){.pa-p .pa-corpo{grid-template-columns:minmax(220px,1fr) minmax(250px,1.2fr) minmax(200px,.8fr)}}

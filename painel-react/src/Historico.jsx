@@ -17,14 +17,15 @@ function Kpi({ tipo = '', l, v, c }) {
 
 /* distribuição por situação: barras em ECharts, na ordem do método e coloridas por grupo */
 function Distribuicao({ d }) {
-  const caixa = useRef(null), [estreito, setEstreito] = useState(false), [todas, setTodas] = useState(false);
+  const caixa = useRef(null), [larg, setLarg] = useState(900), [todas, setTodas] = useState(false);
   useEffect(() => {
-    const ro = new ResizeObserver(e => setEstreito(e[0].contentRect.width < 560));
+    const ro = new ResizeObserver(e => setLarg(e[0].contentRect.width));
     ro.observe(caixa.current); return () => ro.disconnect();
   }, []);
   const zeradas = d.dist.filter(r => !r.v).length;
   const vis = useMemo(() => todas || zeradas === d.dist.length ? d : { ...d, dist: d.dist.filter(r => r.v) }, [d, todas, zeradas]);
-  const option = useMemo(() => distribuicaoOpc(vis, estreito), [vis, estreito]);
+  const estreito = larg < 840, medio = larg >= 560 && larg < 840;
+  const option = useMemo(() => distribuicaoOpc(vis, estreito, medio), [vis, estreito, medio]);
   const totais = ['P', 'S', 'N', 'X'].map(g => ({ g, p: d.dist.filter(r => r.g === g).reduce((a, r) => a + r.p, 0) })).filter(t => t.g !== 'X' || t.p > 0);
   return <div ref={caixa}>
     <div className="legend">{totais.map(t => <span key={t.g}><b style={{ background: d.cores[t.g] }} />{d.grupos[t.g]} <strong>{pct(t.p)}</strong></span>)}</div>
@@ -129,6 +130,19 @@ function Evolucao({ d }) {
   </div>;
 }
 
+/* uma dimensão (área, disciplina): ranking e composição lado a lado, juntos; com um único item a dimensão vira uma linha */
+function Dimensao({ d, nome, r }) {
+  const titulo = nome.charAt(0).toUpperCase() + nome.slice(1);
+  if (r.roscas.length === 1 && r.ranking.length === 1) {
+    const i = r.ranking[0];
+    return <p className="dim-un"><b>{titulo} única:</b> {i.nome} · Horas Produtivas {pct(i.wt)} · {num(i.base, 0)} coletas</p>;
+  }
+  return <div className="ch-g ch-rd">
+    <div><h3 className="sub">Ranking por {nome} (Horas Produtivas)</h3><div className="card"><Ranking d={d} itens={r.ranking} /></div></div>
+    <div><h3 className="sub">Composição do tempo por {nome}</h3><div className="card"><Legenda d={d} /><Roscas d={d} itens={r.ranking} todos={r.roscas} /></div></div>
+  </div>;
+}
+
 export default function Historico({ d }) {
   const k = d.kpi, dev = k.wt - d.ref;
   const bloco = (titulo, primeiro) => <h3 className="sub" style={primeiro ? undefined : { marginTop: 'var(--space-3)' }}>{titulo}</h3>;
@@ -148,12 +162,8 @@ export default function Historico({ d }) {
       <h3 className="sub">Horas Produtivas por dia e tendência</h3><div className="card"><Evolucao d={d} /></div>
     </Capitulo>
     <Capitulo n="3" titulo="Onde está o resultado">
-      <div className="ch-g ch-rd">
-        <div>{bloco('Ranking por área (Horas Produtivas)', true)}<div className="card"><Ranking d={d} itens={d.areas.ranking} /></div>
-          {bloco('Ranking por disciplina (Horas Produtivas)')}<div className="card"><Ranking d={d} itens={d.disciplinas.ranking} /></div></div>
-        <div>{bloco('Composição do tempo por área', true)}<div className="card"><Legenda d={d} /><Roscas d={d} itens={d.areas.ranking} todos={d.areas.roscas} /></div>
-          {bloco('Composição do tempo por disciplina')}<div className="card"><Legenda d={d} /><Roscas d={d} itens={d.disciplinas.ranking} todos={d.disciplinas.roscas} /></div></div>
-      </div>
+      <Dimensao d={d} nome="área" r={d.areas} />
+      <Dimensao d={d} nome="disciplina" r={d.disciplinas} />
     </Capitulo>
   </>;
 }
