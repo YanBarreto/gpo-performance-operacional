@@ -76,6 +76,7 @@ def trocar_senha(dados: TrocaSenha, request: Request):
         if nova == (dados.senha_atual or ""):
             raise HTTPException(422, "A nova senha precisa ser diferente da atual.")
         contas.definir_senha(con, op["user_id"], nova, trocar_senha=False)
+        contas.revogar_sessoes(con, op["user_id"], exceto=op["sessao_id"])   # outros aparelhos saem
         _auditar(con, "campo.senha_trocada", None, op["matricula"], _ip(request))
     return {"mensagem": "Senha atualizada."}
 

@@ -61,7 +61,7 @@ def criar_usuario(dados: NovoUsuario, request: Request):
             raise HTTPException(409, "Este e-mail já está cadastrado.")
         usuario = con.execute(
             f"INSERT INTO sistema.usuarios (email, nome, perfil) VALUES (%s, %s, %s) RETURNING {CAMPOS}",
-            (email, (dados.nome or "").strip() or None, dados.perfil),
+            (email, (dados.nome or "").strip()[:120] or None, dados.perfil),
         ).fetchone()
         _auditar(con, "usuario.criado", admin["id"], email, _ip(request))
     return _linha(usuario)
@@ -101,7 +101,7 @@ def editar_usuario(usuario_id: int, dados: EdicaoUsuario, request: Request):
         usuario = con.execute(
             "UPDATE sistema.usuarios SET nome = coalesce(%s, nome), perfil = coalesce(%s, perfil), "
             f"ativo = coalesce(%s, ativo), atualizado_em = now() WHERE id = %s RETURNING {CAMPOS}",
-            ((dados.nome or '').strip() or None if dados.nome is not None else None,
+            ((dados.nome or '').strip()[:120] or None if dados.nome is not None else None,
              dados.perfil, dados.ativo, usuario_id),
         ).fetchone()
         _auditar(con, "usuario.atualizado", admin["id"], alvo["email"], _ip(request))

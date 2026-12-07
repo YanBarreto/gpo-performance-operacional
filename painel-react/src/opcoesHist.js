@@ -24,7 +24,7 @@ const LINHA = 26, CAB = 28, BORDA = '#cfd3ca';
 const TB = { cab: '#1f5036', filete: '#faac3d', grupo: '#d3e9db', familia: '#eef6f1', linha: 'rgba(255,255,255,.22)', titulo: '#183e2a' };
 export const alturaDistribuicao = d => d.dist.length * LINHA + CAB + 2;
 export function distribuicaoOpc(d, estreito) {
-  const R = d.dist, mx = Math.max(0.01, ...R.map(r => r.p));
+  const R = d.dist, mx = 1;   // eixo fixo em 0–100%
   const cg = estreito ? 8 : 116, cf = estreito ? 60 : 176, cd = estreito ? 104 : 150, cv = estreito ? 0 : 104;
   const junto = (i, k) => i > 0 && R[i - 1].g === R[i].g && (!k || R[i - 1].fam === R[i].fam);
   const vao = (i, k) => { let n = 1; while (i + n < R.length && junto(i + n, k)) n++; return n; };
@@ -111,7 +111,7 @@ export function evolucaoHist(d) {
     { id: 'sem', type: 'line', connectNulls: true, symbol: 'circle', symbolSize: 4, z: 3, lineStyle: { color: VERDE, width: 2 }, itemStyle: { color: VERDE },
       data: L.map(i => i.w),
       markLine: { silent: true, symbol: 'none', lineStyle: { color: AMBAR, width: 1.4, type: 'solid' }, label: { position: 'insideStartTop', color: AMBAR, formatter: 'ref. ' + num(d.ref * 100, 0) + '%' }, data: [{ yAxis: d.ref }] } },
-    { id: 'dia', type: 'line', xAxisIndex: 1, symbol: 'none', silent: true, clip: true, z: 2, lineStyle: { color: 'rgba(39,99,66,.4)', width: 1 }, data: d.dias.length > 1 ? d.dias.map(x => [x.pos, x.w]) : [],
+    { id: 'dia', type: 'line', xAxisIndex: 1, symbol: 'none', silent: true, clip: true, z: 2, lineStyle: { color: 'rgba(39,99,66,.6)', width: 1 }, data: d.dias.length > 1 ? d.dias.map(x => [x.pos, x.w]) : [],
       markLine: { silent: true, symbol: 'none', animation: false, label: { show: false }, lineStyle: { color: GRADE, type: 'solid', width: 1, opacity: .7 }, data: L.map((_, i) => ({ xAxis: i })) } },   // grade vertical no centro de cada semana
     { id: 'mes', type: 'line', connectNulls: true, symbol: 'circle', symbolSize: 4, z: 4, lineStyle: { color: AMBAR, width: 1.4, type: [6, 4] }, itemStyle: { color: AMBAR },
       label: { show: true, position: 'top', color: AMBAR, fontSize: 11, textBorderColor: '#fff', textBorderWidth: 3, formatter: p => num(p.value * 100, 0) + '%' }, data: mensal },
@@ -124,10 +124,10 @@ export function evolucaoHist(d) {
     data: [[tend.i1, prender(tend.a0 + tend.b * tend.i1)]] });
 
   const option = {
-    grid: { left: 66, right: 18, top: 22, bottom: 26 },
+    grid: { left: 66, right: 18, top: 22, bottom: 4 },
     xAxis: [
-      { type: 'category', data: L.map(i => i.lab), axisLine: { lineStyle: { color: EIXO, width: 2 } }, axisTick: { length: 24, lineStyle: { color: '#6b7069' } },
-        splitLine: { show: false }, axisLabel: { interval: 0, fontSize: 11, color: TEXTO, margin: 8, rotate: n > 30 && window.innerWidth < 1700 ? 90 : 0 } },
+      { type: 'category', data: L.map(i => i.lab), axisLine: { lineStyle: { color: EIXO, width: 2 } }, axisTick: { show: false },
+        splitLine: { show: false }, axisLabel: { show: false } },   // os níveis do eixo (Dia, Semana, Mês, Ano) são desenhados em HTML abaixo do gráfico
       { type: 'value', min: -0.5, max: n - 0.5, show: false }
     ],
     yAxis: { type: 'value', min, max, interval: (max - min) / 4, name: 'Horas Produtivas (%)', nameLocation: 'middle', nameGap: 24, nameTextStyle: { color: EIXO, fontSize: 11 },

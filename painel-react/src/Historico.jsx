@@ -35,7 +35,7 @@ function Distribuicao({ d }) {
 
 function Ranking({ d, itens }) {
   if (!itens.length) return <div className="empty">Sem dados para este filtro.</div>;
-  const mx = Math.max(d.ref, ...itens.map(i => i.wt)) * 1.2;
+  const mx = 1;   // eixo fixo em 0–100%
   return <>
     <div className="rk-leg"><span className="rk-refk" />Referência {num(d.ref * 100, 0)}%<span className="rk-qh">Coletas</span></div>
     <div className="rk">{itens.map((i, n) => <div className="rk-r" key={i.nome}><span className="rk-p">{n + 1}</span><span className="rk-n" title={i.nome}>{i.nome}</span>
@@ -56,13 +56,25 @@ function Roscas({ d, itens, todos }) {
 }
 
 /* níveis Mês e Ano do eixo X, em células abaixo do gráfico */
-function Niveis({ itens, nomes }) {
+/* nível Dia: sete marcas por semana (segunda a domingo); a marca fica verde quando o dia tem observações e o número é o da segunda-feira */
+function diasDaSemana(ano, sem) {
+  const j4 = Date.UTC(+ano, 0, 4), dow = new Date(j4).getUTCDay() || 7, seg = j4 - (dow - 1) * 864e5 + (+sem - 1) * 7 * 864e5;
+  return Array.from({ length: 7 }, (_, i) => new Date(seg + i * 864e5));
+}
+function NivelDia({ itens, ano, dias }) {
+  const com = new Set((dias || []).map(x => x.dia));
+  return <div className="hr-nivel hr-dia"><span>Dia</span><div>{itens.map((it, i) => { const ds = diasDaSemana(ano, i + 1);
+    return <i key={i} title={'Semana ' + it.lab + ': segunda ' + ds[0].toISOString().slice(8, 10) + '/' + ds[0].toISOString().slice(5, 7)}>
+      <em>{ds[0].getUTCDate()}</em><u>{ds.map((x, k) => <s key={k} className={com.has(x.toISOString().slice(0, 10)) ? 'on' : ''} />)}</u></i>; })}</div></div>;
+}
+function Niveis({ itens, nomes, ano, dias }) {
   const niveis = (itens[0]?.g || []).map((_, lv) => {
     const L = [];
     itens.forEach(it => { const k = it.g.slice(lv).join('|'), u = L[L.length - 1]; if (u && u.k === k) u.n++; else L.push({ k, t: it.g[lv], n: 1 }); });
     return L;
   });
-  return <div className="hr-niveis"><b>{nomes[0]}</b>{niveis.map((L, lv) => <div className="hr-nivel" key={lv}><span>{nomes[lv + 1]}</span><div>{L.map(c => <i key={c.k} style={{ flex: c.n }}>{c.t}</i>)}</div></div>)}</div>;
+  return <div className="hr-niveis">{ano ? <NivelDia itens={itens} ano={ano} dias={dias} /> : null}
+    <div className="hr-nivel"><span>{nomes[0]}</span><div>{itens.map((it, i) => <i key={i} style={{ flex: 1 }} title={it.t}>{it.lab}</i>)}</div></div>{niveis.map((L, lv) => <div className="hr-nivel" key={lv}><span>{nomes[lv + 1]}</span><div>{L.map(c => <i key={c.k} style={{ flex: c.n }}>{c.t}</i>)}</div></div>)}</div>;
 }
 function Evolucao({ d }) {
   const { option, tend } = useMemo(() => evolucaoHist(d), [d]);
@@ -71,8 +83,8 @@ function Evolucao({ d }) {
     <div className="lc-leg">{d.dias.length > 1 && <span><i className="lg-d" />Diário</span>}<span><i className="lg-w" />Semanal</span>
       {tend && <span><i className="lg-t" />Tendência (regressão linear: {tend.b >= 0 ? '+' : ''}{num(tend.b * 100, 2)} p.p./semana · R² {num(tend.r2, 2)})</span>}
       {d.itens.some(i => i.mv != null) && <span><i className="lg-m" />Média do mês</span>}</div>
-    <Chart option={option} height={248} label="Evolução das Horas Produtivas" />
-    <Niveis itens={d.itens} nomes={['Semana', 'Mês', 'Ano']} />
+    <Chart option={option} height={226} label="Evolução das Horas Produtivas" />
+    <Niveis itens={d.itens} nomes={['Semana', 'Mês', 'Ano']} ano={d.anoRef} dias={d.dias} />
   </div>;
 }
 

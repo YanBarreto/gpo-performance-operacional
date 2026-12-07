@@ -153,13 +153,13 @@ button:not([disabled]):active{filter:brightness(.92)}
    barras: previsto cinza, real azul, real com tempo a mais ou espera vermelho */
 :root{--gt-cab:var(--green-700);--gt-cab2:var(--green-600);--gt-cab-linha:rgba(255,255,255,.22);--gt-divisa:var(--green-600);--gt-divisa-cab:var(--green-300);--gt-filete:var(--amber-400);
   --gt-n1:var(--green-100);--gt-n2:var(--green-50);--gt-etapa:#fff;--gt-prev:#a9ada6;--gt-real:#0b57b0;--gt-ruim:#b42318}
-/* Gantt (mesma organização do painel). O nome fica fixo, proporcional à tela (cerca de um terço); "Colunas" mostra responsável, datas, horas e desvio */
+/* Gantt (mesma organização do painel). O nome fica fixo, proporcional à tela (cerca de um terço); "Colunas" mostra datas, horas e desvio */
 .gc-leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--n700)}.gc-leg span{display:inline-flex;align-items:center;gap:5px}.gc-leg i{width:12px;height:8px;border-radius:2px;background:var(--gt-prev)}.gc-leg i.rl{background:var(--gt-real)}.gc-leg i.rl.ruim{background:var(--gt-ruim)}.gc-leg i.hj{width:2px;height:12px;background:var(--amber-400)}
 .body>.gc{flex:1 0 auto;height:max(440px,calc(100dvh - 250px));overflow:auto;overscroll-behavior:contain;background:#fff;border:1px solid var(--n300);border-radius:10px;--gcn:clamp(118px,34vw,164px);--gcl:var(--gcn)}
-.body>.gc.col{--gcl:calc(var(--gcn) + 528px)}
+.body>.gc.col{--gcl:calc(var(--gcn) + 378px)}
 .gc-in{width:calc(var(--gcl) + var(--w));font-size:12px;line-height:16px;font-variant-numeric:tabular-nums}
 .gc-r{display:grid;grid-template-columns:var(--gcn) var(--w);height:42px;border-bottom:1px solid var(--n200)}
-.gc.col .gc-r{grid-template-columns:var(--gcn) 150px repeat(4,62px) 130px var(--w)}
+.gc.col .gc-r{grid-template-columns:var(--gcn) repeat(4,62px) 130px var(--w)}
 .gc-l{display:contents}.gc-l>span:not(.nome){display:none}
 .gc.col .gc-l>span:not(.nome){display:flex;align-items:center;min-width:0;padding:0 6px;border-left:1px solid var(--n200);background:#fff;white-space:nowrap;overflow:hidden}
 .gc.col .gc-l>span.c{justify-content:center;padding:0 2px}
@@ -332,6 +332,27 @@ const by = (n,id) => S[n].find(x => x.id===id);
 const nm = (n,id) => { const o=by(n,id); return o ? (o.nome||o.numero||'') : ''; };
 /* Tudo o que o app usa vem do painel (Cadastros). Aqui só há valores de reserva para antes da primeira sincronização. */
 const cats = () => S.categorias.length ? S.categorias.map(c=>[c.cod,c.grupo,c.nome,c.nomeCurto||'']).sort((a,b)=>cmp(a[0],b[0])) : CATS_FB.map(c=>[c[0],c[1],c[2],'']);
+/* Tipo da etapa → situação Solomon definida automaticamente (ninguém escolhe a situação na mão).
+   “Paralisação” não tem situação própria: assume a do impacto lançado; sem impacto, é 12 Ocioso. */
+const TIPOS_ETAPA = [
+ ['execucao','Execução do serviço','01'],
+ ['planejamento','Preparação / planejamento (DDS, APR, medição)','02'],
+ ['desl_in_com','Deslocamento no local de trabalho, COM ferramenta','07'],
+ ['desl_in_sem','Deslocamento no local de trabalho, SEM ferramenta','08'],
+ ['desl_fora_com','Deslocamento fora do local, COM ferramenta','09'],
+ ['desl_fora_sem','Deslocamento fora do local, SEM ferramenta','10'],
+ ['pessoal','Refeição / ponto / necessidade pessoal','11'],
+ ['paralisacao','Paralisação / espera (situação pelo impacto)','AUTO']
+];
+const tipoCod = t => (TIPOS_ETAPA.find(x=>x[0]===t)||[])[2];
+const tipoDeBase = b => (TIPOS_ETAPA.find(x=>x[2]===b)||[])[0] || (['03','04','05','06','12'].includes(b) ? 'paralisacao' : '');   // cadastros antigos com situação 03–06/12 fixa viram “paralisação”
+const baseDe = e => (e.tipo && tipoCod(e.tipo)) || (['03','04','05','06','12'].includes(e.base) ? 'AUTO' : e.base);
+function codResto(et){
+  const b = baseDe(et); if(b!=='AUTO') return b;
+  let cod = null, m = 0;
+  for(const im of (et.impactos||[])){ const d = by('impactos', im.impactoId), x = +im.minutos || 0; if(d && !im.antes && x>m){ m = x; cod = d.categoria; } }
+  return cod || '12';
+}
 const catOf = cod => { const c = cats().find(x=>x[0]===cod); return c ? {cod:c[0],grupo:c[1],nome:c[2],curto:c[3]||c[2]} : null; };
 const grpOf = cod => cod==='NC' ? 'X' : (catOf(cod)?.grupo || 'X');
 const catLabel = cod => cod==='NC' ? 'NC – Não classificado' : (catOf(cod) ? cod+' – '+catOf(cod).nome : cod);
@@ -370,7 +391,7 @@ function calcEtapa(ap, et){
   }
   out.impPm = imp; if(imp > total) out.over = true;
   const rest = Math.max(0, total - imp);
-  if(rest > 0) out.slices.push({ cod: et.base==='AUTO' ? 'NC' : et.base, impId:null, impNome:'(base da etapa)', origem:'', min:rest/ef, pessoas:ef, pm:rest, fora:!et.remunerado, obs:'' });
+  if(rest > 0) out.slices.push({ cod: codResto(et), impId:null, impNome:'(situação automática da etapa)', origem:'', min:rest/ef, pessoas:ef, pm:rest, fora:!et.remunerado, obs:'' });
   return out;
 }
 /* desvios que exigem impacto: duração maior que a prevista e início depois do término da etapa anterior */
@@ -496,7 +517,7 @@ setInterval(() => { if(SRV.on) syncNow(); }, 20000);
 
 /* ====================== estado da interface ====================== */
 const UI = { gt:{}, v:'inicio', i:null, sheet:null, confDel:null, busy:false,
-  apId: lsGet('kwc_apid',null), F: Object.assign({areaId:'',subareaId:'',clienteId:'',contratoId:'',disciplinaId:'',efetivo:'',equipe:{},responsavelId:'',liderId:''}, lsGet('kwc_last',{})),
+  apId: lsGet('kwc_apid',null), F: Object.assign({areaId:'',subareaId:'',clienteId:'',contratoId:'',disciplinaId:'',efetivo:'',equipe:{}}, lsGet('kwc_last',{})),
   am:{}, amFmt:null, dim:'area' };
 const cur = () => { const a = UI.apId && by('apontamentos',UI.apId); return a && a.status==='aberto' ? a : null; };
 function persistAp(a){ a.salvoEm = new Date().toISOString(); persist('apontamentos', a); }
@@ -511,16 +532,16 @@ function editarAp(id){
 function editarDados(){
   const a = cur(); if(!a) return;
   UI.edit = { id:a.id, antes:UI.F };
-  UI.F = { contratoId:a.contratoId||'', clienteId:a.clienteId||'', responsavelId:a.responsavelId||'', areaId:a.areaId||'', subareaId:a.subareaId||'', disciplinaId:a.disciplinaId||'', liderId:a.liderId||'', liderDisc:a.liderDisc||'', efetivo:a.efetivo ? a.efetivo-(a.liderId?1:0) : '', equipe:Object.fromEntries((a.equipe||[]).map(x=>[x.funcaoId,x.qtd])) };
+  UI.F = { contratoId:a.contratoId||'', clienteId:a.clienteId||'', areaId:a.areaId||'', subareaId:a.subareaId||'', disciplinaId:a.disciplinaId||'', efetivo:a.efetivo||'', equipe:Object.fromEntries((a.equipe||[]).map(x=>[x.funcaoId,x.qtd])) };
   go('abrir');
 }
-const etapasDaRotina = rot => rot.etapas.map(e => ({ etapaId:e.id, nome:e.nome, planIni:e.ini, planFim:e.fim, base:e.base, remunerado:e.remunerado, realIni:'', realFim:'', impactos:[] }));
+const etapasDaRotina = rot => rot.etapas.map(e => ({ etapaId:e.id, nome:e.nome, planIni:e.ini, planFim:e.fim, tipo:e.tipo||tipoDeBase(e.base), base:e.base, remunerado:e.remunerado, realIni:'', realFim:'', impactos:[] }));
 const temLancamento = a => a.etapas.some(e => e.realIni || e.realFim || (e.impactos||[]).length);
 function salvarDados(){
   const a = by('apontamentos',UI.edit.id), F = UI.F, total = totalEquipe(), rot = S.rotinas.find(r=>r.areaId===F.areaId), c = by('contratos',F.contratoId)||{};
   if(!a || !total) return;
   if(F.areaId!==a.areaId && !temLancamento(a) && rot) a.etapas = etapasDaRotina(rot);   // com horários ou impactos lançados, as etapas são mantidas
-  Object.assign(a, { contratoId:F.contratoId, clienteId:F.clienteId, unidade:c.unidade||'', gestor:c.gestor||'', responsavelId:F.responsavelId, areaId:F.areaId, subareaId:F.subareaId, disciplinaId:F.disciplinaId, efetivo:total, equipe:equipeSel(), liderId:F.liderId||'', liderDisc:F.liderId?F.disciplinaId:'', lider:nm('responsaveis',F.liderId)||'' });
+  Object.assign(a, { contratoId:F.contratoId, clienteId:F.clienteId, unidade:c.unidade||'', gestor:c.gestor||'', areaId:F.areaId, subareaId:F.subareaId, disciplinaId:F.disciplinaId, efetivo:total, equipe:equipeSel() });
   a.etapas.forEach(e => (e.impactos||[]).forEach(i => { if(+i.pessoas>total) i.pessoas=total; }));
   persistAp(a); toast('Dados atualizados'); go('rotina');
 }
@@ -553,7 +574,7 @@ function shell(title, body, o={}){
   return `<div class="ph"><header class="bar${o.back?' volta':''}">${l}<div class="marca">${MARCA}<span>Gestão de Performance<br>Operacional</span></div><h1 class="vh">${esc(title)}</h1></header>${netStrip()}<main class="body" id="main">${body}</main>${fixo}${o.tabs===false?'':tabs(o.tab)}</div>`;
 }
 const pess = n => n+(+n===1?' pessoa':' pessoas');
-const tagBase = base => base==='AUTO' ? '<span class="tag">Definir por impacto</span>' : `<span class="tag ${grpOf(base)}">${esc(catShort(base))}</span>`;
+const tagBase = base => base==='AUTO' ? '<span class="tag">Pelo impacto</span>' : `<span class="tag ${grpOf(base)}">${esc(catShort(base))}</span>`;
 const stepper = (act, val, extra='') => `<div class="stp"><button data-act="${act}" data-d="-1" ${extra} aria-label="Diminuir">${I.minus}</button><div class="v" aria-live="polite">${val}</div><button data-act="${act}" data-d="1" ${extra} aria-label="Aumentar">${I.plus}</button></div>`;
 
 /* ====================== telas ====================== */
@@ -573,14 +594,14 @@ function aplicaContrato(){
   const F = UI.F, c = by('contratos',F.contratoId);
   if(!c){ F.contratoId = ''; return; }
   F.clienteId = c.clienteId;
-  [['areaId','areas','areaIds'],['disciplinaId','disciplinas','disciplinaIds'],['responsavelId','responsaveis','responsavelIds']].forEach(([k,n,campo]) => {
+  [['areaId','areas','areaIds'],['disciplinaId','disciplinas','disciplinaIds']].forEach(([k,n,campo]) => {
     const L = doContrato(S[n],campo);
     if(!L.some(x=>x.id===F[k])) F[k] = L.length===1 ? L[0].id : '';
   });
   if(!S.subareas.some(x=>x.id===F.subareaId && x.areaId===F.areaId)) F.subareaId = '';
 }
-/* exclusão: administrador exclui qualquer apontamento; operador, os que criou ou os do seu responsável (o banco confere) */
-const podeExcluir = a => SRV.on && (SRV.papel==='admin' || (!!a.criadoPor && a.criadoPor===SRV.matricula) || (!!SRV.responsavelId && a.responsavelId===SRV.responsavelId));
+/* exclusão: administrador exclui qualquer apontamento; operador, os que criou (o banco confere) */
+const podeExcluir = a => SRV.on && (SRV.papel==='admin' || (!!a.criadoPor && a.criadoPor===SRV.matricula));
 function excluirAp(id){
   const a = by('apontamentos',id); if(!a || !podeExcluir(a)) return;
   removeDoc('apontamentos',id);
@@ -610,12 +631,11 @@ function vAbrir(){
   const subs = S.subareas.filter(s=>s.areaId===F.areaId).sort((x,y)=>cmp(x.nome,y.nome));
   const ctrs = S.contratos.slice().sort((x,y)=>cmp(x.numero,y.numero)).map(c=>({id:c.id, nome:[c.numero, nm('clientes',c.clienteId)].filter(Boolean).join(' · ')}));
   const sel = (id,items,val,ph,lab) => `<div><label class="lbl" for="${id}">${lab}</label><select class="fld" id="${id}" data-f="${id.slice(2)}"><option value="">${ph}</option>${items.map(o=>`<option value="${esc(o.id)}" ${o.id===val?'selected':''}>${esc(o.nome||o.numero)}</option>`).join('')}</select></div>`;
-  const resp = doContrato(S.responsaveis,'responsavelIds').sort((x,y)=>cmp(x.nome,y.nome));
   const discs = doContrato(S.disciplinas,'disciplinaIds').sort((x,y)=>cmp(x.nome,y.nome));
   const temRot = !!S.rotinas.find(r=>r.areaId===F.areaId);
   const rot = S.rotinas.find(r=>r.areaId===F.areaId);
   const exSub = CP().exigirSubarea==='Sim' && subs.length>0;   // área sem subárea cadastrada nunca trava o operador
-  const ok = ctr && F.areaId && F.clienteId && F.disciplinaId && F.responsavelId && temRot && (!exSub || F.subareaId);
+  const ok = ctr && F.areaId && F.clienteId && F.disciplinaId && temRot && (!exSub || F.subareaId);
   const dado = (t,v) => `<div style="display:flex;justify-content:space-between;gap:12px;min-height:28px;align-items:center"><span class="muted">${t}</span><b style="text-align:right">${v?esc(v):'<span class="muted" style="font-weight:400">não informado</span>'}</b></div>`;
   const cont = UI.edit ? `<div class="note info">${I.info}<span><b>Editando o apontamento de ${fmtD((a||{}).data||'')}.</b> Se já houver horários ou impactos, as etapas são mantidas.</span></div>` : a ? `<div class="note warn">${I.clock}<span style="flex:1"><b>Apontamento em andamento.</b><br>${esc(nm('areas',a.areaId))} · ${esc(nm('disciplinas',a.disciplinaId))} · ${pess(a.efetivo)}</span></div><button class="btn a" data-act="go" data-v="rotina">Continuar a rotina</button>` : '';
   return shell(UI.edit?'Editar apontamento':'Novo apontamento', `
@@ -624,7 +644,6 @@ function vAbrir(){
     ${sel('f-contratoId',ctrs,F.contratoId,'Selecione o contrato','Contrato')}
     ${!ctr ? `<div class="note info">${I.info}<span>Comece pelo contrato. Os demais campos aparecem com os dados dele.</span></div>` : `
     ${cartaoContrato(ctr)}
-    ${sel('f-responsavelId',resp,F.responsavelId,'Selecione','Responsável')}
     ${sel('f-areaId',areas,F.areaId,'Selecione a área','Área')}
     ${sel('f-subareaId',subs,F.subareaId,subs.length?(exSub?'Selecione':'Selecione (opcional)'):'Sem subárea cadastrada','Subárea ou ativo'+(exSub?' (obrigatório)':''))}
     <div><span class="lbl">Disciplina</span><div class="chips grade" role="group" aria-label="Disciplina">${discs.map(x=>`<button class="chip" data-act="disc" data-id="${esc(x.id)}" aria-pressed="${F.disciplinaId===x.id}">${esc(x.nome)}</button>`).join('')}</div></div>`}
@@ -634,26 +653,17 @@ function vAbrir(){
 }
 /* equipe: quantidade por função (cadastradas no painel); a soma é o efetivo. Sem funções cadastradas, informa só o total. */
 const funcoes = () => (cfgDoc().funcoes||[]).slice().sort((x,y)=>cmp(x.nome,y.nome));
-const equipeSel = () => funcoes().map(f=>({funcaoId:f.id, nome:f.nome, qtd:+(UI.F.equipe||{})[f.id]||0})).filter(x=>x.qtd>0);
-const totalEquipe = () => (funcoes().length ? equipeSel().reduce((t,x)=>t+x.qtd,0) : (+UI.F.efetivo||0)) + (UI.F.liderId?1:0);
+const funcoesDisc = () => funcoes().filter(f => !f.disciplinaId || f.disciplinaId===UI.F.disciplinaId);   // funções da disciplina escolhida (sem disciplina = valem para todas)
+const equipeSel = () => funcoesDisc().map(f=>({funcaoId:f.id, nome:f.nome, qtd:+(UI.F.equipe||{})[f.id]||0})).filter(x=>x.qtd>0);
+const totalEquipe = () => (funcoesDisc().length ? equipeSel().reduce((t,x)=>t+x.qtd,0) : (+UI.F.efetivo||0));
 const textoEquipe = L => (L||[]).map(x=>x.qtd+' '+x.nome).join(', ');
-/* Líder de Equipe: pessoa nominal, marcada no cadastro de responsáveis com a equipe e as especialidades; conta 1 no efetivo */
-const lideres = discId => S.responsaveis.filter(r => r.lider==='Sim' && (!discId || !(r.disciplinaIds||[]).length || r.disciplinaIds.includes(discId))).sort((x,y)=>cmp(x.nome,y.nome));
-const rotuloLider = r => r.nome + (r.equipe ? ' · '+r.equipe : '');
-const nomeLider = a => a && a.liderId ? (nm('responsaveis',a.liderId) || a.lider || '') : '';
 function vEquipe(){
   const F = UI.F;
-  if(F.liderId){   // disciplina mudou ou cadastro saiu: o líder só fica se ainda valer
-    if(!by('responsaveis',F.liderId) || (F.liderDisc!==F.disciplinaId && !lideres(F.disciplinaId).some(r=>r.id===F.liderId))) F.liderId = ''; else F.liderDisc = F.disciplinaId; }
-  const L = funcoes(), total = totalEquipe(), a = cur(), ld = lideres(F.disciplinaId), atual = by('responsaveis',F.liderId);
-  if(atual && !ld.includes(atual)) ld.push(atual);
-  const lider = ld.length ? `<div><label class="lbl" for="f-liderId">Líder de Equipe (conta 1 no efetivo)</label><select class="fld" id="f-liderId" data-f="liderId"><option value="">Sem líder</option>${ld.map(r=>`<option value="${esc(r.id)}" ${r.id===F.liderId?'selected':''}>${esc(rotuloLider(r))}</option>`).join('')}</select></div>`
-    : `<div class="note info">${I.info}<span>Nenhum Líder de Equipe cadastrado para esta disciplina (painel: Cadastros › Responsáveis).</span></div>`;
+  const L = funcoesDisc(), total = totalEquipe(), a = cur();
   const corpo = L.length ? L.map(f=>`<div><span class="lbl">${esc(f.nome)}</span>${stepper('eq', +(F.equipe||{})[f.id]||0, `data-id="${esc(f.id)}"`)}</div>`).join('')
-    : `<div class="note info">${I.info}<span>Nenhuma função cadastrada. Cadastre no painel (Cadastros › Funções). Por enquanto, informe o total.</span></div><div><span class="lbl">Efetivo (pessoas na equipe, sem o líder)</span>${stepper('ef', F.efetivo||'–')}</div>`;
+    : `<div class="note info">${I.info}<span>Esta disciplina ainda não tem funções. Cadastre no painel (Cadastros › Disciplinas). Por enquanto, informe o total.</span></div><div><span class="lbl">Efetivo (pessoas na equipe, total)</span>${stepper('ef', F.efetivo||'–')}</div>`;
   return shell('Registrar equipe', `
-    <p style="margin:0;line-height:22px;color:var(--n700)"><b>${esc(nm('areas',F.areaId))} · ${esc(nm('disciplinas',F.disciplinaId))}</b><br>Escolha o líder e informe a quantidade das demais pessoas por função.</p>
-    ${lider}
+    <p style="margin:0;line-height:22px;color:var(--n700)"><b>${esc(nm('areas',F.areaId))} · ${esc(nm('disciplinas',F.disciplinaId))}</b><br>Informe a quantidade de pessoas por função.</p>
     ${corpo}
     <div class="grow"></div>
     <div class="note ${total?'ok':'warn'}">${total?I.okw:I.warn}<span style="flex:1">Efetivo total: <b>${total}</b> ${total===1?'pessoa':'pessoas'}</span></div>
@@ -722,8 +732,6 @@ function ganttGrade(aps, de, ate_, soDias){
   const celulas = md => { const V=[...md], todas=V.map(([d])=>d).sort(), soma = k => V.reduce((t,[,r])=>t+r[k],0), hr=soma('hr'), mais=soma('atraso'), esp=soma('espera');
     const desvio = [mais?'Dur. +'+mais:'', esp?'Esp. '+esp:''].filter(Boolean).join(' · '), curta = d => d ? fmtD(d).slice(0,5) : '–';
     return `<span class="c">${curta(todas[0])}</span><span class="c">${curta(todas[todas.length-1])}</span><span class="c fraco">${fmtHM(soma('hp'))}</span><span class="c real">${hr?fmtHM(hr):'–'}</span><span class="c ${desvio?'desv':'fraco'}">${desvio||'–'}</span>`; };
-  const respCel = L => { const P=[...new Set(L.map(x=>x.responsavelId).filter(Boolean))].map(id=>by('responsaveis',id)).filter(Boolean).sort((x,y)=>cmp(x.nome,y.nome));
-    return `<span class="resp" title="${esc(P.map(r=>r.nome).join(', '))}">${P.slice(0,3).map(avatar).join('')}<em>${esc(!P.length?'–':P.length===1?P[0].nome:P.length+' responsáveis')}</em></span>`; };
   const NIVEIS = [['areaId','areas','Sem área'],['subareaId','subareas','Sem subárea/ativo'],['disciplinaId','disciplinas','Sem disciplina']];
   const agrupa = (L,n) => { const g = new Map(); L.forEach(a => { const k=a[NIVEIS[n][0]]||''; (g.get(k)||g.set(k,[]).get(k)).push(a); });
     return [...g].map(([id,aps]) => ({ id, aps, nome:nm(NIVEIS[n][1],id)||NIVEIS[n][2] })).sort((x,y)=>cmp(x.nome,y.nome)); };
@@ -735,9 +743,9 @@ function ganttGrade(aps, de, ate_, soDias){
       const et = etapas.get(e.nome)||etapas.set(e.nome,new Map()).get(e.nome); (et.get(x.data)||et.set(x.data,[]).get(x.data)).push(item); }); });
     if(UI.gt[chave]===undefined){ UI.gt[chave] = !folha || !abriu; if(folha) abriu = true; }
     const md = med(porDia);
-    const filhos = folha ? [...etapas].map(([nome,m]) => { const x=med(m); return `<div class="gc-r gc-e"><span class="gc-l"><span class="nome" title="${esc(nome)}"><span>${esc(nome)}</span></span><span class="resp"></span>${celulas(x)}</span>${trilho(x,m)}</div>`; }).join('')
+    const filhos = folha ? [...etapas].map(([nome,m]) => { const x=med(m); return `<div class="gc-r gc-e"><span class="gc-l"><span class="nome" title="${esc(nome)}"><span>${esc(nome)}</span></span>${celulas(x)}</span>${trilho(x,m)}</div>`; }).join('')
       : agrupa(L,n+1).map(f=>grupo(f,n+1,chave)).join('');
-    return `<details class="gcd n${n}" data-gt="${esc(chave)}" ${UI.gt[chave]?'open':''}><summary class="gc-r"><span class="gc-l"><span class="nome" title="${esc(g.nome)}"><b>${esc(g.nome)}</b></span>${respCel(L)}${celulas(md)}</span>${trilho(md,porDia)}</summary>${filhos}</details>`;
+    return `<details class="gcd n${n}" data-gt="${esc(chave)}" ${UI.gt[chave]?'open':''}><summary class="gc-r"><span class="gc-l"><span class="nome" title="${esc(g.nome)}"><b>${esc(g.nome)}</b></span>${celulas(md)}</span>${trilho(md,porDia)}</summary>${filhos}</details>`;
   };
   const linhas = agrupa(aps.filter(a=>idx.has(a.data)),0).map(g=>grupo(g,0,'c:')).join('');
   const faixa = (chaveDe, rotulo) => { const seg=[]; D.forEach(x => { const k=chaveDe(x), u=seg[seg.length-1]; if(u&&u.k===k) u.n++; else seg.push({k,n:1,t:rotulo(x)}); }); return seg.map(g=>`<span style="width:${g.n*W}px"><em>${g.t}</em></span>`).join(''); };
@@ -751,7 +759,7 @@ function ganttGrade(aps, de, ate_, soDias){
     g.scrollTop = UI.gcY||0; const xFoco = xHoje!=null ? xHoje : (datas.length ? (idx.get(datas[0])||0)*W + vis*0.6 - 4 : 0);
     g.scrollLeft = UI.gcX!=null ? UI.gcX : (UI.gcol ? 0 : Math.max(0, xFoco - vis*0.6)); });   // abre no momento atual ou no primeiro dia com apontamento
   return `<div class="gc${porHora?' hora':''}${UI.gcol?' col':''}" tabindex="0" role="region" aria-label="Gantt em calendário, role para os lados"><div class="gc-in" style="--w:${D.length*W}px;--gcw:${W}px;--gch:${HW}px">
-    <div class="gc-r gc-cab"><span class="gc-l"><span class="nome"><span>Área, ativo e disciplina</span></span><span class="resp">Responsável</span><span class="c">Início</span><span class="c">Término</span><span class="c">H prev.</span><span class="c">H real</span><span class="c">Desvio (min)</span></span>
+    <div class="gc-r gc-cab"><span class="gc-l"><span class="nome"><span>Área, ativo e disciplina</span></span><span class="c">Início</span><span class="c">Término</span><span class="c">H prev.</span><span class="c">H real</span><span class="c">Desvio (min)</span></span>
       <span class="gc-esc"><span class="gc-f">${faixa(x=>x.y+'-'+x.m, x=>MESES_L[x.m]+' '+x.y)}</span>${escala}</span></div>
     <div class="gc-corpo">${linhas}${xHoje!=null?`<i class="gc-hoje" style="left:calc(var(--gcl) + ${xHoje}px)" aria-hidden="true"></i>`:''}</div></div></div>`;
 }
@@ -858,7 +866,6 @@ async function login(mat, pwd, manter){
     Object.assign(SRV, {user:perfil.nome, matricula:perfil.matricula, responsavelId:perfil.responsavel_id||'', papel:perfil.papel, manter:!!manter, on:true}); lsSet('kwc_srv', SRV);
     SY.rev = 0; saveSY(); UI.busy = false;
     await syncNow(true);
-    const rp = by('responsaveis', perfil.responsavel_id) || S.responsaveis.find(x => x.nome.toLowerCase()===String(perfil.nome||'').toLowerCase()); if(rp){ UI.F.responsavelId = rp.id; lsSet('kwc_last', UI.F); }
     go('inicio');
   } catch(e){
     if(e.status===401){ GPO.logout(); toast('Matrícula ou senha inválida, ou conta sem acesso. Peça o cadastro ao Planejamento.'); }
@@ -893,7 +900,6 @@ async function entrarPorMicrosoft(admin){
     Object.assign(SRV, {user:perfil.nome, matricula:perfil.matricula, responsavelId:perfil.responsavel_id||'', papel:perfil.papel, manter:true, on:true}); lsSet('kwc_srv', SRV);
     SY.rev = 0; saveSY();
     await syncNow(true);
-    const rp = by('responsaveis', perfil.responsavel_id) || S.responsaveis.find(x => x.nome.toLowerCase()===String(perfil.nome||'').toLowerCase()); if(rp){ UI.F.responsavelId = rp.id; lsSet('kwc_last', UI.F); }
     toast('Conectado com a Microsoft, '+(perfil.nome||'').split(' ')[0]+'.');
     go('inicio');
   } catch(e){ toast('Não foi possível entrar pela Microsoft. '+(e.message||'')); }
@@ -943,7 +949,7 @@ const circSit = (base, de) => { const auto = base==='AUTO', t = (auto ? 'Definir
 /* um círculo por classificação da etapa: a situação-base e as situações dos impactos lançados (sem repetir) */
 function circsEtapa(e){
   const imp = new Map(); (e.impactos||[]).forEach(x => { const d = by('impactos',x.impactoId); if(d && d.categoria) imp.set(d.categoria, (imp.get(d.categoria)||[]).concat(d.nome)); });
-  const base = e.base==='AUTO' && imp.size ? '' : circSit(e.base, (imp.get(e.base)||[]).join(', ')); imp.delete(e.base);
+  const bb = baseDe(e), base = bb==='AUTO' ? (imp.size ? '' : circSit('12','sem impacto lançado')) : circSit(bb, (imp.get(bb)||[]).join(', ')); imp.delete(bb);
   return `<span class="sits">${base}${[...imp].map(([cod,nomes])=>circSit(cod, nomes.join(', '))).join('')}</span>`;
 }
 /* tendência: início = término da etapa anterior; término = início de tendência + duração prevista.
@@ -981,11 +987,11 @@ function linhaEtapa(a,e,i,leitura){
 const cabEtapas = '<div class="etp-h" aria-hidden="true"><span>Etapa e situação</span><span>Horários</span><span>Status</span></div>';
 function linhaHist(a, comData){
     const kk = sumSlices(apSlices(a)), aberto = a.status==='aberto';
-    return `<button class="row" data-act="hist-ver" data-id="${esc(a.id)}"><span class="col"><span class="rn" style="display:block">${esc(nm('areas',a.areaId)||'Sem área')} · ${esc(nm('disciplinas',a.disciplinaId))}</span><span class="rs" style="display:block">${esc([comData&&a.data?fmtD(a.data):'', nm('responsaveis',a.responsavelId), pess(a.efetivo)].filter(Boolean).join(' · '))}</span><span class="rt"><span class="tag ${aberto?'S':'P'}">${aberto?'Não finalizado':'Salvo'}</span></span></span><span style="flex:none;text-align:right"><b style="display:block;font-size:18px;font-variant-numeric:tabular-nums">${fmtP(kk.wt)}</b><span class="rs">produtivas</span></span>${sv('<path d="M9 5l7 7-7 7"/>',20,'#4f534d',2.25)}</button>`; }
+    return `<button class="row" data-act="hist-ver" data-id="${esc(a.id)}"><span class="col"><span class="rn" style="display:block">${esc(nm('areas',a.areaId)||'Sem área')} · ${esc(nm('disciplinas',a.disciplinaId))}</span><span class="rs" style="display:block">${esc([comData&&a.data?fmtD(a.data):'', pess(a.efetivo)].filter(Boolean).join(' · '))}</span><span class="rt"><span class="tag ${aberto?'S':'P'}">${aberto?'Não finalizado':'Salvo'}</span></span></span><span style="flex:none;text-align:right"><b style="display:block;font-size:18px;font-variant-numeric:tabular-nums">${fmtP(kk.wt)}</b><span class="rs">produtivas</span></span>${sv('<path d="M9 5l7 7-7 7"/>',20,'#4f534d',2.25)}</button>`; }
 function vHist(){
-  const H = UI.H = UI.H || { per:0, areaId:'', disciplinaId:'', responsavelId:'' };
+  const H = UI.H = UI.H || { per:0, areaId:'', disciplinaId:'' };
   const base = H.per ? dashAps(H.per) : S.apontamentos.slice();
-  const L = base.filter(a => ['areaId','disciplinaId','responsavelId'].every(k => !H[k] || a[k]===H[k])).sort((x,y)=>cmp(y.data,x.data)||cmp(y.salvoEm||'',x.salvoEm||''));
+  const L = base.filter(a => ['areaId','disciplinaId'].every(k => !H[k] || a[k]===H[k])).sort((x,y)=>cmp(y.data,x.data)||cmp(y.salvoEm||'',x.salvoEm||''));
   const filtro = (k,loja,rot,todos) => { const itens = S[loja].slice().sort((x,y)=>cmp(x.nome,y.nome));   // listas sempre do cadastro
     return `<div><label class="lbl" for="h-${k}">${rot}</label><select class="fld" id="h-${k}" data-h="${k}"><option value="">${todos}</option>${itens.map(x=>`<option value="${esc(x.id)}" ${H[k]===x.id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></div>`; };
   const todas = []; L.forEach(a => apSlices(a).forEach(x => todas.push(x))); const k = sumSlices(todas);
@@ -993,7 +999,7 @@ function vHist(){
   return shell('Histórico', `
     <div class="chips" role="group" aria-label="Período" style="flex-wrap:nowrap">${[...lista(CP().periodosDash).slice(0,3).map(n=>[n, n===1?'Hoje':n+' dias']), [0,'Tudo']].map(([n,t])=>`<button class="chip" data-act="hist-per" data-n="${n}" aria-pressed="${H.per===n}">${t}</button>`).join('')}</div>
     ${filtro('areaId','areas','Área','Todas as áreas')}
-    <div class="row2">${filtro('disciplinaId','disciplinas','Disciplina','Todas')}${filtro('responsavelId','responsaveis','Responsável','Todos')}</div>
+    ${filtro('disciplinaId','disciplinas','Disciplina','Todas')}
     <div class="note info">${I.info}<span><b>${L.length} ${L.length===1?'apontamento':'apontamentos'}</b>${k.base?' · Horas Produtivas '+fmtP(k.wt):''}</span></div>
     ${dias.map(d=>`<h2 class="dia">${d ? DIAS_L[dateObj(d).getDay()]+', '+fmtD(d) : 'Sem data'}</h2><div class="list">${mostra.filter(a=>a.data===d).map(a=>linhaHist(a)).join('')}</div>`).join('')}
     <div class="sm muted">${L.length>150?'Mostrando os 150 mais recentes; use os filtros. ':''}O aparelho recebe os últimos ${+CP().diasHistorico||45} dias (definido no painel).</div>`, {back:'inicio', tabs:false});
@@ -1004,9 +1010,7 @@ function fichaAp(a){
   const ini = com.length ? com[0].realIni : (E[0]||{}).planIni, fim = com.length ? ([...E].reverse().find(e=>e.realFim)||{}).realFim : (E[E.length-1]||{}).planFim;
   const dia = a.data ? DIAS_EXT[dateObj(a.data).getDay()]+', '+fmtD(a.data) : 'Sem data';
   const fato = (rot,v) => `<div><dt>${rot}</dt><dd>${v}</dd></div>`;
-  const lider = nomeLider(a), rLider = a.liderId ? by('responsaveis',a.liderId) : null, resp = by('responsaveis',a.responsavelId);
   const funcoesAp = (a.equipe||[]).filter(x=>+x.qtd>0);
-  const pessoa = (r,nome,papel) => `<div class="fc-pes">${avatar(r||{nome})}<span><b>${esc(nome)}</b><small>${papel}</small></span></div>`;
   const ctr = by('contratos',a.contratoId), texto = ctr ? String(ctr.numero||ctr.nome||'') : '', m = /^(\d{4,})\s*-\s*(.+)$/.exec(texto);
   const cliente = nm('clientes', a.clienteId || (ctr||{}).clienteId);
   const bloco = (t,corpo) => `<div class="fc-b"><h3>${t}</h3>${corpo}</div>`;
@@ -1014,8 +1018,7 @@ function fichaAp(a){
     <header><div class="fc-top"><span>${dia}</span><span class="tag ${aberto?'S':'P'}">${aberto?'Não finalizado':'Salvo'}</span></div>
       <h2>${esc(nm('areas',a.areaId)||'Sem área')}</h2><p>${esc([nm('subareas',a.subareaId), nm('disciplinas',a.disciplinaId)].filter(Boolean).join(', '))}</p>
       <dl>${fato(com.length?'Horário real':'Horário previsto', ini ? ini+'–'+(fim||'…') : '–')}${fato('Etapas feitas', feitas.length+' de '+E.length)}${fato('Efetivo', pess(a.efetivo))}</dl></header>
-    ${lider || funcoesAp.length ? bloco('Equipe', (lider?pessoa(rLider,lider,'Líder de Equipe'):'') + (funcoesAp.length?`<ul class="fc-fn">${funcoesAp.map(x=>`<li><b>${+x.qtd}</b>${esc(x.nome)}</li>`).join('')}</ul>`:'')) : ''}
-    ${resp ? bloco('Responsável', pessoa(resp,resp.nome,'Responsável pelo apontamento')) : ''}
+    ${funcoesAp.length ? bloco('Equipe', (funcoesAp.length?`<ul class="fc-fn">${funcoesAp.map(x=>`<li><b>${+x.qtd}</b>${esc(x.nome)}</li>`).join('')}</ul>`:'')) : ''}
     ${ctr || cliente ? bloco('Contrato', `<b class="fc-ctr">${esc(m?m[2]:texto||'Não informado')}</b><span class="fc-sub">${esc([m?'Nº '+m[1]:'', cliente, (ctr||{}).unidade].filter(Boolean).join(' · '))}</span>`) : ''}
     ${a.obs ? bloco('Observações', `<span>${esc(a.obs)}</span>`) : ''}</section>`;
 }
@@ -1040,7 +1043,6 @@ function vRotina(){
   const rows = a.etapas.map((e,i) => linhaEtapa(a,e,i)).join('');
   return shell('Rotina do dia', `
     <div><div style="display:flex;justify-content:space-between;align-items:baseline"><b>${esc(nm('areas',a.areaId))} · ${esc(nm('disciplinas',a.disciplinaId))}</b><span class="muted">${pess(a.efetivo)}</span></div>
-    ${a.liderId?`<div class="sm muted">Líder: ${esc(nomeLider(a))}</div>`:''}
     <div style="display:flex;align-items:center;gap:10px;margin-top:8px"><div class="bar-s" style="flex:1;height:10px"><div style="width:${N?done/N*100:0}%;background:var(--green-600)"></div></div><b style="font-size:14px;color:var(--green-700);white-space:nowrap">${done} de ${N} etapas</b></div></div>
     <div class="list" style="border-color:var(--n300)">${cabEtapas}${rows}</div>
     <div class="grow"></div>
@@ -1209,10 +1211,10 @@ function corpoIndicadores(){
     const G = [['P','Produtivo'],['S','Suplementar'],['N','Não produtivo'],['X','Não classificado']].filter(g=>g[0]!=='X'||k.g.X>0);
     painel = `<div class="card semleg">${roscaHTML(k)}</div><div class="list">${G.map(([g,t])=>`<div class="row" style="min-height:44px"><span class="ponto" style="background:${COR_SIT[g]||'var(--n500)'}"></span><span class="col">${t}</span><span class="muted" style="font-variant-numeric:tabular-nums">${fmtH(k.g[g])}</span><b class="pct">${fmtP(k.g[g]/k.base)}</b></div>`).join('')}</div>`;
   } else if(aba==='rank'){
-    const [dk,dn] = UI.dim==='resp' ? ['responsavelId','responsaveis'] : UI.dim==='ctr' ? ['contratoId','contratos'] : ['areaId','areas'];
+    const [dk,dn] = UI.dim==='ctr' ? ['contratoId','contratos'] : ['areaId','areas'];
     const ar = {}; aps.forEach(x => (ar[x[dk]||'']=ar[x[dk]||'']||[]).push(x));
     const rank = Object.keys(ar).map(id => { const f=[]; ar[id].forEach(x=>f.push(...apSlices(x))); return { nome:nm(dn,id)||'Sem cadastro', k:sumSlices(f), n:ar[id].length, u:UI.dim==='ctr'?((by('contratos',id)||{}).unidade||''):'' }; }).filter(r=>r.k.base).sort((x,y)=>y.k.wt-x.k.wt);
-    painel = `<div class="chips" role="group" aria-label="Agrupar por" style="flex-wrap:nowrap">${[['area','Área'],['resp','Responsável'],['ctr','Contrato']].map(d=>`<button class="chip" data-act="dim" data-v="${d[0]}" aria-pressed="${(UI.dim||'area')===d[0]}">${d[1]}</button>`).join('')}</div>
+    painel = `<div class="chips" role="group" aria-label="Agrupar por" style="flex-wrap:nowrap">${[['area','Área'],['ctr','Contrato']].map(d=>`<button class="chip" data-act="dim" data-v="${d[0]}" aria-pressed="${(UI.dim||'area')===d[0]}">${d[1]}</button>`).join('')}</div>
       <div class="list">${rank.map(r=>{ const m=semaforo(r.k.wt); return `<div class="item"><div class="it-l"><span class="rn">${esc(r.nome)}</span><b class="pct">${fmtP(r.k.wt)}</b></div>${regua(r.k.wt,COR_SIT[m.c])}<div class="it-l"><span class="rs">${r.u?esc(r.u)+', ':''}${r.n} ${r.n===1?'apontamento':'apontamentos'}, utilização ${fmtP(r.k.util)}</span><span class="tag ${m.c}">${m.t}</span></div></div>`; }).join('')}</div>
       <div class="sm muted">Horas Produtivas, do melhor para o pior. O traço marca a meta.</div>`;
   } else {
@@ -1245,7 +1247,7 @@ function vCadastros(){
     <div class="note info">${I.info}<span>Todas as listas do app vêm do painel KW. <b>Nada se cadastra pelo celular</b>: o que muda lá chega aqui sozinho.</span></div>
     ${SRV.on?`<button class="btn p" data-act="syncnow">${I.sync}Atualizar cadastros agora</button>`:'<button class="btn p" data-act="go" data-v="login">Entrar</button>'}
     <span class="lbl" style="margin:4px 0 0">No aparelho${SY.ultimo?' · última sincronização às '+esc(SY.ultimo):''}</span>
-    <div class="list">${li('Clientes',pl('clientes','cadastrado','cadastrados'))}${li('Contratos',pl('contratos','cadastrado','cadastrados')+' · cada um ligado a um cliente')}${li('Áreas e ativos',pl('areas','área','áreas')+' · '+pl('subareas','subárea ou ativo','subáreas e ativos'))}${li('Disciplinas',pl('disciplinas','cadastrada','cadastradas'))}${li('Responsáveis e equipe',pl('responsaveis','cadastrado','cadastrados'))}${li('Situações e impactos',cats().length+' situações · '+n('impactos')+' impactos')}${li('Rotinas por área',pl('rotinas','rotina','rotinas'))}</div>
+    <div class="list">${li('Clientes',pl('clientes','cadastrado','cadastrados'))}${li('Contratos',pl('contratos','cadastrado','cadastrados')+' · cada um ligado a um cliente')}${li('Áreas e ativos',pl('areas','área','áreas')+' · '+pl('subareas','subárea ou ativo','subáreas e ativos'))}${li('Disciplinas',pl('disciplinas','cadastrada','cadastradas'))}${li('Situações e impactos',cats().length+' situações · '+n('impactos')+' impactos')}${li('Rotinas por área',pl('rotinas','rotina','rotinas'))}</div>
     <div class="grow"></div>
     <div class="sm muted">Com sinal, o app busca o que mudou a cada 20 segundos. Item desativado no painel sai da lista; o histórico continua valendo.</div>`, {back:'sync', tabs:false});
 }
@@ -1282,7 +1284,7 @@ function vEncerrar(){
   desv.forEach(d => rows.push(`<div class="row" style="align-items:flex-start"><span class="ic">${I.bad}</span><span class="col"><b style="color:var(--danger);display:block">${esc(d.e.nome)}: impacto obrigatório</b><span style="display:block;line-height:22px;margin-top:2px">${esc(textoDesvio(d).join(' '))}</span><button class="btn o s" style="margin-top:10px" data-act="etapa" data-i="${d.i}">Corrigir etapa</button></span></div>`));
   if(semHor.length) rows.push(`<div class="row" style="align-items:flex-start"><span class="ic">${I.warn}</span><span class="col"><b style="color:var(--amber-800);display:block">${semHor.length} ${semHor.length===1?'etapa sem horário real':'etapas sem horário real'}</b><span style="display:block;line-height:22px;margin-top:2px">${esc(semHor.slice(0,3).map(e=>e.nome).join(', '))}${semHor.length>3?' e mais '+(semHor.length-3):''}. Elas não entram no cálculo.</span><button class="btn o s" style="margin-top:10px" data-act="go" data-v="rotina">Ver a rotina</button></span></div>`);
   const fill = a.etapas.length-semHor.length-semFim.length;
-  rows.push(`<div class="row" style="align-items:flex-start"><span class="ic">${I.ok}</span><span class="col"><b style="display:block">Rotina e efetivo</b><span style="display:block;line-height:22px;margin-top:2px">${fill} de ${a.etapas.length} etapas com horário real. Efetivo de ${pess(a.efetivo)}${a.equipe&&a.equipe.length?' ('+esc(textoEquipe(a.equipe))+')':''}.${a.liderId?' Líder: '+esc(nomeLider(a))+'.':''}</span></span></div>`);
+  rows.push(`<div class="row" style="align-items:flex-start"><span class="ic">${I.ok}</span><span class="col"><b style="display:block">Rotina e efetivo</b><span style="display:block;line-height:22px;margin-top:2px">${fill} de ${a.etapas.length} etapas com horário real. Efetivo de ${pess(a.efetivo)}${a.equipe&&a.equipe.length?' ('+esc(textoEquipe(a.equipe))+')':''}.</span></span></div>`);
   return shell('Encerrar apontamento', `
     <div style="line-height:22px" class="muted"><b style="color:var(--n900)">${esc(nm('areas',a.areaId))} · ${esc(nm('disciplinas',a.disciplinaId))}</b><br>${fmtD(a.data)} · ${pess(a.efetivo)}</div>
     <div class="list">${rows.join('')}</div>
@@ -1392,7 +1394,7 @@ document.addEventListener('click', ev => {
     case 'iniciar': {
       if(UI.edit){ salvarDados(); break; }
       const F=UI.F, rot=S.rotinas.find(r=>r.areaId===F.areaId), total=totalEquipe(); if(!rot || !total) return;
-      const o = { id:uid(), data:today(), criadoPor:SRV.matricula||'', gestor:(by('contratos',F.contratoId)||{}).gestor||'', responsavelId:F.responsavelId, clienteId:F.clienteId, contratoId:F.contratoId, unidade:(by('contratos',F.contratoId)||{}).unidade||'', areaId:F.areaId, subareaId:F.subareaId, disciplinaId:F.disciplinaId, efetivo:total, equipe:equipeSel(), liderId:F.liderId||'', liderDisc:F.liderId?F.disciplinaId:'', lider:nm('responsaveis',F.liderId)||'', obs:'', status:'aberto', amostras:[],
+      const o = { id:uid(), data:today(), criadoPor:SRV.matricula||'', gestor:(by('contratos',F.contratoId)||{}).gestor||'', responsavelId:'', clienteId:F.clienteId, contratoId:F.contratoId, unidade:(by('contratos',F.contratoId)||{}).unidade||'', areaId:F.areaId, subareaId:F.subareaId, disciplinaId:F.disciplinaId, efetivo:total, equipe:equipeSel(), liderId:'', liderDisc:'', lider:'', obs:'', status:'aberto', amostras:[],
         etapas: etapasDaRotina(rot) };
       if(a){ a.status='encerrado'; persistAp(a); }
       persistAp(o); UI.apId=o.id; lsSet('kwc_apid',o.id); lsSet('kwc_last',F); UI.am={}; toast('Rotina iniciada'); go('rotina'); break; }
@@ -1401,10 +1403,10 @@ document.addEventListener('click', ev => {
     case 'ind-aba': UI.indAba=D.v; render(); break;
     case 'ind-hoje': UI.gper={p:'1', ano:'', mes:''}; go('ind'); break;
     case 'tempo': go('gantt'); break;
-    case 'semana': UI.dim='resp'; UI.indAba='rank'; UI.gper={p:String(lista(CP().periodosDash).filter(n=>n>=7)[0]||7), ano:'', mes:''}; go('ind'); break;
+    case 'semana': UI.dim='area'; UI.indAba='rank'; UI.gper={p:String(lista(CP().periodosDash).filter(n=>n>=7)[0]||7), ano:'', mes:''}; go('ind'); break;
     case 'sair': desconectar(); go('login'); break;
     case 'ms-login': location.href = '/api/v1/auth/entra/iniciar?destino=campo'; break;
-    case 'esqueci': toast('A senha é redefinida pelo Planejamento, no painel (Cadastros › Usuários do app).'); break;
+    case 'esqueci': toast('A senha é redefinida pelo Planejamento, no painel (Cadastros › Usuários).'); break;
     case 'eye': { const i=$('#l-pwd'); if(i){ i.type = i.type==='password'?'text':'password'; b.setAttribute('aria-label', i.type==='password'?'Mostrar senha':'Ocultar senha'); } break; }
     case 'per': UI.per=+D.n; render(); break;
     case 'gt-per': UI.gper={p:D.v, ano:'', mes:''}; render(); break;
@@ -1449,7 +1451,7 @@ document.addEventListener('change', ev => {
   if(t.dataset.g){ const G=UI.gper; G[t.dataset.g]=t.value; if(t.dataset.g==='mes' && t.value && !G.ano) G.ano=today().slice(0,4); if(t.dataset.g==='ano' && !t.value) G.mes=''; render(); return; }
   if(t.dataset.f){ const k=t.dataset.f; UI.F[k]=t.value;
     if(k==='areaId') UI.F.subareaId='';
-    if(k==='contratoId'){ if(!t.value) UI.F.clienteId=''; else { if(!UI.F.responsavelId) UI.F.responsavelId=SRV.responsavelId||''; aplicaContrato(); } }
+    if(k==='contratoId'){ if(!t.value) UI.F.clienteId=''; else { aplicaContrato(); } }
     salvaF(); render(); }
 });
 document.addEventListener('input', ev => {
@@ -1461,7 +1463,6 @@ document.addEventListener('input', ev => {
 const msq = new URLSearchParams(location.search), msErro = msq.get('erro'), msVolta = msq.get('ms');
 if(msErro || msVolta) history.replaceState(null, '', location.pathname);
 if(!SRV.on || !GPO.logado()) UI.v = 'login';
-else if(!UI.F.responsavelId && SRV.user){ const r=S.responsaveis.find(x=>x.nome.toLowerCase()===SRV.user.toLowerCase()); if(r) UI.F.responsavelId=r.id; }
 if(cur() && UI.v!=='login') UI.v = 'inicio';
 render();
 if(msErro) toast(msErro);

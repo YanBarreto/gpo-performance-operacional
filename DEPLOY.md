@@ -20,7 +20,7 @@
 | Gravar apontamentos | sim | sim |
 | Excluir apontamentos | só os próprios | sim |
 | Alterar e excluir cadastros, ver histórico e exportar | não | sim |
-| Criar/desativar contas | não | sim (aba *Cadastros › Usuários do app*) |
+| Criar/desativar contas | não | sim (aba *Cadastros › Usuários*) |
 
 As regras ficam **no banco** (RLS), não só na tela. Conta desativada perde o acesso na hora.
 
@@ -61,7 +61,7 @@ As regras ficam **no banco** (RLS), não só na tela. Conta desativada perde o a
 > **Repositório público ou privado?** O código não tem segredos. O GitHub Pages em repositório *privado* exige plano pago do GitHub; no plano gratuito o repositório precisa ser público. Os dados continuam protegidos pelo login do Supabase de qualquer forma.
 
 ## 3. Usar
-1. Abra o painel, entre com a conta de administrador e crie as contas dos operadores em **Cadastros › Usuários do app** (cada conta liga uma matrícula e uma senha a um Responsável cadastrado).
+1. Abra o painel, entre com a conta de administrador e crie as contas dos operadores em **Cadastros › Usuários** (cada conta é de um apontador, com matrícula e senha; o líder ou encarregado da frente de serviço é escolhido em cada apontamento, a partir de Responsáveis).
 2. Passe aos operadores o endereço `.../campo/`. No celular: abrir o endereço › menu do navegador › **Adicionar à tela inicial**. Com HTTPS o app instala e **abre sem sinal**; o primeiro login precisa de internet.
 
 ## 4. Servidor corporativo (autenticação híbrida + Configurações + migração legada)
@@ -99,7 +99,7 @@ Passo a passo:
    - **Backup do sistema**: gere o `.gpobak` (configurações + segredos, cifrado por senha) para
      levar o ambiente ao servidor definitivo;
    - **Autenticação**: configure SMTP, LDAP e/ou Entra ID e teste pelos botões;
-   - **Usuários e perfis**: precadastre os e-mails (administrador / operador / visualizador);
+   - **Usuários do painel** (em Cadastros › Usuários): precadastre os e-mails (administrador / operador / visualizador);
    - **Migração legada**: envie a planilha `TD 1 Am KW ROT ArcelorMittal_CE 2026` (.xlsx) e
      importe para o banco — transacional e idempotente por fonte, com log na tela.
 5. Troque a senha padrão do `admin`: `python backend/api/gerar_hash_senha.py` e
@@ -116,8 +116,8 @@ Passo a passo:
 | Alterar o banco | novo arquivo em `supabase/migrations/` e `npx supabase db push` |
 | Atualizar a função de contas | `npx supabase functions deploy admin-usuarios` |
 | Reimportar o histórico da planilha | `python scripts/importar_historico.py "planilha.xlsx"` (substitui a mesma fonte) |
-| Backup | **Dados / backup** no painel (JSON) e **Supabase › Database › Backups**. O plano gratuito não tem backup diário automático: baixe o JSON com frequência |
-| Excel / Power BI | CSV em **Dados / backup**, ou o conector PostgreSQL do Supabase (Project Settings › Database) |
+| Backup | **Configurações › Backup do sistema** e **Supabase › Database › Backups**. O plano gratuito não tem backup diário automático: faça o backup do sistema com frequência |
+| Excel / Power BI | Conector PostgreSQL do Supabase (Project Settings › Database) |
 | Testar localmente sem internet | `cd tests && npm install && npm run mock` e abra `http://localhost:54321/` (simulador do Supabase com as regras reais) |
 
 ## Segurança, em resumo
