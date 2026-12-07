@@ -24,7 +24,7 @@ const LINHA = 26, CAB = 28, BORDA = '#cfd3ca';
 const TB = { cab: '#1f5036', filete: '#faac3d', grupo: '#d3e9db', familia: '#eef6f1', linha: 'rgba(255,255,255,.22)', titulo: '#183e2a' };
 export const alturaDistribuicao = d => d.dist.length * LINHA + CAB + 2;
 export function distribuicaoOpc(d, estreito) {
-  const R = d.dist, mx = Math.max(0.01, ...R.map(r => r.p));
+  const R = d.dist, mx = 1;   // eixo fixo em 0–100%
   const cg = estreito ? 8 : 116, cf = estreito ? 60 : 176, cd = estreito ? 104 : 150, cv = estreito ? 0 : 104;
   const junto = (i, k) => i > 0 && R[i - 1].g === R[i].g && (!k || R[i - 1].fam === R[i].fam);
   const vao = (i, k) => { let n = 1; while (i + n < R.length && junto(i + n, k)) n++; return n; };

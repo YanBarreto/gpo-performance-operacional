@@ -880,9 +880,9 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 .dg-b.l0{background:#fff}.dg-b.l0 .dg-ac{background:#fff}.dg-b.l0 .dg-logo{background:#fff}
 .dg-b.l0{background:#fff}.dg-b.l0 .dg-ac{background:#fff}.dg-b.comlogo{padding:4px}.dg-b.comlogo .dg-nome{display:none}.dg-b.comlogo .dg-logo{height:100%;width:100%;max-width:none;margin:0;object-fit:contain;background:#fff}
 
-.rot-sel{display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:12px 28px;align-items:start}
+.rot-sel{display:grid;grid-template-columns:repeat(2,minmax(240px,320px));gap:12px 28px;align-items:start}
 .rot-sel .f{margin:0}.rs-l{display:block;font-size:12px;font-weight:600;margin-bottom:6px}.rs-l small{background:#e6efe9;color:#276342;border-radius:9px;padding:0 6px;margin-left:4px}
-.rs-chips{display:flex;flex-wrap:wrap;gap:6px}
+.rs-n{background:#e6efe9;color:#276342;border-radius:9px;padding:0 6px;margin-left:4px;font-size:11px}
 .rs-chips .chip{border:1px solid var(--grade,#d4d7d2);background:#fff;border-radius:16px;padding:4px 12px;font-size:12px;cursor:pointer;color:#1f2a22}
 .rs-chips .chip:hover{border-color:#276342;background:#f3f8f4}.rs-chips .chip.on{background:#276342;border-color:#276342;color:#fff;font-weight:600}
 .rs-chips .chip.sem:not(.on){border-style:dashed;color:#6b7068}
@@ -974,7 +974,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 <script src="config.js"></script>
 <script src="gpo-supabase.js"></script>
 <script src="precisao-amostral.js"></script>
-<link rel="stylesheet" href="painel-react/painel.css?v=36">
+<link rel="stylesheet" href="painel-react/painel.css?v=38">
 </head>
 <body>
 <div class="app">
@@ -992,7 +992,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 </div></div>
 <div class="toast" id="toast" hidden role="status"></div>
 
-<script src="painel-react/painel.js?v=36"></script>
+<script src="painel-react/painel.js?v=38"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -2404,7 +2404,7 @@ function vRotinas(){
     ${r?`<div class="rj-acoes"><label class="rj-busca"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="rotbusca" type="search" placeholder="Buscar etapa, tipo ou situação…" value="${esc(UI.rotBusca||'')}" aria-label="Buscar etapa, tipo ou situação" autocomplete="off"></label>
       <button class="btn rj-exp" data-act="rot-export" title="Baixar as etapas em CSV">Exportar</button>${mais}</div>`:''}</header>
   <div class="card rot-sel"><div class="rs-c">${clientes.length?`<label class="f">1 · Cliente<select data-act-change="rot-cli">${clientes.map(c=>`<option value="${c.id}" ${c.id===UI.rotCli?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></label>`:'<span class="muted">Cadastre primeiro o cliente em Cadastros › Clientes.</span>'}</div>
-    <div class="rs-a"><span class="rs-l">2 · Área do cliente <small>${areas.length}</small></span><div class="rs-chips" role="group" aria-label="Áreas">${areas.map(a=>`<button type="button" class="chip ${a.id===UI.rotArea?'on':''} ${S.rotinas.some(x=>x.areaId===a.id)?'':'sem'}" data-act="rot-area-set" data-id="${a.id}" ${a.id===UI.rotArea?'aria-pressed="true"':'aria-pressed="false"'} title="${S.rotinas.some(x=>x.areaId===a.id)?'':'Sem rotina cadastrada'}">${esc(a.nome)}</button>`).join('')||'<span class="muted">Este cliente ainda não tem áreas cadastradas.</span>'}</div></div></div>
+    <div class="rs-a">${areas.length?`<label class="f">2 · Área do cliente <small class="rs-n">${areas.length}</small><select data-act-change="rot-area">${areas.map(a=>`<option value="${a.id}" ${a.id===UI.rotArea?'selected':''}>${esc(a.nome)}${S.rotinas.some(x=>x.areaId===a.id)?'':' — sem rotina'}</option>`).join('')}</select></label>`:'<span class="muted">Este cliente ainda não tem áreas cadastradas.</span>'}</div></div>
   ${body}
   <details class="card rot-ajuda" style="margin-top:12px"><summary>Como a situação Solomon é definida</summary><div class="muted" style="margin-top:8px">Cada etapa tem um <b>tipo</b> (execução, preparação, deslocamento, pessoal, paralisação) e o tipo já define a situação Solomon — o apontador não escolhe situação no app. O tempo realizado vai para a situação do tipo, exceto os minutos consumidos por <b>impactos</b>, que assumem a situação do impacto (02–12). Ex.: “Execução” → 01 (Trabalhando); com 40 min de “Aguardando liberação”, esses 40 min vão para 06 e o restante fica em 01. Em <b>Paralisação / espera</b> a situação vem do impacto lançado (o de maior duração fica com o tempo restante); sem impacto, o tempo é 12 – Ocioso.</div></details>`;
 }
@@ -3110,7 +3110,7 @@ function dadosHistorico(x){
     return { lab:String(+k), g:semanaMes(anoRef, k), w:tem ? (kpiFrom(sem[k]).wt||0) : null, fut:!tem && (+anoRef > hojeW.y || (+anoRef === hojeW.y && +k > hojeW.w)), t:'Semana '+k, mk, mv:mesH[mk] ? kpiFrom(mesH[mk]).wt : null, mt:'Média de '+mk.slice(5)+'/'+mk.slice(0,4) }; });
   return { ref, cores:GCOR, nomesGrupo:GRUPOS, grupos:GRUPOS,
     kpi:{ wt:K.wt, util:K.util, sup:K.sup, np:K.np, s:K.g.S, n:K.g.N, base:K.base, periodo:'planilha '+fmtN(D.coletasPlanilha,0)+' · app '+fmtN(D.coletasApp,0), origem:origemTexto(D) },
-    dist, itens, dias:diario, areas:grupo(x.itAreas), disciplinas:grupo(x.itDisc) };
+    dist, itens, dias:diario, anoRef, areas:grupo(x.itAreas), disciplinas:grupo(x.itDisc) };
 }
 /* =====================================================================
    VIEW: CRITÉRIOS SOLOMON (parâmetros, regras e classificador)
@@ -3298,7 +3298,7 @@ function blocoResultados(){
   const hojeW = isoWeek(hojeISO), nSem = isoWeek(anoRef+'-12-28').w, sMin = sKeys.length ? +sKeys[0] : 1, sMax = sKeys.length ? +sKeys[sKeys.length-1] : 0;   // o eixo X cobre sempre o ano inteiro (semana 1 até a última)
   /* nível diário na mesma visualização: série fina por dia (sem rótulos) atrás da linha semanal, posicionada dentro da faixa da sua semana */
   const diarioMap = {}; (D.dh || []).forEach(r => { const d = r.k.split('|')[0]; if(/^\d{4}-\d{2}-\d{2}$/.test(d)){ const o = (diarioMap[d] = diarioMap[d] || {}); o[r.cod] = (o[r.cod]||0) + r.q; } });
-  const diario = Object.keys(diarioMap).sort().map(d => { const w = isoWeek(d), dow = (new Date(d+'T00:00:00Z').getUTCDay() + 6) % 7; return (w.y === +anoRef) ? { pos:(w.w-1) + (dow+0.5)/7 - 0.5, w:kpiFrom(diarioMap[d]).wt||0, t:d.slice(8,10)+'/'+d.slice(5,7) } : null; }).filter(Boolean);
+  const diario = Object.keys(diarioMap).sort().map(d => { const w = isoWeek(d), dow = (new Date(d+'T00:00:00Z').getUTCDay() + 6) % 7; return (w.y === +anoRef) ? { pos:(w.w-1) + (dow+0.5)/7 - 0.5, w:kpiFrom(diarioMap[d]).wt||0, t:d.slice(8,10)+'/'+d.slice(5,7), dia:d } : null; }).filter(Boolean);
   const cols = lineChart(comAx(Array.from({ length:nSem }, (_, i) => String(i+1)).map(k => { const mk = semanaChave(anoRef, k), tem = !!sem[k]; return { lab:String(+k), g:semanaMes(anoRef, k), w:tem ? (kpiFrom(sem[k]).wt||0) : null, fut:!tem && (+anoRef > hojeW.y || (+anoRef === hojeW.y && +k > hojeW.w)), t:'Semana '+k, mk, mv:mesH[mk] ? kpiFrom(mesH[mk]).wt : null, mt:'Média de '+mk.slice(5)+'/'+mk.slice(0,4) }; }), ['Semana','Mês','Ano']), ref, Math.max(maxV, ...diario.map(x => x.w)), undefined, undefined, diario);
   const mAg = aggHist(D.mes), plAg = aggHist(D.planta), esAg = aggHist(D.especialidade), hrAg = aggHist(D.hora);
   const lst = (m, lab) => ord(m).filter(k => k!=='null').map(k => ({ n:lab?lab(k):k, wt:kpiFrom(m[k]).wt }));
@@ -4494,6 +4494,7 @@ document.addEventListener('change', e => {
   if(t.dataset && t.dataset.planta!==undefined){ plantaLer(t.files[0]); t.value=''; return; }
   if(t.dataset && t.dataset.logo!==undefined){ logoLer(t.files[0]); t.value=''; return; }
   if(t.dataset && t.dataset.foto!==undefined){ fotoLer(t.files[0]); t.value=''; return; }
+  if(t.dataset.actChange==='rot-area'){ UI.rotArea=t.value; render(); return; }
   if(t.dataset.actChange==='rot-cli'){ UI.rotCli=t.value; UI.rotArea=''; render(); return; }
   if(t.dataset.actChange==='rot-area'){ UI.rotArea=t.value; render(); return; }
   if(t.dataset.actChange==='imp-json'){ if(t.files[0]) importJSON(t.files[0]); t.value=''; return; }
