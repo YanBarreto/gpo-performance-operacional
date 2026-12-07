@@ -878,6 +878,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 .dg-logo{height:22px;width:auto;max-width:30px;object-fit:contain;margin-right:3px;flex:none}.logo-prev{display:inline-flex;align-items:center;justify-content:center;min-width:120px;height:60px;background:#fff;border:1px dashed #9aa398;padding:4px}.logo-prev img{max-width:240px;max-height:52px;object-fit:contain}
 .dg-b.l0{flex-direction:column;justify-content:center;align-items:stretch;gap:3px;padding:3px 4px 3px 6px}.dg-b.l0 .dg-nome{text-align:center;-webkit-line-clamp:1}.dg-b.l0 .dg-logo{height:46px;width:auto;max-width:100%;margin:0 auto;object-fit:contain}.dg-b.l0 .dg-nome{font-weight:700}
 .dg-b.l0{background:#fff}.dg-b.l0 .dg-ac{background:#fff}.dg-b.l0 .dg-logo{background:#fff}
+.dg-b.l0{background:#fff}.dg-b.l0 .dg-ac{background:#fff}.dg-b.comlogo{padding:4px}.dg-b.comlogo .dg-nome{display:none}.dg-b.comlogo .dg-logo{height:100%;width:100%;max-width:none;margin:0;object-fit:contain;background:#fff}
 </style>
 <script src="config.js"></script>
 <script src="gpo-supabase.js"></script>
@@ -1898,7 +1899,7 @@ function dgHTML(){
     return `<g class="dg-lig"><path d="${d}"/><g class="dg-cut" data-n="${k.n}" data-id="${esc(k.para)}" transform="translate(${mx} ${my})" role="button" aria-label="Desfazer esta conexão"><title>Desfazer conexão</title><circle r="9"/><path d="M-3.5 -3.5 L3.5 3.5 M3.5 -3.5 L-3.5 3.5"/></g></g>`; }).join('');
   const aviso = k => k.n==='subareas' ? (k.d.tipo||'Subárea') : DG_NIV[k.l][1];
   const caixas = L.caixas.map(b => { const d = b.d, sel = UI.dgSel===b.n+'|'+b.id, cor = b.l===0?'c':b.l===1?'a':'s';
-    return `<div class="dg-b l${b.l} ${sel?'sel':''} ${b.fe?'rec':''}" data-n="${b.n}" data-id="${esc(b.id)}" data-l="${b.l}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px" tabindex="0" aria-label="${esc(aviso(b)+': '+d.nome)}">
+    return `<div class="dg-b l${b.l} ${sel?'sel':''} ${b.fe?'rec':''} ${b.n==='clientes'&&temLogo(d.logo)?'comlogo':''}" data-n="${b.n}" data-id="${esc(b.id)}" data-l="${b.l}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px" tabindex="0" aria-label="${esc(aviso(b)+': '+d.nome)}">
       ${b.l>0?'<i class="dg-p dg-pin" data-porta="in" title="Arraste até a caixa do nível acima para conectar"></i>':''}
       ${b.n==='subareas' && (d.tipo||'Subárea')!=='Subárea' ? `<span class="dg-tipo ${cor}">${esc(d.tipo)}</span>` : ''}
       ${b.n==='clientes' && temLogo(d.logo) ? `<img class="dg-logo" src="${esc(d.logo)}" alt="">` : ''}<span class="dg-nome" style="font-size:${b.fs}px" title="${esc(d.nome)} · duplo clique renomeia">${esc(d.nome)}</span>
@@ -1993,7 +1994,7 @@ function dgLigar(){
     if(d.on){ d.el._ignoraClique = true; if(d.alvo && e.type==='pointerup'){ const a = d, b = d.alvo, pai = a.l < b.l ? a : b, filho = a.l < b.l ? b : a; dgLiga(pai, filho); } else if(e.type==='pointerup') toast('Solte sobre uma caixa do nível vizinho (cliente › área › subárea).'); } };
   q.addEventListener('wheel', e => { if(!(e.ctrlKey||e.metaKey)) return; e.preventDefault(); UI.dgAuto = false; const r = q.getBoundingClientRect(); dgZoomSet((UI.dgZoom||1)*(e.deltaY<0?1.12:1/1.12), e.clientX-r.left, e.clientY-r.top); }, {passive:false});
   q.addEventListener('pointerup', fim); q.addEventListener('pointercancel', fim);
-  q.addEventListener('dblclick', e => { const nm_ = e.target.closest('.dg-nome'); if(nm_){ const b = nm_.closest('.dg-b'); dgRenomear(b.dataset.n, b.dataset.id); } });
+  q.addEventListener('dblclick', e => { const cl = e.target.closest('.dg-b.comlogo'); if(cl && !e.target.closest('button')){ fecharForms(); UI.crudEdit.clientes = cl.dataset.id; render(); $('[data-crudform]')?.scrollIntoView({block:'center'}); return; } const nm_ = e.target.closest('.dg-nome'); if(nm_){ const b = nm_.closest('.dg-b'); dgRenomear(b.dataset.n, b.dataset.id); } });
   q.addEventListener('keydown', e => { const b = e.target.closest && e.target.closest('.dg-b'); if(!b || e.target.tagName==='INPUT') return;
     if(e.key==='F2' || e.key==='Enter'){ e.preventDefault(); dgRenomear(b.dataset.n, b.dataset.id); }
     else if(e.key==='Delete'){ e.preventDefault(); dgExcluir(b.dataset.n, b.dataset.id); }
