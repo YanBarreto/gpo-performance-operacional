@@ -1202,9 +1202,38 @@ function precisaoCampo(sl){
     curto:r.n ? 'Tempo cronometrado convertido em coletas. A margem real pode ser maior.' : '',
     aviso:'Cada coleta equivale a '+min+' min de uma pessoa; não são observações instantâneas.' });
 }
+/* resumo da planilha de amostragem (histórico): vem do painel pelo servidor e fica guardado no aparelho */
+const HC = { d: lsGet('kwc_hist', null), pend:false, erro:'', tentou:0 };
+async function carregaHistCampo(forca){
+  if(HC.pend || !SRV.on || !navigator.onLine) return;
+  if(!forca && HC.d && Date.now()-HC.d.t < 6*36e5) return;
+  if(!forca && HC.tentou && Date.now()-HC.tentou < 3*60e3) return;   // falhou há pouco: não insiste a cada desenho da tela
+  HC.pend = true; HC.tentou = Date.now();
+  try { const d = await GPO.rpc('resumo_hist_campo'); if(d && Array.isArray(d.itens)){ HC.d = Object.assign({t:Date.now()}, d); lsSet('kwc_hist', HC.d); HC.erro = ''; } }
+  catch(e){ HC.erro = (e && (e.status===404 || /resumo_hist_campo|PGRST202|schema cache/i.test(e.message||''))) ? 'indisponivel' : 'falha'; }
+  finally { HC.pend = false; if(UI.v==='ind' && !UI.sheet && !UI.busy) render(); }
+}
+function placarHist(G){
+  const nota = t => `<div class="note info">${I.info}<span>${t}</span></div>`;
+  if(G.contratoId) return nota('<b>Planilha de amostragem:</b> não traz contrato; com um contrato escolhido valem só os apontamentos do aplicativo.');
+  carregaHistCampo();
+  const d = HC.d;
+  if(!d) return HC.erro==='indisponivel' ? '' : (SRV.on ? nota('<b>Planilha de amostragem:</b> '+(HC.pend?'carregando o resumo…':'resumo ainda não carregado. Conecte ao servidor.')) : '');
+  const ar = G.areaId ? semAcento(nm('areas',G.areaId)) : '', di = G.disciplinaId ? semAcento(nm('disciplinas',G.disciplinaId)) : '';
+  const k = sumSlices(d.itens.filter(i => (!ar || semAcento(i.p||'')===ar) && (!di || semAcento(i.e||'')===di)).map(i => ({cod:i.c, pm:+i.q})));
+  if(!k.base) return nota('<b>Planilha de amostragem:</b> sem coletas para esta área ou disciplina.');
+  const mw = metaWT(), sm = semaforo(k.wt), dw = (k.wt-mw)*100, num = (rot,v,n) => `<div><span>${rot}</span><b>${v}</b><small>${n}</small></div>`;
+  const per = d.inicio && d.fim ? fmtD(d.inicio)+' a '+fmtD(d.fim) : 'todo o período';
+  return `<section class="placar" aria-label="Resultado da planilha de amostragem">
+    <div class="pl-top"><span>Planilha de amostragem</span><span>${esc(per)}</span></div>
+    <div class="pl-main"><b>${fmtP(k.wt)}</b><div><strong>Horas Produtivas</strong>${sm?`<span class="tag ${sm.c}">${sm.t}</span>`:''}</div></div>
+    ${regua(k.wt,'var(--green-300)')}
+    <div class="pl-meta">${Math.abs(dw).toFixed(1).replace('.',',')} p.p. ${dw>=0?'acima':'abaixo'} da meta de ${fmtP(mw)}</div>
+    <div class="pl-nums">${num('Utilização',fmtP(k.util),'situações 01 e 02')}${num('Suplementar',fmtP1(k.g.S/k.base),'situações 03 a 10')}${num('Coletas',Math.round(k.base).toLocaleString('pt-BR'),'na planilha')}</div></section>`;
+}
 function corpoIndicadores(){
   const P = periodo(), aps = P.aps, sl = []; aps.forEach(x => apSlices(x).forEach(s=>sl.push(s)));
-  const k = sumSlices(sl), filtro = filtroPeriodo(P);
+  const k = sumSlices(sl), filtro = filtroPeriodo(P) + placarHist(P.G);
   if(!k.base) return filtro+`<div class="note info">${I.info}<span><b>${P.nome}:</b> nenhum apontamento com etapas concluídas. Escolha outro período.${semDados(P)}${SRV.on?'':' Conecte ao servidor para ver os dados da equipe.'}</span></div>`+precisaoCampo(sl);
   const mw = metaWT(), mu = metaUtil(), sm = semaforo(k.wt), dw = (k.wt-mw)*100;
   const impP = ['03','04','05','06','07','08'].reduce((t,c)=>t+(k.byCod[c]||0),0)/k.base;
