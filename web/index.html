@@ -856,6 +856,13 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 .dg-ac{display:none;gap:2px}.dg-b:hover .dg-ac,.dg-b:focus-within .dg-ac,.dg-b.sel .dg-ac{display:flex}.dg-ac button{width:22px;height:22px;padding:0;line-height:1;border:1px solid #9aa398;background:#fff;border-radius:3px;cursor:pointer;font-weight:700}.dg-ac button:hover{background:#e8f1ec}.dg-ac button[data-act=dg-del]:hover{color:#b42318;border-color:#b42318}
 .dg-p{position:absolute;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:#fff;border:2px solid #276342;cursor:crosshair}.dg-pout{right:-8px}.dg-pin{left:-12px}.dg-v .dg-pout{right:auto;left:50%;top:auto;bottom:-8px;margin:0 0 0 -7px}.dg-v .dg-pin{left:50%;top:-12px;margin:0 0 0 -7px}.dg-colv{width:auto}.dg-soltov{position:absolute;top:0;border-top:0;border-left:2px dashed #b9bdb5;width:0}.dg-soltov span{position:absolute;top:2px;left:8px;white-space:nowrap}.dg-p:hover{background:#faac3d}
 .dg-vazio{position:absolute;left:40%;top:80px;text-align:center;color:#5d625a}
+.dg-sizer{position:relative;margin:0 auto}.dg-tela{transform-origin:0 0}.dg-quadro{cursor:grab}.dg-quadro.movendo{cursor:grabbing}.dg-quadro{background-image:none;background:#eceee9}
+.dg-zoom{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--grade,#d4d7d2);background:#fff;padding:2px 4px;border-radius:4px}.dg-zoom #dg-zl{min-width:44px;text-align:center;font-weight:700;font-size:12px}
+.dg-faixa{position:absolute;box-sizing:border-box;border-right:1px solid #cdd2c9;background-image:radial-gradient(#d1d5cd 1px,transparent 1px);background-size:18px 18px}
+.dg-faixa.f0{background-color:#e3eee7}.dg-faixa.f1{background-color:#f5f7f4}.dg-faixa.f2{background-color:#fcf3dc}
+.dg-v .dg-faixa{border-right:0;border-bottom:1px solid #cdd2c9}
+.dg-fx{position:absolute;top:0;left:0;right:0;text-align:center;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:#1f4d36;padding:5px 0;border-bottom:2px solid #faac3d}.dg-faixa.f1 .dg-fx{background:#276342}.dg-faixa.f2 .dg-fx{background:#8a5a00}
+.dg-fxv{right:auto;width:auto;writing-mode:vertical-rl;transform:rotate(180deg);top:0;bottom:0;left:0;padding:0 5px;border-bottom:0;border-right:2px solid #faac3d;display:flex;align-items:center;justify-content:center}
 </style>
 <script src="config.js"></script>
 <script src="gpo-supabase.js"></script>
@@ -1842,8 +1849,8 @@ function dgLayout(){
   if(soltasA.length || soltasS.length){ uLivre = u; u += .6; soltasA.forEach(a=>area(a,'')); soltasS.forEach(x=>{ caixas.push({n:'subareas',l:2,id:x.id,d:x,p:u}); u++; }); }
   const W = DG.W, H = DG.H, TOP = 26;
   const passo = V ? W+DG.GY+8 : H+DG.GY;
-  caixas.forEach(b => { if(V){ b.x = DG.PAD + 96 + b.p*passo; b.y = TOP + DG.PAD + b.l*(H+64); } else { b.x = DG.PAD + b.l*(W+DG.GX); b.y = DG.PAD + b.p*passo; } });
-  const tw = V ? DG.PAD*2 + 96 + Math.max(u,1)*passo : DG.PAD*2 + 3*W + 2*DG.GX, th = V ? TOP + DG.PAD*2 + 3*H + 2*64 : DG.PAD*2 + Math.max(u,1)*passo;
+  caixas.forEach(b => { if(V){ b.x = DG.PAD + 96 + b.p*passo; b.y = TOP + DG.PAD + b.l*(H+64); } else { b.x = DG.PAD + b.l*(W+DG.GX); b.y = TOP + DG.PAD + b.p*passo; } });
+  const tw = V ? DG.PAD*2 + 96 + Math.max(u,1)*passo : DG.PAD*2 + 3*W + 2*DG.GX, th = V ? TOP + DG.PAD*2 + 3*H + 2*64 : TOP + DG.PAD*2 + Math.max(u,1)*passo;
   return { caixas, lig, uLivre, passo, V, w: tw, h: th };
 }
 function dgHTML(){
@@ -1861,13 +1868,27 @@ function dgHTML(){
       <span class="dg-nome" title="Duplo clique para renomear">${esc(d.nome)}</span>
       <span class="dg-ac">${b.l<2?`<button type="button" data-act="dg-add" title="Adicionar ${b.l===0?'área':'subárea / ativo'} dentro desta caixa" aria-label="Adicionar filho">+</button>`:''}<button type="button" data-act="dg-del" title="Excluir" aria-label="Excluir">✕</button></span>
       ${b.l<2?'<i class="dg-p dg-pout" data-porta="out" title="Arraste até uma caixa do nível abaixo para conectar"></i>':''}</div>`; }).join('');
-  const cab = DG_NIV.map((n,i)=> V ? `<span class="dg-col dg-colv" style="top:${26+DG.PAD+i*(DG.H+64)+DG.H/2-8}px;left:2px">${n[1]}</span>` : `<span class="dg-col" style="left:${DG.PAD+i*(DG.W+DG.GX)}px;width:${DG.W}px">${n[1]}</span>`).join('');
-  const solto = L.uLivre!=null ? (V ? `<div class="dg-solto dg-soltov" style="left:${DG.PAD+96+L.uLivre*L.passo-8}px;height:${L.h}px"><span>Sem conexão</span></div>` : `<div class="dg-solto" style="top:${DG.PAD+L.uLivre*L.passo-4}px;width:${L.w}px"><span>Sem conexão — arraste até a caixa do nível acima</span></div>`) : '';
+  const NQ = [S.clientes.length, S.areas.length, S.subareas.length], TOP = 26, HV = DG.H+64;
+  const cab = DG_NIV.map((n,i)=> V
+    ? `<div class="dg-faixa f${i}" style="left:0;top:${i===0?0:TOP+DG.PAD+i*HV-32}px;width:${L.w}px;height:${i===0?TOP+DG.PAD+HV-32:HV}px"><span class="dg-fx dg-fxv">${n[1]} · ${NQ[i]}</span></div>`
+    : `<div class="dg-faixa f${i}" style="top:0;left:${i===0?0:DG.PAD+i*(DG.W+DG.GX)-DG.GX/2}px;height:${L.h+24}px;width:${i===0?DG.PAD+DG.W+DG.GX/2:i===2?L.w-(DG.PAD+2*(DG.W+DG.GX)-DG.GX/2):DG.W+DG.GX}px"><span class="dg-fx">${n[1]} · ${NQ[i]}</span></div>`).join('');
+  const solto = L.uLivre!=null ? (V ? `<div class="dg-solto dg-soltov" style="left:${DG.PAD+96+L.uLivre*L.passo-8}px;height:${L.h}px"><span>Sem conexão</span></div>` : `<div class="dg-solto" style="top:${26+DG.PAD+L.uLivre*L.passo-4}px;width:${L.w}px"><span>Sem conexão — arraste até a caixa do nível acima</span></div>`) : '';
   const vazio = !L.caixas.length ? '<div class="dg-vazio"><b>Nenhuma caixa ainda.</b><br>Use “+ Cliente” para começar.</div>' : '';
   const ori = `<div class="seg" role="group" aria-label="Orientação do diagrama"><button type="button" data-act="dg-ori" data-v="h" aria-pressed="${!V}">Horizontal</button><button type="button" data-act="dg-ori" data-v="v" aria-pressed="${V}">Vertical</button></div>`;
-  return `<div class="dg-barra"><span class="dg-bt"><button class="btn p" data-act="dg-novo" data-n="clientes">+ Cliente</button><button class="btn" data-act="dg-novo" data-n="areas">+ Área</button><button class="btn" data-act="dg-novo" data-n="subareas">+ Subárea / ativo</button></span>${ori}
-    <span class="muted dg-dica"><b>+</b> na caixa cria um filho · arraste a caixa (ou a bolinha) até outra para conectar · duplo clique renomeia · o <b>✕</b> no meio da linha desfaz a conexão</span></div>
-    <div class="dg-quadro" id="dg-quadro"><div class="dg-tela ${V?'dg-v':''}" style="width:${L.w}px;height:${L.h+24}px">${cab}${solto}<svg class="dg-svg" width="${L.w}" height="${L.h+24}" aria-hidden="false">${caminhos}</svg>${caixas}${vazio}</div></div>`;
+  return `<div class="dg-barra"><span class="dg-bt"><button class="btn p" data-act="dg-novo" data-n="clientes">+ Cliente</button><button class="btn" data-act="dg-novo" data-n="areas">+ Área</button><button class="btn" data-act="dg-novo" data-n="subareas">+ Subárea / ativo</button></span>${ori}<span class="dg-zoom" role="group" aria-label="Zoom"><button type="button" class="btn s" data-act="dg-z" data-v="-" title="Reduzir (Ctrl + rolagem)" aria-label="Reduzir">−</button><span id="dg-zl" aria-live="polite">${Math.round((UI.dgZoom||1)*100)}%</span><button type="button" class="btn s" data-act="dg-z" data-v="+" title="Ampliar (Ctrl + rolagem)" aria-label="Ampliar">+</button><button type="button" class="btn s" data-act="dg-fit" title="Ajustar o diagrama inteiro à tela">Ver tudo</button><button type="button" class="btn s" data-act="dg-z1" title="Tamanho real">100%</button></span>
+    <span class="muted dg-dica"><b>+</b> na caixa cria um filho · arraste a caixa (ou a bolinha) até outra para conectar · duplo clique renomeia · <b>✕</b> na linha desfaz · Ctrl + rolagem dá zoom · arraste o fundo para mover</span></div>
+    <div class="dg-quadro" id="dg-quadro"><div class="dg-sizer" style="width:${L.w*(UI.dgZoom||1)}px;height:${(L.h+24)*(UI.dgZoom||1)}px"><div class="dg-tela ${V?'dg-v':''}" data-w="${L.w}" data-h="${L.h+24}" style="width:${L.w}px;height:${L.h+24}px;transform:scale(${UI.dgZoom||1})">${cab}${solto}<svg class="dg-svg" width="${L.w}" height="${L.h+24}" aria-hidden="false">${caminhos}</svg>${caixas}${vazio}</div></div></div>`;
+}
+function dgZoomSet(z, ax, ay){
+  const q = $('#dg-quadro'); if(!q) return; const t = q.querySelector('.dg-tela'), sz = q.querySelector('.dg-sizer'); z = Math.max(.2, Math.min(2.2, z)); const o = UI.dgZoom||1;
+  const cx = ax==null ? q.clientWidth/2 : ax, cy = ay==null ? q.clientHeight/2 : ay, wx = (q.scrollLeft+cx)/o, wy = (q.scrollTop+cy)/o;
+  UI.dgZoom = z; t.style.transform = 'scale('+z+')'; sz.style.width = (+t.dataset.w*z)+'px'; sz.style.height = (+t.dataset.h*z)+'px';
+  q.scrollLeft = wx*z-cx; q.scrollTop = wy*z-cy; const l = $('#dg-zl'); if(l) l.textContent = Math.round(z*100)+'%';
+}
+function dgAjusta(){
+  const q = $('#dg-quadro'); if(!q) return; const t = q.querySelector('.dg-tela'); if(!t) return;
+  const z = Math.min(1.25, (q.clientWidth-12)/+t.dataset.w, (q.clientHeight-12)/+t.dataset.h);
+  UI.dgAuto = true; dgZoomSet(z, 0, 0); q.scrollLeft = 0; q.scrollTop = 0;
 }
 function dgRedesenha(){ const q = $('#dg-quadro'), sx = q?q.scrollLeft:0, sy = q?q.scrollTop:0, slot = $('#arv-slot'); if(!slot) return; slot.innerHTML = dgHTML(); const n = $('#dg-quadro'); if(n){ n.scrollLeft = sx; n.scrollTop = sy; } dgLigar(); const t = $('.cfg-menu button[data-v="estrutura"] .n'); if(t) t.textContent = S.clientes.length+S.areas.length+S.subareas.length; }
 function dgNomeLivre(n, base){ const L = S[n].map(x=>x.nome.toLowerCase()); let k = 1, nome = base; while(L.includes(nome.toLowerCase()) || by(n, mkId(n,{nome, areaId:''}))){ k++; nome = base+' '+k; } return nome; }
@@ -1904,19 +1925,21 @@ function dgDesliga(n, id){
 }
 function dgLigar(){
   const q = $('#dg-quadro'); if(!q || q._dg) return; q._dg = true;
+  if(UI.dgAuto!==false) dgAjusta();
   q.addEventListener('pointerdown', e => {
     if(e.button!==0 || e.target.closest('button, input, .dg-cut')) return;
-    const b = e.target.closest('.dg-b'); if(!b) return;
+    const b = e.target.closest('.dg-b'); if(!b){ DG.pan = { x:e.clientX, y:e.clientY, sl:q.scrollLeft, st:q.scrollTop }; q.classList.add('movendo'); return; }
     const porta = e.target.closest('.dg-p');
     DG.drag = { n:b.dataset.n, id:b.dataset.id, l:+b.dataset.l, porta: porta ? porta.dataset.porta : '', x0:e.clientX, y0:e.clientY, on:false, alvo:null, el:b };
     UI.dgSel = b.dataset.n+'|'+b.dataset.id; q.querySelectorAll('.dg-b.sel').forEach(x=>x.classList.remove('sel')); b.classList.add('sel');
     b.setPointerCapture && b.setPointerCapture(e.pointerId);
   });
   q.addEventListener('pointermove', e => {
+    if(DG.pan){ q.scrollLeft = DG.pan.sl-(e.clientX-DG.pan.x); q.scrollTop = DG.pan.st-(e.clientY-DG.pan.y); return; }
     const d = DG.drag; if(!d) return;
     if(!d.on){ if(Math.hypot(e.clientX-d.x0, e.clientY-d.y0) < 5) return; d.on = true; q.classList.add('arrastando'); d.el.classList.add('indo');
       const tela = q.querySelector('.dg-tela'); d.linha = document.createElementNS('http://www.w3.org/2000/svg','path'); d.linha.setAttribute('class','dg-fio'); q.querySelector('.dg-svg').appendChild(d.linha); d.tela = tela; }
-    const r = d.tela.getBoundingClientRect(), px = e.clientX-r.left, py = e.clientY-r.top, bx = d.el.offsetLeft, by_ = d.el.offsetTop;
+    const Z = UI.dgZoom||1, r = d.tela.getBoundingClientRect(), px = (e.clientX-r.left)/Z, py = (e.clientY-r.top)/Z, bx = d.el.offsetLeft, by_ = d.el.offsetTop;
     const V = UI.dgOri==='v', ent = d.porta==='in', sx = V ? bx+DG.W/2 : (ent ? bx : bx+DG.W), sy = V ? (ent ? by_ : by_+DG.H) : by_+DG.H/2;
     d.linha.setAttribute('d', V ? `M${sx} ${sy} C${sx} ${(sy+py)/2} ${px} ${(sy+py)/2} ${px} ${py}` : `M${sx} ${sy} C${(sx+px)/2} ${sy} ${(sx+px)/2} ${py} ${px} ${py}`);
     const alvoEl = document.elementFromPoint(e.clientX, e.clientY), t = alvoEl && alvoEl.closest && alvoEl.closest('.dg-b');
@@ -1924,8 +1947,9 @@ function dgLigar(){
     if(t && t!==d.el && Math.abs(+t.dataset.l - d.l)===1){ t.classList.add('alvo'); d.alvo = { n:t.dataset.n, id:t.dataset.id, l:+t.dataset.l }; }
     const bq = q.getBoundingClientRect(); if(e.clientX > bq.right-40) q.scrollLeft += 14; else if(e.clientX < bq.left+40) q.scrollLeft -= 14; if(e.clientY > bq.bottom-40) q.scrollTop += 14; else if(e.clientY < bq.top+40) q.scrollTop -= 14;
   });
-  const fim = e => { const d = DG.drag; DG.drag = null; if(!d) return; q.classList.remove('arrastando'); d.el.classList.remove('indo'); q.querySelectorAll('.dg-b.alvo').forEach(x=>x.classList.remove('alvo')); if(d.linha) d.linha.remove();
+  const fim = e => { if(DG.pan){ DG.pan = null; q.classList.remove('movendo'); return; } const d = DG.drag; DG.drag = null; if(!d) return; q.classList.remove('arrastando'); d.el.classList.remove('indo'); q.querySelectorAll('.dg-b.alvo').forEach(x=>x.classList.remove('alvo')); if(d.linha) d.linha.remove();
     if(d.on){ d.el._ignoraClique = true; if(d.alvo && e.type==='pointerup'){ const a = d, b = d.alvo, pai = a.l < b.l ? a : b, filho = a.l < b.l ? b : a; dgLiga(pai, filho); } else if(e.type==='pointerup') toast('Solte sobre uma caixa do nível vizinho (cliente › área › subárea).'); } };
+  q.addEventListener('wheel', e => { if(!(e.ctrlKey||e.metaKey)) return; e.preventDefault(); UI.dgAuto = false; const r = q.getBoundingClientRect(); dgZoomSet((UI.dgZoom||1)*(e.deltaY<0?1.12:1/1.12), e.clientX-r.left, e.clientY-r.top); }, {passive:false});
   q.addEventListener('pointerup', fim); q.addEventListener('pointercancel', fim);
   q.addEventListener('dblclick', e => { const nm_ = e.target.closest('.dg-nome'); if(nm_){ const b = nm_.closest('.dg-b'); dgRenomear(b.dataset.n, b.dataset.id); } });
   q.addEventListener('keydown', e => { const b = e.target.closest && e.target.closest('.dg-b'); if(!b || e.target.tagName==='INPUT') return;
@@ -1943,6 +1967,9 @@ function dgExcluir(n, id){
 }
 function dgAcao(act, b){
   const caixa = b.closest('.dg-b');
+  if(act==='dg-z'){ UI.dgAuto = false; dgZoomSet((UI.dgZoom||1)*(b.dataset.v==='+'?1.2:1/1.2)); return true; }
+  if(act==='dg-z1'){ UI.dgAuto = false; dgZoomSet(1, 0, 0); return true; }
+  if(act==='dg-fit'){ dgAjusta(); return true; }
   if(act==='dg-novo'){ dgCriar(b.dataset.n, ''); return true; }
   if(act==='dg-add'){ dgCriar(caixa.dataset.l==='0'?'areas':'subareas', caixa.dataset.id); return true; }
   if(act==='dg-del'){ dgExcluir(caixa.dataset.n, caixa.dataset.id); return true; }
@@ -3974,7 +4001,7 @@ document.addEventListener('click', e => {
     case 'planta-rem': UI.crudPlanta=''; UI.plantaMsg=''; render(); break;
     case 'crud-edit': UI.crudNew=''; UI.plantaMsg=''; UI.crudEdit[b.dataset.n]=b.dataset.id; UI.crudPlanta=undefined; UI.crudFoto=undefined; render(); $('[data-crudform]')?.scrollIntoView({block:'center'}); break;
     case 'dg-ori': UI.dgOri = b.dataset.v; dgRedesenha(); { const q = $('#dg-quadro'), c0 = $('.dg-b.l0'); if(q && c0) q.scrollLeft = Math.max(0, c0.offsetLeft + DG.W/2 - q.clientWidth/2); } break;
-    case 'dg-novo': case 'dg-add': case 'dg-del': case 'dg-tipo': dgAcao(a, b); break;
+    case 'dg-z': case 'dg-z1': case 'dg-fit': case 'dg-novo': case 'dg-add': case 'dg-del': case 'dg-tipo': dgAcao(a, b); break;
     case 'crud-del': { const n=b.dataset.n, id=b.dataset.id, item=by(n,id), nomeItem=item && (item.nome||item.numero||item.cod||'');
       if(inUse(n,id)) { alert('Não é possível excluir: o registro está em uso (apontamentos, rotinas ou outros cadastros).'); break; }
       if(!confirm('Excluir '+(nomeItem?'“'+nomeItem+'”':'este registro')+'? Esta ação não pode ser desfeita.')) break;
