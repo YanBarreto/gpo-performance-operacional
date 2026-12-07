@@ -876,6 +876,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 .dg-fxv{width:26px;white-space:nowrap}.dg-fx{white-space:nowrap}
 .dg-sep{position:absolute;left:0;top:0;border-top:2px dashed #6f8f7b;z-index:0;pointer-events:none}.dg-sepv{border-top:0;border-left:2px dashed #6f8f7b;width:0}
 .dg-logo{height:22px;width:auto;max-width:30px;object-fit:contain;margin-right:3px;flex:none}.logo-prev{display:inline-flex;align-items:center;justify-content:center;min-width:120px;height:60px;background:#fff;border:1px dashed #9aa398;padding:4px}.logo-prev img{max-width:240px;max-height:52px;object-fit:contain}
+.dg-b.l0{flex-direction:column;justify-content:center;align-items:stretch;gap:3px;padding:3px 4px 3px 6px}.dg-b.l0 .dg-nome{text-align:center;-webkit-line-clamp:1}.dg-b.l0 .dg-logo{height:46px;width:auto;max-width:100%;margin:0 auto;object-fit:contain}.dg-b.l0 .dg-nome{font-weight:700}
 </style>
 <script src="config.js"></script>
 <script src="gpo-supabase.js"></script>
@@ -1857,7 +1858,7 @@ function estForm(){
     </div><div class="barra-form"><button class="btn p" data-act="crud-save" data-n="${n}">Salvar alterações</button><button class="btn" data-act="crud-cancel" data-n="${n}">Cancelar</button><span class="muted">Enter salva · Esc cancela</span></div></div>`;
 }
 /* ---------- Clientes e planta como diagrama de hierarquia: caixas ligadas por conexões (cliente › área › subárea/ativo) ---------- */
-const DG = { W:86, H:34, GX:40, GY:4, PAD:20, drag:null };
+const DG = { W:86, H:34, HC:76, WC:116, GX:40, GY:4, PAD:20, drag:null };
 const DG_NIV = [['clientes','Cliente'],['areas','Área'],['subareas','Subárea / ativo']];
 function dgLayout(){
   const V = UI.dgOri==='v';
@@ -1879,11 +1880,11 @@ function dgLayout(){
   const H = DG.H, TOP = 26;
   const ctx = dgLayout._c || (dgLayout._c = document.createElement('canvas').getContext('2d')), fam = getComputedStyle(document.body).fontFamily;
   const cabe = (b, fs, av) => { ctx.font = (b.l===0?'700 ':'400 ')+fs+'px '+fam; let linhas = 1, w = 0; for(const p of String(b.d.nome).split(/\s+/)){ const pw = ctx.measureText(p).width; if(pw > av) return false; const novo = w ? w + ctx.measureText(' ').width + pw : pw; if(novo > av && w){ linhas++; w = pw; } else w = novo; } return linhas <= 2; };
-  caixas.forEach(b => { b.w = DG.W; const av = DG.W - 17 - (b.n==='clientes' && temLogo(b.d.logo) ? 32 : 0); let fs = 11; while(fs > 7.5 && !cabe(b, fs, av)) fs -= .5; b.fs = fs; });   // caixa padrão estreita e alta; o texto quebra em até 2 linhas e se ajusta
+  caixas.forEach(b => { b.w = b.l===0 ? DG.WC : DG.W; b.h = b.l===0 ? DG.HC : H; const av = b.w - 17; let fs = 11; while(fs > 7.5 && !cabe(b, fs, av)) fs -= .5; b.fs = fs; });   // caixa padrão estreita e alta; o texto quebra em até 2 linhas e se ajusta
   const colW = [0,1,2].map(l => Math.max(128, ...caixas.filter(b=>b.l===l).map(b=>b.w))), cellW = Math.max(...colW);
   const colX = [0,1,2].map(l => DG.PAD + colW.slice(0,l).reduce((x,y)=>x+y,0) + l*DG.GX);
   const LH = H + 80, passo = V ? cellW+DG.GY+8 : H+DG.GY;
-  caixas.forEach(b => { if(V){ b.x = DG.PAD + 96 + b.p*passo + (cellW-b.w)/2; b.y = b.l*LH + (LH-H)/2; } else { b.x = colX[b.l]; b.y = TOP + DG.PAD + b.p*passo; } });
+  caixas.forEach(b => { if(V){ b.x = DG.PAD + 96 + b.p*passo + (cellW-b.w)/2; b.y = b.l*LH + (LH-b.h)/2; } else { b.x = colX[b.l]; b.y = TOP + DG.PAD + b.p*passo - (b.h-H)/2; } });
   const tw = V ? DG.PAD*2 + 96 + Math.max(u,1)*passo : DG.PAD*2 + colW.reduce((x,y)=>x+y,0) + 2*DG.GX, th = V ? 3*LH : TOP + DG.PAD*2 + Math.max(u,1)*passo;
   return { caixas, lig, uLivre, passo, V, LH, seps, colX, colW, w: tw, h: th };
 }
@@ -1891,12 +1892,12 @@ function dgHTML(){
   const L = dgLayout(), V = L.V, por = Object.fromEntries(L.caixas.map(b=>[b.n+'|'+b.id,b]));
   const caminhos = L.lig.map(k => { const a = por[(k.n==='areas'?'clientes':'areas')+'|'+k.de], b = por[k.n+'|'+k.para]; if(!a||!b) return '';
     let d, mx, my;
-    if(V){ const x1=a.x+a.w/2, y1=a.y+DG.H, x2=b.x+b.w/2, y2=b.y; my=(y1+y2)/2; mx=(x1+x2)/2; d=`M${x1} ${y1} C${x1} ${my} ${x2} ${my} ${x2} ${y2}`; }
-    else { const x1=a.x+a.w, y1=a.y+DG.H/2, x2=b.x, y2=b.y+DG.H/2; mx=(x1+x2)/2; my=(y1+y2)/2; d=`M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`; }
+    if(V){ const x1=a.x+a.w/2, y1=a.y+a.h, x2=b.x+b.w/2, y2=b.y; my=(y1+y2)/2; mx=(x1+x2)/2; d=`M${x1} ${y1} C${x1} ${my} ${x2} ${my} ${x2} ${y2}`; }
+    else { const x1=a.x+a.w, y1=a.y+a.h/2, x2=b.x, y2=b.y+b.h/2; mx=(x1+x2)/2; my=(y1+y2)/2; d=`M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`; }
     return `<g class="dg-lig"><path d="${d}"/><g class="dg-cut" data-n="${k.n}" data-id="${esc(k.para)}" transform="translate(${mx} ${my})" role="button" aria-label="Desfazer esta conexão"><title>Desfazer conexão</title><circle r="9"/><path d="M-3.5 -3.5 L3.5 3.5 M3.5 -3.5 L-3.5 3.5"/></g></g>`; }).join('');
   const aviso = k => k.n==='subareas' ? (k.d.tipo||'Subárea') : DG_NIV[k.l][1];
   const caixas = L.caixas.map(b => { const d = b.d, sel = UI.dgSel===b.n+'|'+b.id, cor = b.l===0?'c':b.l===1?'a':'s';
-    return `<div class="dg-b l${b.l} ${sel?'sel':''} ${b.fe?'rec':''}" data-n="${b.n}" data-id="${esc(b.id)}" data-l="${b.l}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${DG.H}px" tabindex="0" aria-label="${esc(aviso(b)+': '+d.nome)}">
+    return `<div class="dg-b l${b.l} ${sel?'sel':''} ${b.fe?'rec':''}" data-n="${b.n}" data-id="${esc(b.id)}" data-l="${b.l}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px" tabindex="0" aria-label="${esc(aviso(b)+': '+d.nome)}">
       ${b.l>0?'<i class="dg-p dg-pin" data-porta="in" title="Arraste até a caixa do nível acima para conectar"></i>':''}
       ${b.n==='subareas' && (d.tipo||'Subárea')!=='Subárea' ? `<span class="dg-tipo ${cor}">${esc(d.tipo)}</span>` : ''}
       ${b.n==='clientes' && temLogo(d.logo) ? `<img class="dg-logo" src="${esc(d.logo)}" alt="">` : ''}<span class="dg-nome" style="font-size:${b.fs}px" title="${esc(d.nome)} · duplo clique renomeia">${esc(d.nome)}</span>
@@ -1979,7 +1980,7 @@ function dgLigar(){
     if(!d.on){ if(Math.hypot(e.clientX-d.x0, e.clientY-d.y0) < 5) return; d.on = true; q.classList.add('arrastando'); d.el.classList.add('indo');
       const tela = q.querySelector('.dg-tela'); d.linha = document.createElementNS('http://www.w3.org/2000/svg','path'); d.linha.setAttribute('class','dg-fio'); q.querySelector('.dg-svg').appendChild(d.linha); d.tela = tela; }
     const Z = UI.dgZoom||1, r = d.tela.getBoundingClientRect(), px = (e.clientX-r.left)/Z, py = (e.clientY-r.top)/Z, bx = d.el.offsetLeft, by_ = d.el.offsetTop;
-    const V = UI.dgOri==='v', ent = d.porta==='in', sx = V ? bx+d.el.offsetWidth/2 : (ent ? bx : bx+d.el.offsetWidth), sy = V ? (ent ? by_ : by_+DG.H) : by_+DG.H/2;
+    const V = UI.dgOri==='v', ent = d.porta==='in', sx = V ? bx+d.el.offsetWidth/2 : (ent ? bx : bx+d.el.offsetWidth), sy = V ? (ent ? by_ : by_+d.el.offsetHeight) : by_+d.el.offsetHeight/2;
     d.linha.setAttribute('d', V ? `M${sx} ${sy} C${sx} ${(sy+py)/2} ${px} ${(sy+py)/2} ${px} ${py}` : `M${sx} ${sy} C${(sx+px)/2} ${sy} ${(sx+px)/2} ${py} ${px} ${py}`);
     const alvoEl = document.elementFromPoint(e.clientX, e.clientY), t = alvoEl && alvoEl.closest && alvoEl.closest('.dg-b');
     q.querySelectorAll('.dg-b.alvo').forEach(x=>x.classList.remove('alvo')); d.alvo = null;
