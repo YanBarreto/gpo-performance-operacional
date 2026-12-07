@@ -137,9 +137,9 @@ export function evolucaoHist(d) {
           data: d.dias.map(x => ({ value: [x.pos, x.w], t: x.t, dia: x.dia, q: x.q })),
           markLine: { silent: true, symbol: 'none', animation: false,
             data: [...L.map((_, i) => ({ xAxis: i, label: { show: false }, lineStyle: { color: GRADE, type: 'solid', width: 1, opacity: .7 } })),
-              { yAxis: d.ref, lineStyle: { color: AMBAR, width: 1.4, type: 'solid', opacity: 1 }, label: { show: true, position: 'insideStartTop', color: AMBAR, formatter: 'ref. ' + num(d.ref * 100, 0) + '%' } }] } }
+              { yAxis: d.ref, lineStyle: { color: '#000', width: 1.4, type: [6, 4], opacity: 1 }, label: { show: true, position: 'insideStartTop', color: '#000', formatter: 'ref. ' + num(d.ref * 100, 0) + '%' } }] } }
       : { id: 'sem', type: 'line', connectNulls: true, symbol: 'circle', symbolSize: 4, z: 3, lineStyle: { color: VERDE, width: 2 }, itemStyle: { color: VERDE }, data: L.map(i => i.w),
-          markLine: { silent: true, symbol: 'none', lineStyle: { color: AMBAR, width: 1.4, type: 'solid' }, label: { position: 'insideStartTop', color: AMBAR, formatter: 'ref. ' + num(d.ref * 100, 0) + '%' }, data: [{ yAxis: d.ref }] } }
+          markLine: { silent: true, symbol: 'none', lineStyle: { color: '#000', width: 1.4, type: [6, 4] }, label: { position: 'insideStartTop', color: '#000', formatter: 'ref. ' + num(d.ref * 100, 0) + '%' }, data: [{ yAxis: d.ref }] } }
   ];
   if (tend) series.push({ id: 'tend', type: 'line', xAxisIndex: 1, symbol: 'none', z: 4, lineStyle: { color: AZUL, width: 1.5, type: 'dotted' },
     data: [[tend.i0, prender(tend.a0 + tend.b * tend.i0)], [tend.i1, prender(tend.a0 + tend.b * tend.i1)]] }, { id: 'tendTxt', type: 'scatter', xAxisIndex: 1, symbolSize: 1, silent: true, z: 5, itemStyle: { color: 'transparent' },
