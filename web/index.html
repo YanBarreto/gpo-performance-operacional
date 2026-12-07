@@ -975,7 +975,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 <script src="config.js"></script>
 <script src="gpo-supabase.js"></script>
 <script src="precisao-amostral.js"></script>
-<link rel="stylesheet" href="painel-react/painel.css?v=44">
+<link rel="stylesheet" href="painel-react/painel.css?v=45">
 </head>
 <body>
 <div class="app">
@@ -994,7 +994,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 </div></div>
 <div class="toast" id="toast" hidden role="status"></div>
 
-<script src="painel-react/painel.js?v=44"></script>
+<script src="painel-react/painel.js?v=45"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -3100,9 +3100,9 @@ const avg = a => a.reduce((s,x)=>s+x,0)/(a.length||1);
 /* dados do Histórico para a tela em React */
 function dadosHistorico(x){
   const { D, K, ref, anoRef, nSem, sem, mesH, hojeW, diario } = x;
-  const erroPP = Object.fromEntries(((UI.pa && UI.pa.r && UI.pa.r.linhas) || []).map(l => [l.cod, l.erroPP]));   // precisão amostral por situação (± p.p., 95%)
+  const linhasPA = Object.fromEntries(((UI.pa && UI.pa.r && UI.pa.r.linhas) || []).map(l => [l.cod, l])), erroPP = Object.fromEntries(Object.entries(linhasPA).map(([c, l]) => [c, l.erroPP]));   // precisão amostral por situação (± p.p., 95%)
   const dist = S.categorias.slice().sort((a,b)=>cmp(a.cod,b.cod)).map(c => { const p = String(c.nome).split(' – '), v = K.byCod[c.cod]||0;
-    return { cod:c.cod, g:c.grupo, fam:p.length>1 ? p[0] : '', det:p.length>1 ? p.slice(1).join(' – ') : c.nome, v, p:K.base ? v/K.base : 0, e:erroPP[c.cod] ?? null }; });
+    return { cod:c.cod, g:c.grupo, fam:p.length>1 ? p[0] : '', det:p.length>1 ? p.slice(1).join(' – ') : c.nome, v, p:K.base ? v/K.base : 0, e:erroPP[c.cod] ?? null, w:linhasPA[c.cod] && linhasPA[c.cod].wilson ? linhasPA[c.cod].wilson.map(x => x/100) : null }; });
   if(K.byCod.NC) dist.push({ cod:'NC', g:'X', fam:'', det:'Não classificado', v:K.byCod.NC, p:K.byCod.NC/K.base });
   const grupo = itens => {
     const todos = itens.map(i => ({ nome:i.nome, base:i.k.base, wt:i.k.base>0 ? i.k.wt : null, util:i.k.util, g:Object.fromEntries(['P','S','N','X'].map(g => [g, i.k.base ? i.k.g[g]/i.k.base : 0])) }))

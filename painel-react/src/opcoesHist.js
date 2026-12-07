@@ -83,12 +83,22 @@ export function distribuicaoOpc(d, estreito) {
     xAxis: { type: 'value', max: mx, show: false },
     yAxis: { type: 'category', inverse: true, data: R.map(r => r.cod), show: false },
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: p => { const r = R[p[0].dataIndex];
-      return r.cod + ' ' + nomeSituacao(r) + '\n' + d.nomesGrupo[r.g] + '\n' + pct(r.p) + ' · ' + num(r.v, 0) + ' coletas' + (r.e == null ? '' : ' · precisão ± ' + num(r.e, 2) + ' p.p.'); } },
+      return r.cod + ' ' + nomeSituacao(r) + '\n' + d.nomesGrupo[r.g] + '\n' + pct(r.p) + ' · ' + num(r.v, 0) + ' coletas' + (r.e == null ? '' : ' · precisão ± ' + num(r.e, 2) + ' p.p.' + (r.w ? ' (IC 95%: ' + pct(r.w[0]) + ' a ' + pct(r.w[1]) + ')' : '')); } },
     series: [
       { type: 'custom', renderItem: celulas, data: R.map((r, k) => [0, k]), encode: { x: 0, y: 1 }, clip: false, silent: true, z: 1 },
       { type: 'bar', barWidth: 13, z: 3, showBackground: true, backgroundStyle: { color: '#eceee9', borderRadius: 2 },
-        label: { show: true, position: 'right', color: TINTA, fontSize: 11, formatter: p => pct(R[p.dataIndex].p) },
-        data: R.map(r => ({ value: r.p, itemStyle: { color: d.cores[r.g], borderRadius: 2 } })) }
+        data: R.map(r => ({ value: r.p, itemStyle: { color: d.cores[r.g], borderRadius: 2 } })) },
+      /* precisão amostral: traço do intervalo de confiança (Wilson, 95%) sobre a barra e o percentual logo após ele */
+      { type: 'custom', z: 5, silent: true, clip: false, data: R.map((r, k) => [r.p, k]), encode: { x: 0, y: 1 }, renderItem: (params, api) => {
+        const r = R[params.dataIndex], k = params.dataIndex, y = api.coord([0, k])[1], itens = [];
+        const lo = r.w ? api.coord([Math.max(0, r.w[0]), k])[0] : null, hi = r.w ? api.coord([Math.min(1, r.w[1]), k])[0] : api.coord([r.p, k])[0];
+        if (r.w) {
+          const ln = (x1, y1, x2, y2) => itens.push({ type: 'line', shape: { x1, y1, x2, y2 }, style: { stroke: TINTA, lineWidth: 1.4 } });
+          ln(lo, y, hi, y); ln(lo, y - 4, lo, y + 4); ln(hi, y - 4, hi, y + 4);
+        }
+        itens.push({ type: 'text', style: { text: pct(r.p), x: hi + 7, y, fill: TINTA, fontSize: 11, verticalAlign: 'middle' } });
+        return { type: 'group', children: itens };
+      } }
     ]
   };
 }
