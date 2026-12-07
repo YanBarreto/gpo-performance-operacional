@@ -873,6 +873,8 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 .dg-b{padding:0 4px 0 6px;border-left-width:3px}.dg-ac{top:-11px}.dg-ac button{width:15px;height:15px;font-size:9px}.dg-tipo{font-size:8px;padding:0 3px}.dg-p{width:8px;height:8px;margin-top:-4px;border-width:2px}.dg-pout{right:-5px}.dg-pin{left:-8px}.dg-v .dg-pout{bottom:-5px;margin-left:-4px}.dg-v .dg-pin{top:-8px;margin-left:-4px}
 .dg-b{padding:0 4px 0 6px}.dg-nome{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.1;word-break:normal;text-align:left}.dg-ac{top:-11px}
 .dg-b.rec{box-shadow:3px 3px 0 -1px #cdd2c9,5px 5px 0 -2px #9aa398}.dg-oc{position:absolute;right:6px;bottom:1px;font-size:9px;font-weight:700;background:#faac3d;color:#3a2a00;border-radius:8px;padding:0 5px}.dg-ee{display:inline-flex;gap:4px}
+.dg-fxv{width:26px;white-space:nowrap}.dg-fx{white-space:nowrap}
+.dg-sep{position:absolute;left:0;top:0;border-top:2px dashed #6f8f7b;z-index:0;pointer-events:none}.dg-sepv{border-top:0;border-left:2px dashed #6f8f7b;width:0}
 </style>
 <script src="config.js"></script>
 <script src="gpo-supabase.js"></script>
@@ -1853,8 +1855,9 @@ function dgLayout(){
   const area = (a, pai) => { const todas = subsDe(a.id), fe = rec('areas|'+a.id), ss = fe ? [] : todas, u0 = u; ss.forEach(x=>{ caixas.push({n:'subareas',l:2,id:x.id,d:x,p:u}); lig.push({de:a.id,para:x.id,n:'subareas'}); u++; });
     if(!ss.length) u++;
     const p = ss.length ? (u0 + (u-1))/2 : u0; caixas.push({n:'areas',l:1,id:a.id,d:a,p,tem:todas.length>0,fe,oc:fe?todas.length:0}); if(pai) lig.push({de:pai,para:a.id,n:'areas'}); return p; };
-  cli.forEach(c0 => { const todas = areasDe(c0.id), fe = rec('clientes|'+c0.id), as = fe ? [] : todas, u0 = u, ps = as.map(a=>area(a,c0.id)); if(!as.length) u++;
-    const p = ps.length ? (ps[0]+ps[ps.length-1])/2 : u0; caixas.push({n:'clientes',l:0,id:c0.id,d:c0,p,tem:todas.length>0,fe,oc:fe?todas.length+todas.reduce((t,x)=>t+subsDe(x.id).length,0):0}); u += .5; });
+  const seps = [];
+  cli.forEach((c0, ci) => { const todas = areasDe(c0.id), fe = rec('clientes|'+c0.id), as = fe ? [] : todas, u0 = u, ps = as.map(a=>area(a,c0.id)); if(!as.length) u++;
+    const p = ps.length ? (ps[0]+ps[ps.length-1])/2 : u0; caixas.push({n:'clientes',l:0,id:c0.id,d:c0,p,tem:todas.length>0,fe,oc:fe?todas.length+todas.reduce((t,x)=>t+subsDe(x.id).length,0):0}); if(ci < cli.length-1) seps.push(u + .25); u += .5; });
   const soltasA = ar.filter(a=>!dono(a)), soltasS = sb.filter(x=>!aid.has(x.areaId));
   let uLivre = null;
   if(soltasA.length || soltasS.length){ uLivre = u; u += .6; soltasA.forEach(a=>area(a,'')); soltasS.forEach(x=>{ caixas.push({n:'subareas',l:2,id:x.id,d:x,p:u}); u++; }); }
@@ -1864,10 +1867,10 @@ function dgLayout(){
   caixas.forEach(b => { b.w = DG.W; const av = DG.W - 17; let fs = 11; while(fs > 7.5 && !cabe(b, fs, av)) fs -= .5; b.fs = fs; });   // caixa padrão estreita e alta; o texto quebra em até 2 linhas e se ajusta
   const colW = [0,1,2].map(l => Math.max(128, ...caixas.filter(b=>b.l===l).map(b=>b.w))), cellW = Math.max(...colW);
   const colX = [0,1,2].map(l => DG.PAD + colW.slice(0,l).reduce((x,y)=>x+y,0) + l*DG.GX);
-  const passo = V ? cellW+DG.GY+8 : H+DG.GY;
-  caixas.forEach(b => { if(V){ b.x = DG.PAD + 96 + b.p*passo + (cellW-b.w)/2; b.y = TOP + DG.PAD + b.l*(H+64); } else { b.x = colX[b.l]; b.y = TOP + DG.PAD + b.p*passo; } });
-  const tw = V ? DG.PAD*2 + 96 + Math.max(u,1)*passo : DG.PAD*2 + colW.reduce((x,y)=>x+y,0) + 2*DG.GX, th = V ? TOP + DG.PAD*2 + 3*H + 2*64 : TOP + DG.PAD*2 + Math.max(u,1)*passo;
-  return { caixas, lig, uLivre, passo, V, colX, colW, w: tw, h: th };
+  const LH = H + 80, passo = V ? cellW+DG.GY+8 : H+DG.GY;
+  caixas.forEach(b => { if(V){ b.x = DG.PAD + 96 + b.p*passo + (cellW-b.w)/2; b.y = b.l*LH + (LH-H)/2; } else { b.x = colX[b.l]; b.y = TOP + DG.PAD + b.p*passo; } });
+  const tw = V ? DG.PAD*2 + 96 + Math.max(u,1)*passo : DG.PAD*2 + colW.reduce((x,y)=>x+y,0) + 2*DG.GX, th = V ? 3*LH : TOP + DG.PAD*2 + Math.max(u,1)*passo;
+  return { caixas, lig, uLivre, passo, V, LH, seps, colX, colW, w: tw, h: th };
 }
 function dgHTML(){
   const L = dgLayout(), V = L.V, por = Object.fromEntries(L.caixas.map(b=>[b.n+'|'+b.id,b]));
@@ -1886,14 +1889,16 @@ function dgHTML(){
       ${b.fe?`<span class="dg-oc" title="${b.oc} item(ns) recolhido(s)">+${b.oc}</span>`:''}${b.l<2?'<i class="dg-p dg-pout" data-porta="out" title="Arraste até uma caixa do nível abaixo para conectar · clique para recolher/expandir"></i>':''}</div>`; }).join('');
   const NQ = [S.clientes.length, S.areas.length, S.subareas.length], TOP = 26, HV = DG.H+64;
   const cab = DG_NIV.map((n,i)=> V
-    ? `<div class="dg-faixa f${i}" style="left:0;top:${i===0?0:TOP+DG.PAD+i*HV-32}px;width:${L.w}px;height:${i===0?TOP+DG.PAD+HV-32:HV}px"><span class="dg-fx dg-fxv">${n[1]} · ${NQ[i]}</span></div>`
-    : `<div class="dg-faixa f${i}" style="top:0;left:${i===0?0:L.colX[i]-DG.GX/2}px;height:${L.h+24}px;width:${(i===2?L.w:L.colX[i]+L.colW[i]+DG.GX/2)-(i===0?0:L.colX[i]-DG.GX/2)}px"><span class="dg-fx">${n[1]} · ${NQ[i]}</span></div>`).join('');
+    ? `<div class="dg-faixa f${i}" style="left:0;top:${i*L.LH}px;width:${L.w}px;height:${L.LH}px"><span class="dg-fx dg-fxv">${['Cliente','Área','Subárea'][i]} · ${NQ[i]}</span></div>`
+    : `<div class="dg-faixa f${i}" style="top:0;left:${i===0?0:L.colX[i]-DG.GX/2}px;height:${L.h+24}px;width:${(i===2?L.w:L.colX[i]+L.colW[i]+DG.GX/2)-(i===0?0:L.colX[i]-DG.GX/2)}px"><span class="dg-fx">${['Cliente','Área','Subárea'][i]} · ${NQ[i]}</span></div>`).join('');
   const solto = L.uLivre!=null ? (V ? `<div class="dg-solto dg-soltov" style="left:${DG.PAD+96+L.uLivre*L.passo-8}px;height:${L.h}px"><span>Sem conexão</span></div>` : `<div class="dg-solto" style="top:${26+DG.PAD+L.uLivre*L.passo-4}px;width:${L.w}px"><span>Sem conexão — arraste até a caixa do nível acima</span></div>`) : '';
+  const sepsH = L.seps.map(q => { const ue = q-.25, tam = V ? L.passo-DG.GY-8 : DG.H, m = Math.round(((ue-1)*L.passo + tam + (ue+.5)*L.passo)/2);
+    return V ? `<div class="dg-sep dg-sepv" style="left:${DG.PAD+96+m}px;height:${L.h}px"></div>` : `<div class="dg-sep" style="top:${26+DG.PAD+m}px;width:${L.w}px"></div>`; }).join('');
   const vazio = !L.caixas.length ? '<div class="dg-vazio"><b>Nenhuma caixa ainda.</b><br>Use “+ Cliente” para começar.</div>' : '';
   const ori = `<div class="seg" role="group" aria-label="Orientação do diagrama"><button type="button" data-act="dg-ori" data-v="h" aria-pressed="${!V}">Horizontal</button><button type="button" data-act="dg-ori" data-v="v" aria-pressed="${V}">Vertical</button></div>`;
   return `<div class="dg-barra"><span class="dg-bt"><button class="btn p" data-act="dg-novo" data-n="clientes">+ Cliente</button><button class="btn" data-act="dg-novo" data-n="areas">+ Área</button><button class="btn" data-act="dg-novo" data-n="subareas">+ Subárea / ativo</button></span>${ori}<span class="dg-ee"><button type="button" class="btn s" data-act="dg-exp-tudo" title="Mostrar todos os níveis">Expandir tudo</button><button type="button" class="btn s" data-act="dg-rec-tudo" title="Recolher todas as caixas que têm itens dentro">Recolher tudo</button></span><span class="dg-zoom" role="group" aria-label="Zoom"><button type="button" class="btn s" data-act="dg-z" data-v="-" title="Reduzir (Ctrl + rolagem)" aria-label="Reduzir">−</button><span id="dg-zl" aria-live="polite">${Math.round((UI.dgZoom||1)*100)}%</span><button type="button" class="btn s" data-act="dg-z" data-v="+" title="Ampliar (Ctrl + rolagem)" aria-label="Ampliar">+</button><button type="button" class="btn s" data-act="dg-fit" title="Ajustar o diagrama inteiro à tela">Ver tudo</button><button type="button" class="btn s" data-act="dg-z1" title="Tamanho real">100%</button><button type="button" class="btn s" data-act="dg-tela" title="Ocupar a tela inteira (Esc sai)">Tela cheia</button></span>
     <span class="muted dg-dica"><b>+</b> na caixa cria um filho · arraste a caixa (ou a bolinha) até outra para conectar · duplo clique renomeia · <b>✕</b> na linha desfaz · Ctrl + rolagem dá zoom · arraste o fundo para mover</span></div>
-    <div class="dg-quadro" id="dg-quadro"><div class="dg-sizer" style="width:${L.w*(UI.dgZoom||1)}px;height:${(L.h+24)*(UI.dgZoom||1)}px"><div class="dg-tela ${V?'dg-v':''}" data-w="${L.w}" data-h="${L.h+24}" style="width:${L.w}px;height:${L.h+24}px;transform:scale(${UI.dgZoom||1})">${cab}${solto}<svg class="dg-svg" width="${L.w}" height="${L.h+24}" aria-hidden="false">${caminhos}</svg>${caixas}${vazio}</div></div></div>`;
+    <div class="dg-quadro" id="dg-quadro"><div class="dg-sizer" style="width:${L.w*(UI.dgZoom||1)}px;height:${(L.h+24)*(UI.dgZoom||1)}px"><div class="dg-tela ${V?'dg-v':''}" data-w="${L.w}" data-h="${L.h+24}" style="width:${L.w}px;height:${L.h+24}px;transform:scale(${UI.dgZoom||1})">${cab}${solto}${sepsH}<svg class="dg-svg" width="${L.w}" height="${L.h+24}" aria-hidden="false">${caminhos}</svg>${caixas}${vazio}</div></div></div>`;
 }
 function dgZoomSet(z, ax, ay){
   const q = $('#dg-quadro'); if(!q) return; const t = q.querySelector('.dg-tela'), sz = q.querySelector('.dg-sizer'); z = Math.max(.2, Math.min(2.2, z)); const o = UI.dgZoom||1;
