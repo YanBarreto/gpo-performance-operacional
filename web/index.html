@@ -1875,7 +1875,8 @@ function dgLayout(){
     const p = ss.length ? (u0 + (u-1))/2 : u0; caixas.push({n:'areas',l:1,id:a.id,d:a,p,tem:todas.length>0,fe,oc:fe?todas.length:0}); if(pai) lig.push({de:pai,para:a.id,n:'areas'}); return p; };
   const seps = [];
   cli.forEach((c0, ci) => { const todas = areasDe(c0.id), fe = rec('clientes|'+c0.id), as = fe ? [] : todas, u0 = u, ps = as.map(a=>area(a,c0.id)); if(!as.length) u++;
-    const p = ps.length ? (ps[0]+ps[ps.length-1])/2 : u0; caixas.push({n:'clientes',l:0,id:c0.id,d:c0,p,tem:todas.length>0,fe,oc:fe?todas.length+todas.reduce((t,x)=>t+subsDe(x.id).length,0):0}); if(ci < cli.length-1) seps.push(u + .25); u += .5; });
+    const minU = V ? 1 : Math.ceil(DG.HC/(DG.H+DG.GY)); if(u-u0 < minU) u = u0+minU;   // a caixa do cliente é mais alta: reserva as linhas que ela ocupa
+    const p = as.length >= minU ? (ps[0]+ps[ps.length-1])/2 : (as.length ? (ps[0]+ps[ps.length-1])/2 + (minU-as.length)/2 : u0 + (minU-1)/2); caixas.push({n:'clientes',l:0,id:c0.id,d:c0,p,tem:todas.length>0,fe,oc:fe?todas.length+todas.reduce((t,x)=>t+subsDe(x.id).length,0):0}); if(ci < cli.length-1) seps.push(u + .25); u += .5; });
   const soltasA = ar.filter(a=>!dono(a)), soltasS = sb.filter(x=>!aid.has(x.areaId));
   let uLivre = null;
   if(soltasA.length || soltasS.length){ uLivre = u; u += .6; soltasA.forEach(a=>area(a,'')); soltasS.forEach(x=>{ caixas.push({n:'subareas',l:2,id:x.id,d:x,p:u}); u++; }); }
