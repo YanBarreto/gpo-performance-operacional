@@ -80,7 +80,7 @@ function Evolucao({ d }) {
   const { option, tend } = useMemo(() => evolucaoHist(d), [d]);
   if (!d.itens.length) return <div className="empty">Sem dados para este filtro.</div>;
   return <div className="lchart">
-    <div className="lc-leg"><span><i className="lg-w" />{d.dias.length > 1 ? 'Diário' : 'Semanal'}</span>
+    <div className="lc-leg"><span><i className="lg-w" />{d.dias.length > 1 ? (d.diasTodos && d.diasTodos.length > 1 ? 'Diário (filtro)' : 'Diário') : 'Semanal'}</span>{d.diasTodos && d.diasTodos.length > 1 && <span><i className="lg-f" />Diário sem filtro (esmaecido)</span>}
       {tend && <span><i className="lg-t" />Tendência (regressão linear: {tend.b >= 0 ? '+' : ''}{num(tend.b * 100, 2)} p.p./semana · R² {num(tend.r2, 2)})</span>}</div>
     <Chart option={option} height={226} label="Evolução das Horas Produtivas" />
     <Niveis itens={d.itens} nomes={['Semana', 'Mês', 'Ano']} ano={d.anoRef} dias={d.dias} />
