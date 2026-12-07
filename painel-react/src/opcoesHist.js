@@ -136,13 +136,13 @@ export function evolucaoHist(d) {
       data: d.diasTodos.map(x => ({ value: [x.pos, x.w], t: x.t, dia: x.dia, q: x.q, todos: true })) }] : []),
     /* só a linha por dia (e a tendência); sem dados diários, cai para a linha semanal para o gráfico não ficar vazio */
     d.dias.length > 1
-      ? { id: 'dia', type: 'line', xAxisIndex: 1, symbol: 'circle', symbolSize: 3, showSymbol: false, clip: true, z: 3, lineStyle: { color: VERDE, width: 1.6 }, itemStyle: { color: VERDE },
+      ? { id: 'dia', type: 'line', xAxisIndex: 1, symbol: 'circle', symbolSize: 3, showSymbol: false, clip: true, z: 3, lineStyle: { color: VERDE, width: 1.4 }, itemStyle: { color: VERDE },
           data: d.dias.flatMap((x, i) => { const pt = { value: [x.pos, x.w], t: x.t, dia: x.dia, q: x.q }; return i && x.pos - d.dias[i - 1].pos > 0.8 ? [{ value: [x.pos - 0.01, null] }, pt] : [pt]; }),   // intervalo sem dados maior que uma semana: a linha quebra em vez de ligar os pontos
           markLine: { silent: true, symbol: 'none', animation: false,
-            data: [...L.map((_, i) => ({ xAxis: i, label: { show: false }, lineStyle: { color: GRADE, type: 'solid', width: 1, opacity: .7 } })),
+            data: [...L.map((_, i) => ({ xAxis: i, label: { show: false }, lineStyle: { color: '#e9ebe6', type: 'solid', width: 1, opacity: 1 } })),   // semanas: só uma textura de fundo
               /* divisórias dos meses: caem nos mesmos pontos da linha Mês, de modo que o rótulo fica centralizado entre duas linhas */
-              ...L.flatMap((it, i) => i && it.mk !== L[i - 1].mk ? [{ xAxis: i - 0.5, label: { show: false }, lineStyle: { color: '#6b7069', type: 'solid', width: 1.4, opacity: 1 } }] : []),
-              { yAxis: d.ref, lineStyle: { color: '#000', width: 1.4, type: [6, 4], opacity: 1 }, label: { show: true, position: 'insideEndTop', color: '#000', formatter: 'ref. ' + num(d.ref * 100, 0) + '%' } }] } }
+              ...L.flatMap((it, i) => i && it.mk !== L[i - 1].mk ? [{ xAxis: i - 0.5, label: { show: false }, lineStyle: { color: '#9aa196', type: 'solid', width: 1.2, opacity: 1 } }] : []),
+              { yAxis: d.ref, lineStyle: { color: '#000', width: 1.2, type: [6, 4], opacity: 1 }, label: { show: true, position: 'insideEndTop', color: '#000', formatter: 'ref. ' + num(d.ref * 100, 0) + '%' } }] } }
       : { id: 'sem', type: 'line', connectNulls: true, symbol: 'circle', symbolSize: 4, z: 3, lineStyle: { color: VERDE, width: 2 }, itemStyle: { color: VERDE }, data: L.map(i => i.w),
           markLine: { silent: true, symbol: 'none', lineStyle: { color: '#000', width: 1.4, type: [6, 4] }, label: { position: 'insideEndTop', color: '#000', formatter: 'ref. ' + num(d.ref * 100, 0) + '%' }, data: [{ yAxis: d.ref }] } }
   ];
@@ -154,13 +154,14 @@ export function evolucaoHist(d) {
   const option = {
     grid: { left: 66, right: 18, top: 22, bottom: 4 },
     xAxis: [
-      { type: 'category', data: L.map(i => i.lab), axisLine: { lineStyle: { color: EIXO, width: 2 } }, axisTick: { show: false },
+      { type: 'category', data: L.map(i => i.lab), axisLine: { lineStyle: { color: EIXO, width: 1.2 } }, axisTick: { show: false },
         splitLine: { show: false }, axisLabel: { show: false } },   // os níveis do eixo (Dia, Semana, Mês, Ano) são desenhados em HTML abaixo do gráfico
       { type: 'value', min: -0.5, max: n - 0.5, show: false }
     ],
     yAxis: { type: 'value', min, max, interval: .05, name: 'Horas Produtivas (%)', nameLocation: 'middle', nameGap: 42, nameTextStyle: { color: EIXO, fontSize: 11 },   // marcas a cada 5 p.p., com o valor em cada linha da grade
-      axisLabel: { show: true, color: TEXTO, fontSize: 10, margin: 6, formatter: v => num(v * 100, 0) + '%' }, axisTick: { show: true, length: 4, lineStyle: { color: EIXO } },
-      axisLine: { show: true, lineStyle: { color: EIXO, width: 2 } }, splitLine: { lineStyle: { color: GRADE } } },
+      axisLabel: { show: true, color: '#6b7069', fontSize: 10, margin: 6, formatter: v => num(v * 100, 0) + '%' }, axisTick: { show: true, length: 3, lineStyle: { color: '#9aa196' } },
+      /* mesma grade de 5 em 5 p.p., mas alternando linhas de 10 p.p. (mais firmes) e de 5 p.p. (quase invisíveis) */
+      axisLine: { show: true, lineStyle: { color: EIXO, width: 1.2 } }, splitLine: { lineStyle: { color: ['#dfe2dc', '#eff1ed'], width: 1 } } },
     tooltip: { trigger: 'item', confine: true,
       formatter: p => { const x = p.data; if (x && x.dia) return (x.todos ? 'Sem filtro · ' : '') + x.t + '/' + x.dia.slice(0, 4) + ': Horas Produtivas ' + pct(x.value[1]) + ' · ' + num(x.q, 0) + ' coletas';
         const it = L[p.dataIndex]; return it ? it.t + ': ' + (it.w == null ? 'sem dados' : pct(it.w)) : ''; } },
