@@ -483,8 +483,6 @@ pre.rules{white-space:pre-wrap;font:var(--text-body);margin:0}
 
 /* ---------- Parametrização ---------- */
 .cfg{display:grid;grid-template-columns:220px minmax(0,1fr);gap:var(--space-6);align-items:start;margin-top:var(--space-4)}
-.quemE{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) var(--space-3);padding:var(--space-2) var(--space-3);margin-bottom:var(--space-3);border:1px solid var(--border);border-left:3px solid var(--green-700);border-radius:var(--radius-md);background:var(--green-50);font-size:13px;line-height:19px}
-.quemE>span{flex:1 1 420px;min-width:0}.quemE .btn{flex:none}
 .usr-nome{display:flex;flex-direction:column;min-width:0}.usr-nome b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:300px}.usr-nome small{color:var(--text-muted,#5b6358);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:300px}
 select.mini{width:auto;min-width:0;height:26px;min-height:26px;padding:0 24px 0 8px;font-size:12px}
 table.cad td.nw{white-space:nowrap}
@@ -710,11 +708,10 @@ details.card.gtc[open]>summary{border-bottom:1px solid var(--grade)}
 /* Gantt por dias */
 .gt-topo{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;margin-bottom:10px;font-size:12px}.gt-topo p{margin:0}
 .gtr-leg i.hojek{width:2px;height:12px;background:#2e8b3d;vertical-align:-1px}
-.gc{--gcl:calc(592px + var(--gcr,190px));--real:#0b57b0;overflow:auto;max-height:calc(100vh - 250px);min-height:240px;border:1px solid var(--grade);background:var(--surface)}.gc:focus-visible{outline:2px solid var(--green-700)}
+.gc{--gcl:592px;--real:#0b57b0;overflow:auto;max-height:calc(100vh - 250px);min-height:240px;border:1px solid var(--grade);background:var(--surface)}.gc:focus-visible{outline:2px solid var(--green-700)}
 .gc-in{width:calc(var(--gcl) + var(--n) * var(--gcw));font-size:12px;line-height:16px;font-variant-numeric:tabular-nums}
 .gc-r{display:grid;grid-template-columns:var(--gcl) calc(var(--n) * var(--gcw));border-bottom:1px solid var(--grade)}
-.gc-l{position:sticky;left:0;z-index:3;display:grid;grid-template-columns:minmax(0,1fr) var(--gcr,190px) repeat(4,64px) 136px;background:var(--surface);border-right:2px solid var(--grade)}
-.gc-l>.gc-resp{gap:4px;overflow:hidden}.gc-resp em{font-style:normal;overflow:hidden;text-overflow:ellipsis;margin-left:2px;min-width:0}
+.gc-l{position:sticky;left:0;z-index:3;display:grid;grid-template-columns:minmax(0,1fr) repeat(4,64px) 136px;background:var(--surface);border-right:2px solid var(--grade)}
 .av{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;object-fit:cover;background:var(--green-700);color:#fff;font:700 9px/1 var(--font-sans)}.gc-resp .av+.av{margin-left:-6px;box-shadow:0 0 0 1px var(--surface)}
 .pessoa{display:inline-flex;align-items:center;gap:8px}.pessoa .av{width:32px;height:32px;font-size:12px}.av-g .av{width:56px;height:56px;font-size:18px}
 .gc-l>span{display:flex;align-items:center;min-width:0;padding:0 8px;border-left:1px solid var(--grade);white-space:nowrap}.gc-l>.c{justify-content:center;padding:0 2px}.gc-l>.gc-nome{display:block;align-self:center;border-left:0;overflow:hidden;text-overflow:ellipsis}
@@ -826,7 +823,7 @@ table thead th :is(small,.muted,.sub,a){color:inherit}
 details.gcd[open]>summary>.gc-t>*{visibility:hidden}
 details.card.gtc>summary.gtab,details.card.gtc>summary.gtab>span:first-child{background-color:var(--gt-n1)}
 details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab i.pl{background:#858b81}
-@media(max-width:900px){.gc{--gcl:150px;max-height:70vh}.gc-l{grid-template-columns:minmax(0,1fr)}.gc-l>.c,.gc-l>.gc-resp{display:none}.gc-nome small{display:none}.gc-e .gc-l>.gc-nome{padding-left:32px}details.gc-n1>summary .gc-l>.gc-nome{padding-left:16px}details.gc-n2>summary .gc-l>.gc-nome{padding-left:24px}}
+@media(max-width:900px){.gc{--gcl:150px;max-height:70vh}.gc-l{grid-template-columns:minmax(0,1fr)}.gc-l>.c{display:none}.gc-nome small{display:none}.gc-e .gc-l>.gc-nome{padding-left:32px}details.gc-n1>summary .gc-l>.gc-nome{padding-left:16px}details.gc-n2>summary .gc-l>.gc-nome{padding-left:24px}}
 </style>
 <script src="config.js"></script>
 <script src="gpo-supabase.js"></script>
@@ -1222,7 +1219,6 @@ async function seedIfEmpty(){
   const cl = P('clientes',{nome:'ArcelorMittal'});
   P('contratos',{clienteId:cl.id,numero:'KW Rotina CE 2026',descricao:'AJUSTAR: informar o número/identificação oficial do contrato'});
   ['Andaime','Pintura','Isolamento'].forEach(n => P('disciplinas',{nome:n}));
-  ['Christian','Renata','Lucas'].forEach(n => P('responsaveis',{nome:n,funcao:'Amostrador'}));
   const A = [['ACIARIA 01','Aci / Lingot'],['ACIARIA 02','Aci / Lingot'],['LINGOTAMENTO','Aci / Lingot'],['BSSF','Aci / Lingot'],['ALTO-FORNO','Forno / Sinter'],['SINTER','Forno / Sinter'],['COQUERIA','Pátio / Coqueria'],['PÁTIO M. PRIMA','Pátio / Coqueria'],['GTP','GTP'],['POWER PLANT','Energ / Util'],['UTILIDADES','Energ / Util'],['OF. CENTRAL','Apoio'],['CANTEIRO KW','Apoio']];
   const ids = {};
   A.forEach(a => { const o=P('areas',{nome:a[0],grupo:a[1]}); ids[a[0]]=o.id; });
@@ -1300,8 +1296,8 @@ function apSlices(ap){ const out=[]; (ap.etapas||[]).forEach(et => calcEtapa(ap,
 /* =====================================================================
    ESTADO DE INTERFACE
    ===================================================================== */
-const UI = { view:'painel', draft:null, cadTab:'clientes', crudEdit:{}, f:{ de:'', ate:'', ano:'', mes:'', clienteId:'', contratoId:'', areaId:'', disciplinaId:'', responsavelId:'' },
-             rotArea:'', apF:{ de:'', ate:'', ano:'', mes:'', areaId:'', responsavelId:'' }, tree:{ node:'q1', path:[] }, hf:{ de:'', ate:'', ano:'', mes:'', planta:'', especialidade:'', amostrador:'' },
+const UI = { view:'painel', draft:null, cadTab:'clientes', crudEdit:{}, f:{ de:'', ate:'', ano:'', mes:'', clienteId:'', contratoId:'', areaId:'', disciplinaId:'' },
+             rotArea:'', apF:{ de:'', ate:'', ano:'', mes:'', areaId:'' }, tree:{ node:'q1', path:[] }, hf:{ de:'', ate:'', ano:'', mes:'', planta:'', especialidade:'', amostrador:'' },
              mapSel:[], mapOpen:true, map:{ src:'app', metric:'wt', nivel:'area', de:'', ate:'', ano:'', mes:'' } };
 /* a área Sistema (Configurações e Docs) saiu do menu lateral: vive no menu do usuário (canto
    superior direito), visível só para administradores */
@@ -1318,7 +1314,6 @@ const ICONES = {
   estrutura:'<path d="M3 21h18M5 21V9l5 3V9l5 3V4h4v17M9 16h1M14 16h1"/>',
   contratos:'<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v5h5M9 13h7M9 17h5"/>',
   disciplinas:'<path d="M14.5 6.5a4 4 0 0 0-5.3 5.2l-5.700 5.700a1.800 1.800 0 0 0 2.600 2.600l5.700-5.700a4 4 0 0 0 5.200-5.300l-2.600 2.600-2.500-2.500z"/>',
-  responsaveis:'<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-3.500 2.900-6 6.500-6s6.500 2.500 6.500 6M16 5a3.300 3.300 0 0 1 0 6.200M18 14.500c2.100.8 3.500 2.800 3.500 5.500"/>',
   funcoes:'<path d="M4 15a8 8 0 0 1 16 0M2.500 18.500h19M10 7.500V5h4v2.500M10 8v4M14 8v4"/>',
   usuarios:'<rect x="7" y="2.500" width="10" height="19" rx="2"/><circle cx="12" cy="9" r="2.200"/><path d="M9.500 15c.5-1.400 1.4-2 2.500-2s2 .6 2.500 2M11 18.500h2"/>',
   campo:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/>',
@@ -1457,16 +1452,10 @@ const CRUD = {
   clientes:    { titulo:'Clientes', cols:[{k:'nome',l:'Cliente',req:1},{k:'planta',l:'Planta / mapa',t:'planta',show:r => r.planta ? 'Imagem cadastrada' : (cliAmp(r) ? 'Mapa padrão (Pecém)' : '— sem planta —')}] },
   contratos:   { titulo:'Contratos', cols:[{k:'clienteId',l:'Cliente',t:'sel',o:()=>optStore('clientes'),req:1,show:r=>nm('clientes',r.clienteId)},{k:'numero',l:'Contrato (nº / identificação)',req:1},{k:'unidade',l:'Unidade de negócio',t:'sel',o:()=>opts(UNIDADES_NEG.map(x=>({v:x,t:x}))),req:1,show:r=>r.unidade||'— definir —'},{k:'gestor',l:'Gestor CR KW'},{k:'descricao',l:'Descrição'},
     {k:'areaIds',l:'Áreas do contrato',t:'multi',dica:'Nenhuma marcada = todas as áreas.',o:()=>S.areas.slice().sort((a,b)=>cmp(a.nome,b.nome)),show:r=>ligNomes('areas',r.areaIds)},
-    {k:'disciplinaIds',l:'Disciplinas do contrato',t:'multi',dica:'Nenhuma marcada = todas as disciplinas.',o:()=>S.disciplinas.slice().sort((a,b)=>cmp(a.nome,b.nome)),show:r=>ligNomes('disciplinas',r.disciplinaIds)},
-    {k:'responsavelIds',l:'Responsáveis do contrato',t:'multi',dica:'Nenhum marcado = todos os responsáveis.',o:()=>S.responsaveis.slice().sort((a,b)=>cmp(a.nome,b.nome)),show:r=>ligNomes('responsaveis',r.responsavelIds)}] },
+    {k:'disciplinaIds',l:'Disciplinas do contrato',t:'multi',dica:'Nenhuma marcada = todas as disciplinas.',o:()=>S.disciplinas.slice().sort((a,b)=>cmp(a.nome,b.nome)),show:r=>ligNomes('disciplinas',r.disciplinaIds)}] },
   areas:       { titulo:'Áreas', cols:[{k:'clienteId',l:'Cliente',t:'sel',o:()=>optStore('clientes'),show:r=>nm('clientes',r.clienteId)},{k:'nome',l:'Área (planta)',req:1},{k:'grupo',l:'Unidade / grupo'}] },
   subareas:    { titulo:'Subáreas / Ativos / Equipamentos', cols:[{k:'areaId',l:'Área',t:'sel',o:()=>optStore('areas'),req:1,show:r=>nm('areas',r.areaId)},{k:'tipo',l:'Tipo',t:'sel',o:()=>opts(['Subárea','Ativo','Equipamento'].map(x=>({v:x,t:x}))),req:1},{k:'nome',l:'Nome / TAG',req:1}] },
   disciplinas: { titulo:'Disciplinas', cols:[{k:'nome',l:'Disciplina',req:1}] },
-  responsaveis:{ titulo:'Responsáveis / Equipe', cols:[{k:'nome',l:'Nome',req:1},{k:'funcao',l:'Função'},
-    {k:'lider',l:'Líder de Equipe',t:'sel',o:()=>'<option value="Não">Não</option><option value="Sim">Sim</option>'},
-    {k:'equipe',l:'Equipe (obrigatório para líder)'},
-    {k:'disciplinaIds',l:'Especialidades que lidera',t:'multi',dica:'Marque ao menos uma quando for Líder de Equipe.',o:()=>S.disciplinas.slice().sort((a,b)=>cmp(a.nome,b.nome))},
-    {k:'foto',l:'Foto',t:'foto'}] },
   impactos:    { titulo:'Catálogo de impactos', cols:[{k:'nome',l:'Impacto',req:1},{k:'categoria',l:'Situação Solomon resultante',t:'sel',o:()=>opts(S.categorias.map(c=>({v:c.cod,t:c.cod+' – '+c.nome}))),req:1,show:r=>catLabel(r.categoria)},{k:'origem',l:'Origem / causa',t:'sel',o:()=>opts(ORIGENS.map(x=>({v:x,t:x})),'',''),show:r=>r.origem||''},{k:'descricao',l:'Descrição / critério'},{k:'atalho',l:'Atalho no app de campo',t:'sel',o:()=>opts(['Não','Sim'].map(x=>({v:x,t:x}))),show:r=>r.atalho||'Não'},{k:'atalhoOrdem',l:'Ordem do atalho (1, 2, 3…)',show:r=>r.atalho==='Sim'?(r.atalhoOrdem||''):''},
     {k:'atalhoAreas',l:'Vale nas áreas',t:'multi',dica:'Nenhuma marcada = todas as áreas.',o:()=>S.areas.slice().sort((a,b)=>cmp(a.nome,b.nome)),show:r=>ligNomes('areas',r.atalhoAreas)},
     {k:'atalhoDisciplinas',l:'Vale nas disciplinas',t:'multi',dica:'Nenhuma marcada = todas as disciplinas.',o:()=>S.disciplinas.slice().sort((a,b)=>cmp(a.nome,b.nome)),show:r=>ligNomes('disciplinas',r.atalhoDisciplinas)}], sort:(a,b)=>cmp(a.categoria,b.categoria)||cmp(a.nome,b.nome) },
@@ -1479,7 +1468,6 @@ function inUse(n,id){
   if(n==='areas') return S.subareas.some(s=>s.areaId===id)||A.some(a=>a.areaId===id);
   if(n==='subareas') return A.some(a=>a.subareaId===id);
   if(n==='disciplinas') return A.some(a=>a.disciplinaId===id);
-  if(n==='responsaveis') return A.some(a=>a.responsavelId===id||a.liderId===id);
   if(n==='impactos') return A.some(a=>(a.etapas||[]).some(e=>(e.impactos||[]).some(i=>i.impactoId===id)));
   return false;
 }
@@ -1493,7 +1481,6 @@ const CRUD_INFO = {
   areas:       ['área','Nova área','Áreas da planta. Uma área nova já nasce com uma rotina-modelo.'],
   subareas:    ['item','Nova subárea ou ativo','Subáreas, ativos e equipamentos dentro de cada área.'],
   disciplinas: ['disciplina','Nova disciplina','Especialidade da equipe amostrada.'],
-  responsaveis:['responsável','Novo responsável','Líder ou encarregado da frente de serviço: é escolhido como responsável em cada apontamento.'],
   impactos:    ['impacto','Novo impacto','O que tira tempo da etapa. Cada impacto leva os minutos para uma situação (em geral 03 a 12) e informa a causa.'],
   categorias:  ['situação','','As 12 situações do método. Código, nome e grupo são fixos; textos e exemplos podem ser adaptados ao contrato.']
 };
@@ -1502,8 +1489,6 @@ const vazio = t => `<span class="muted">${t}</span>`;
 const sub2 = t => t ? `<span class="sub">${esc(t)}</span>` : '';
 /* colunas da lista quando diferem das do formulário: [título, html(registro), classe] */
 const LISTA = {
-  responsaveis: [['Responsável', r=>`<span class="pessoa">${avatar(r)}<b>${esc(r.nome)}</b></span>`], ['Função', r=> r.funcao ? esc(r.funcao) : vazio('–')],
-    ['Líder de Equipe', r=> r.lider==='Sim' ? `<span class="tag P">Líder</span> ${esc(r.equipe||'')}${sub2(ligNomes('disciplinas',r.disciplinaIds))}` : vazio('–')]],
   contratos: [['Item', (r,i)=>i+1], ['Cliente', r=>esc(nm('clientes',r.clienteId))], ['Contrato', r=>`<b>${esc(r.numero)}</b>${sub2(r.descricao)}`], ['Gestor CR KW', r=> r.gestor ? esc(r.gestor) : vazio('–')], ['Unidade de negócio', r=> r.unidade ? esc(r.unidade) : '<span class="tag S">Definir</span>']],
   impactos: [['Impacto', r=>`<b>${esc(r.nome)}</b>${sub2(r.descricao)}`],
     ['Situação resultante', r=>{ const c=catOf(r.categoria); return c ? tagCat(r.categoria)+' '+esc(c.nome) : vazio('Sem situação'); }],
@@ -1604,28 +1589,10 @@ function funGravar(id, nome){   // cria (id vazio) ou renomeia
 const somaEquipe = L => (L||[]).reduce((t,x)=>t+(+x.qtd||0),0);
 const textoEquipe = L => (L||[]).map(x=>x.qtd+' '+x.nome).join(', ');
 function linhasEquipe(d){ const L = funcoes().map(f=>({id:f.id,nome:f.nome})); (d.equipe||[]).forEach(x=>{ if(!L.some(f=>f.id===x.funcaoId)) L.push({id:x.funcaoId,nome:x.nome}); }); return L; }
-/* Líder de Equipe: pessoa nominal, marcada no cadastro de responsáveis com a equipe e as especialidades; conta 1 no efetivo */
-const lideres = discId => S.responsaveis.filter(r => r.lider==='Sim' && (!discId || !(r.disciplinaIds||[]).length || r.disciplinaIds.includes(discId))).sort((x,y)=>cmp(x.nome,y.nome));
-const rotuloLider = r => r.nome + (r.equipe ? ' · '+r.equipe : '');
-const nomeLider = a => a && a.liderId ? (nm('responsaveis',a.liderId) || a.lider || '') : '';
-function trocaLider(d, id){
-  const antes = d.liderId ? 1 : 0, depois = id ? 1 : 0, soma = somaEquipe(d.equipe);
-  d.liderId = id; d.liderDisc = id ? d.disciplinaId : '';
-  d.efetivo = (soma ? soma+depois : (+d.efetivo||0)+depois-antes) || '';
-}
-function liderHTML(d){
-  if(d.liderId && d.liderDisc!==d.disciplinaId){ if(lideres(d.disciplinaId).some(r=>r.id===d.liderId)) d.liderDisc = d.disciplinaId; else trocaLider(d,''); }   // disciplina mudou
-  const L = lideres(d.disciplinaId), atual = by('responsaveis',d.liderId);
-  if(atual && !L.includes(atual)) L.push(atual);
-  return `<div class="grid"><label class="f">Líder de Equipe<select data-lider ${L.length?'':'disabled'}>${opts(L.map(r=>({v:r.id,t:rotuloLider(r)})), d.liderId, L.length?'Sem líder':'Nenhum líder para esta disciplina')}</select></label></div>
-    <p class="muted" style="margin-top:4px">O líder conta 1 pessoa no efetivo; não o inclua de novo nas quantidades. Marque os líderes em <b>Cadastros › Responsáveis</b>.</p>`;
-}
 function equipeHTML(d){
-  const lider = liderHTML(d);
   const L = linhasEquipe(d), semDetalhe = !somaEquipe(d.equipe) && +d.efetivo>0;
-  if(!L.length) return `<div class="card"><h4>Equipe</h4>${lider}<p class="muted">Cadastre as funções em <b>Cadastros › Funções</b> para registrar a quantidade por função.</p><div class="grid"><label class="f">Efetivo (nº de pessoas) <span class="req">*</span><input type="number" min="1" step="1" inputmode="numeric" data-f="efetivo" value="${d.efetivo}"></label></div></div>`;
+  if(!L.length) return `<div class="card"><h4>Equipe</h4><p class="muted">Cadastre as funções em <b>Cadastros › Funções</b> para registrar a quantidade por função.</p><div class="grid"><label class="f">Efetivo (nº de pessoas) <span class="req">*</span><input type="number" min="1" step="1" inputmode="numeric" data-f="efetivo" value="${d.efetivo}"></label></div></div>`;
   return `<div class="card"><h4>Equipe · quantidade por função <span class="req">*</span></h4>
-    ${lider}
     ${semDetalhe?`<p class="muted">Efetivo já informado: <b>${esc(d.efetivo)}</b>, sem detalhe por função. Preencher as quantidades substitui esse total.</p>`:''}
     <div class="grid">${L.map(f=>{ const x=(d.equipe||[]).find(y=>y.funcaoId===f.id); return `<label class="f">${esc(f.nome)}<input type="number" min="0" step="1" inputmode="numeric" data-eq="${esc(f.id)}" data-nome="${esc(f.nome)}" value="${x?x.qtd:''}" placeholder="0"></label>`; }).join('')}</div>
     <p style="margin-bottom:0">Efetivo total: <b id="eq-total">${+d.efetivo||0}</b> pessoa(s)</p></div>`;
@@ -1634,7 +1601,7 @@ function equipeMudou(t){
   const d = UI.draft; if(!d) return;
   const q = Math.max(0, Math.floor(+t.value||0)); t.value = q || '';
   const L = (d.equipe||[]).filter(x=>x.funcaoId!==t.dataset.eq); if(q) L.push({funcaoId:t.dataset.eq, nome:t.dataset.nome, qtd:q});
-  d.equipe = L; d.efetivo = somaEquipe(L) + (d.liderId?1:0) || '';
+  d.equipe = L; d.efetivo = somaEquipe(L) || '';
   $('#eq-total').textContent = +d.efetivo||0; mostrarEtapas(); refreshCalc();
 }
 function mostrarEtapas(){ const a=$('#etapas-wrap'), b=$('#etapas-aviso'), ok=+UI.draft.efetivo>=1; if(a) a.hidden=!ok; if(b) b.hidden=ok; }
@@ -1738,17 +1705,9 @@ function usuariosHTML(){
     ${L.map(r=>`<tr data-txt="${esc(semAc(r.ident+' '+r.nome+' '+(r.t==='app'?'app de campo apontador':'painel')))}" data-g=""><td>${quem_(r)}</td><td>${tipo_(r)}</td><td>${perfil_(r)}</td><td class="nw">${ultimo(r)}</td><td>${r.ativo?'<span class="tag P">Ativo</span>':'<span class="tag N">Desativado</span>'}</td><td class="acoes">${acoes(r)}</td></tr>`).join('')}</tbody></table>
     ${L.length?'':'<p class="muted" style="padding:12px">Nenhum usuário neste filtro.</p>'}<p class="nada muted" hidden>Nada encontrado com este filtro.</p></div></div>`;
 }
-/* Faixa curta que diferencia Responsáveis de Usuários e leva de um ao outro */
-function guiaAcesso(atual){
-  const usu = atual==='usuarios';
-  const txt = usu
-    ? '<b>Usuários</b> · quem entra no sistema: apontadores do app de campo (matrícula e senha) e usuários do painel (e-mail e perfil). Líderes e encarregados ficam em <b>Responsáveis</b> e não têm login.'
-    : '<b>Responsáveis</b> · líder ou encarregado da frente de serviço, escolhido como responsável em cada apontamento. Não têm login: quem entra no sistema fica em <b>Usuários</b>.';
-  return `<div class="quemE" role="note"><span>${txt}</span><button type="button" class="btn s" data-act="ir-cad" data-v="${usu?'responsaveis':'usuarios'}">${usu?'Ver responsáveis':'Ver usuários'}</button></div>`;
-}
 const CAD_MENU = [
   ['Contrato e planta', [['estrutura','Clientes e planta'],['contratos','Contratos'],['disciplinas','Disciplinas']]],
-  ['Pessoas e acesso', [['responsaveis','Responsáveis'],['funcoes','Funções'],['usuarios','Usuários']]],
+  ['Pessoas e acesso', [['funcoes','Funções'],['usuarios','Usuários']]],
   ['App de campo', [['campo','Parâmetros do celular']]]
 ];
 function vCadastros(){
@@ -1758,7 +1717,7 @@ function vCadastros(){
   return `<div class="crumb">Parametrização › Cadastros</div><h2>Cadastros-base</h2>
   <div class="cfg"><nav class="cfg-menu" aria-label="Cadastros">${CAD_MENU.map(g => `<div><p>${g[0]}</p>${g[1].map(item).join('')}</div>`).join('')}
     <div><p>Classificação</p><button type="button" data-act="ir-crit" data-v="imp"><span class="mi">${icone('imp')}Impactos</span><span class="n">${S.impactos.length}</span></button><button type="button" data-act="ir-crit" data-v="sit"><span class="mi">${icone('sit')}Situações</span><span class="n">${S.categorias.length}</span></button></div></nav>
-  <section class="cfg-corpo">${UI.cadTab==='estrutura' ? estruturaHTML() : UI.cadTab==='funcoes' ? funcoesHTML() : UI.cadTab==='campo' ? campoForm() : UI.cadTab==='usuarios' ? guiaAcesso('usuarios')+usuariosHTML() : UI.cadTab==='responsaveis' ? guiaAcesso('resp')+crudHTML(UI.cadTab) : crudHTML(UI.cadTab)}</section></div>`;
+  <section class="cfg-corpo">${UI.cadTab==='estrutura' ? estruturaHTML() : UI.cadTab==='funcoes' ? funcoesHTML() : UI.cadTab==='campo' ? campoForm() : UI.cadTab==='usuarios' ? usuariosHTML() : crudHTML(UI.cadTab)}</section></div>`;
 }
 function erroCampo(el, msg){
   el.setAttribute('aria-invalid','true'); const l = el.closest('label') || el.parentElement;
@@ -1829,16 +1788,12 @@ function crudSave(n, mais){
     if(c.t==='multi'){ o[c.k] = [...el.querySelectorAll('input:checked')].map(i=>i.value); continue; }
     o[c.k] = el.value.trim(); if(c.req && !o[c.k]){ erroCampo(el, 'Preencha este campo para salvar.'); return; } }
   if(n==='clientes' && UI.crudPlanta!==undefined) o.planta = UI.crudPlanta;   // planta/mapa do cliente (imagem)
-  if(n==='responsaveis' && o.lider==='Sim'){
-    if(!o.equipe){ erroCampo(box.querySelector('[data-k="equipe"]'), 'Informe a equipe deste líder.'); return; }
-    if(!o.disciplinaIds.length){ erroCampo(box.querySelector('[data-k="disciplinaIds"]'), 'Marque ao menos uma especialidade.'); return; } }
-  if(n==='responsaveis' && UI.crudFoto!==undefined) o.foto = UI.crudFoto;
   UI.crudPlanta = undefined; UI.crudFoto = undefined;
   if(!UI.crudEdit[n]){ o.id = mkId(n,o); if(by(n,o.id)){ toast('Já existe um cadastro com este nome.'); return; } }
   /* ao entrar o segundo cliente, grava nas áreas antigas o primeiro, para não ficarem sem dono */
   if(n==='clientes' && !UI.crudEdit[n] && S.clientes.length===1) S.areas.filter(a=>!a.clienteId).forEach(a=>persist('areas',{...a, clienteId:S.clientes[0].id}));
   if(n==='areas' && !UI.crudEdit[n]) { persist(n,o); criarRotinaModelo(o.id); toast('Área criada com rotina-modelo (ajuste em "Rotina por Área")'); }
-  else { persist(n,o); toast(({clientes:'Cliente salvo',contratos:'Contrato salvo',areas:'Área salva',subareas:'Subárea salva',disciplinas:'Disciplina salva',responsaveis:'Responsável salvo'})[n] || 'Cadastro salvo'); }
+  else { persist(n,o); toast(({clientes:'Cliente salvo',contratos:'Contrato salvo',areas:'Área salva',subareas:'Subárea salva',disciplinas:'Disciplina salva'})[n] || 'Cadastro salvo'); }
   UI.crudEdit[n]=null; UI.crudNew = mais ? n : ''; UI.plantaMsg=''; render();
   if(mais) $('[data-crudform] input:not([readonly]), [data-crudform] select')?.focus();
 }
@@ -1889,7 +1844,7 @@ function rotAtual(){ return S.rotinas.find(x=>x.areaId===UI.rotArea); }
    ===================================================================== */
 function vApontamentos(){ return UI.draft ? vEditor() : vListaAp(); }
 function filtAp(f, semMapa){
-  return S.apontamentos.filter(a => (semMapa||!UI.mapSel.length||UI.mapSel.includes(nm('areas',a.areaId))) && (!f.de||a.data>=f.de) && (!f.ate||a.data<=f.ate) && (!f.areaId||a.areaId===f.areaId) && (!f.responsavelId||a.responsavelId===f.responsavelId)
+  return S.apontamentos.filter(a => (semMapa||!UI.mapSel.length||UI.mapSel.includes(nm('areas',a.areaId))) && (!f.de||a.data>=f.de) && (!f.ate||a.data<=f.ate) && (!f.areaId||a.areaId===f.areaId)
      && (!f.clienteId||a.clienteId===f.clienteId) && (!f.contratoId||a.contratoId===f.contratoId) && (!f.disciplinaId||a.disciplinaId===f.disciplinaId));
 }
 function vListaAp(){
@@ -1897,7 +1852,7 @@ function vListaAp(){
   const rows = list.map(a => {
     const k = sumSlices(apSlices(a));
     const real = (a.etapas||[]).reduce((s,e)=>s+(dur(e.realIni,e.realFim)||0),0);
-    return `<tr><td>${fmtD(a.data)} <span class="muted">${DIAS[dateObj(a.data).getDay()]}</span></td><td>${esc(nm('responsaveis',a.responsavelId))}${a.liderId?`<div class="muted">Líder: ${esc(nomeLider(a))}</div>`:''}</td><td>${esc(nm('areas',a.areaId))}${a.subareaId?`<div class="muted">${esc(nm('subareas',a.subareaId))}</div>`:''}</td><td title="${esc(nm('contratos',a.contratoId))}">${esc(String(nm('contratos',a.contratoId)).split(' - ')[0])}<div class="muted">${esc(nm('clientes',a.clienteId))}</div></td><td>${esc(nm('disciplinas',a.disciplinaId))}</td><td class="n" title="${esc(textoEquipe(a.equipe))}">${a.efetivo}</td><td class="n">${fmtHM(real)}</td><td class="n">${fmtP(k.wt)}</td><td class="n">${fmtP(k.util)}</td>
+    return `<tr><td>${fmtD(a.data)} <span class="muted">${DIAS[dateObj(a.data).getDay()]}</span></td><td>${esc(nm('areas',a.areaId))}${a.subareaId?`<div class="muted">${esc(nm('subareas',a.subareaId))}</div>`:''}</td><td title="${esc(nm('contratos',a.contratoId))}">${esc(String(nm('contratos',a.contratoId)).split(' - ')[0])}<div class="muted">${esc(nm('clientes',a.clienteId))}</div></td><td>${esc(nm('disciplinas',a.disciplinaId))}</td><td class="n" title="${esc(textoEquipe(a.equipe))}">${a.efetivo}</td><td class="n">${fmtHM(real)}</td><td class="n">${fmtP(k.wt)}</td><td class="n">${fmtP(k.util)}</td>
     <td style="white-space:nowrap"><button class="btn s" data-act="ap-edit" data-id="${a.id}">Abrir</button> <button class="btn s" data-act="ap-dup" data-id="${a.id}" title="Duplicar para outra data/área">Duplicar</button> <button class="btn s d" data-act="ap-del" data-id="${a.id}">Excluir</button></td></tr>`;
   }).join('');
   return `<div class="crumb">Operação › Apontamento Diário</div>
@@ -1905,14 +1860,13 @@ function vListaAp(){
   ${mapaChips()}${(FP = `<div class="card fp"><h4><span>Filtros</span></h4><div class="fgrid">
     ${periodoHTML('apf', f, 'ap')}
     <label class="f">Área<select data-apf="areaId">${optStore('areas',f.areaId,'Todas as áreas')}</select></label>
-    <label class="f">Responsável<select data-apf="responsavelId">${optStore('responsaveis',f.responsavelId,'Todos os responsáveis')}</select></label>
     ${limparBtn('apf-clear', UI.apF)}</div></div>`, '')}
-  ${list.length ? `<div class="scroll"><table class="apt"><thead><tr><th>Data</th><th>Responsável</th><th>Área / ativo</th><th>Contrato / cliente</th><th>Disciplina</th><th class="n">Efetivo</th><th class="n">H realizadas</th><th class="n">Horas Produtivas</th><th class="n">Taxa util.</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
+  ${list.length ? `<div class="scroll"><table class="apt"><thead><tr><th>Data</th><th>Área / ativo</th><th>Contrato / cliente</th><th>Disciplina</th><th class="n">Efetivo</th><th class="n">H realizadas</th><th class="n">Horas Produtivas</th><th class="n">Taxa util.</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
   : `<div class="empty">${S.apontamentos.length?'Nenhum apontamento no filtro.':'Nenhum apontamento registrado ainda.<br><br>Clique em <b>+ Novo apontamento</b> para começar.'}</div>`}`;
 }
 function novoDraft(){
   const l = lastUsed(), eq = (l.equipe||[]).filter(x => funcoes().some(f=>f.id===x.funcaoId));
-  return { equipe:eq, id:uid(), data:today(), responsavelId:l.responsavelId||'', clienteId:l.clienteId||'', contratoId:l.contratoId||'', areaId:'', subareaId:'', disciplinaId:l.disciplinaId||'', efetivo:funcoes().length ? (somaEquipe(eq)||'') : (l.efetivo||''), obs:'', etapas:[] };
+  return { equipe:eq, id:uid(), data:today(), clienteId:l.clienteId||'', contratoId:l.contratoId||'', areaId:'', subareaId:'', disciplinaId:l.disciplinaId||'', efetivo:funcoes().length ? (somaEquipe(eq)||'') : (l.efetivo||''), obs:'', etapas:[] };
 }
 function carregarRotinaNoDraft(d){
   const r = S.rotinas.find(x=>x.areaId===d.areaId);
@@ -1931,14 +1885,14 @@ function impactOptions(sel){
 function doContrato(d, loja, campo){
   const ids = (by('contratos',d.contratoId)||{})[campo];
   if(!Array.isArray(ids) || !S[loja].some(x=>ids.includes(x.id))) return () => true;
-  const atual = d[{areas:'areaId',disciplinas:'disciplinaId',responsaveis:'responsavelId'}[loja]];
+  const atual = d[{areas:'areaId',disciplinas:'disciplinaId'}[loja]];
   return x => ids.includes(x.id) || x.id===atual;
 }
 function trocaContrato(d, id){
-  const antes = { contratoId:d.contratoId, clienteId:d.clienteId, areaId:d.areaId, subareaId:d.subareaId, disciplinaId:d.disciplinaId, responsavelId:d.responsavelId };
+  const antes = { contratoId:d.contratoId, clienteId:d.clienteId, areaId:d.areaId, subareaId:d.subareaId, disciplinaId:d.disciplinaId };
   d.contratoId = id; const c = by('contratos',id); d.clienteId = c ? c.clienteId : '';
   if(!c) return;
-  [['areaId','areas','areaIds'],['disciplinaId','disciplinas','disciplinaIds'],['responsavelId','responsaveis','responsavelIds']].forEach(([k,loja,campo]) => {
+  [['areaId','areas','areaIds'],['disciplinaId','disciplinas','disciplinaIds']].forEach(([k,loja,campo]) => {
     const ids = c[campo], L = Array.isArray(ids) ? S[loja].filter(x=>ids.includes(x.id)) : [];
     if(L.length && !L.some(x=>x.id===d[k])) d[k] = L.length===1 ? L[0].id : '';
   });
@@ -2021,7 +1975,6 @@ function vEditor(){
     <label class="f" style="grid-column:1/-1">Contrato <span class="req">*</span><select data-f="contratoId">${opts(S.contratos.map(c=>({v:c.id,t:c.numero+' · '+nm('clientes',c.clienteId)})).sort((a,b)=>cmp(a.t,b.t)),d.contratoId,'Comece pelo contrato…')}</select></label>
     ${ct ? `<dl class="ct-info" style="grid-column:1/-1">${[['Cliente',nm('clientes',ct.clienteId)],['Gestor CR KW',ct.gestor],['Unidade de negócio',ct.unidade],['Descrição',ct.descricao]].filter(x=>x[1]).map(x=>`<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl>` : ''}
     <label class="f">Data <span class="req">*</span><input type="date" data-f="data" value="${d.data}"></label>
-    <label class="f">Responsável pela equipe <span class="req">*</span><select data-f="responsavelId">${optStore('responsaveis',d.responsavelId,'Selecione…',doContrato(d,'responsaveis','responsavelIds'))}</select></label>
     <label class="f">Área <span class="req">*</span><select data-f="areaId">${optStore('areas',d.areaId,'Selecione…',doContrato(d,'areas','areaIds'))}</select></label>
     <label class="f">Subárea / Ativo / Equipamento${subs.length?' <span class="req">*</span>':''}<select data-f="subareaId" ${subs.length?'':'disabled'}>${opts(subs.map(s=>({v:s.id,t:s.nome+' ('+s.tipo+')'})),d.subareaId,subs.length?'Selecione…':'(nenhum cadastrado p/ a área)')}</select></label>
     <label class="f">Disciplina <span class="req">*</span><select data-f="disciplinaId">${optStore('disciplinas',d.disciplinaId,'Selecione…',doContrato(d,'disciplinas','disciplinaIds'))}</select></label>
@@ -2077,7 +2030,7 @@ function refreshCalc(){
 }
 function validarDraft(d){
   const falta = [];
-  if(!d.data) falta.push('Data'); if(!d.responsavelId) falta.push('Responsável pela equipe'); if(!d.clienteId) falta.push('Cliente'); if(!d.contratoId) falta.push('Contrato');
+  if(!d.data) falta.push('Data'); if(!d.clienteId) falta.push('Cliente'); if(!d.contratoId) falta.push('Contrato');
   if(!d.areaId) falta.push('Área'); if(S.subareas.some(s=>s.areaId===d.areaId) && !d.subareaId) falta.push('Subárea/Ativo/Equipamento');
   if(!d.disciplinaId) falta.push('Disciplina'); if(!(+d.efetivo>=1)) falta.push('Equipe (quantidade por função)');
   if(falta.length) return 'Preencha: '+falta.join(', ');
@@ -2277,7 +2230,7 @@ function nomeNoHist(tabela, id, chave){
 }
 function sincHist(){
   const f = UI.f;
-  Object.assign(UI.hf, { de:f.de, ate:f.ate, ano:f.ano, mes:f.mes, planta:nomeNoHist('areas', f.areaId, 'plantas'), especialidade:nomeNoHist('disciplinas', f.disciplinaId, 'especialidades'), amostrador:nomeNoHist('responsaveis', f.responsavelId, 'amostradores') });
+  Object.assign(UI.hf, { de:f.de, ate:f.ate, ano:f.ano, mes:f.mes, planta:nomeNoHist('areas', f.areaId, 'plantas'), especialidade:nomeNoHist('disciplinas', f.disciplinaId, 'especialidades') });
 }
 function optUniao(tabela, sel, ph, chave){   // cadastros + nomes que só existem no histórico
   const tem = new Set(S[tabela].map(o => semAcento(o.nome))), extra = histOpcoes(chave).filter(x => !tem.has(semAcento(x)));
@@ -2324,7 +2277,7 @@ function resumoRot(a){   // números de uma rotina para a linha da tabela e para
 }
 function linhaGantt(a, r, eixo){
   const desvio = [r.atraso?'Duração +'+r.atraso+' min':'', r.espera?'Espera '+r.espera+' min':''].filter(Boolean).join(' · ');
-  const sub = [nm('disciplinas',a.disciplinaId), nm('responsaveis',a.responsavelId)].filter(Boolean).join(' · ');
+  const sub = nm('disciplinas',a.disciplinaId) || '';
   const cel = (cls, x) => `<span class="${cls}">${x}</span>`;
   return `<details class="card gtc" data-gt="${esc(a.id)}" ${UI.gt[a.id]?'open':''}><summary class="gtab"><span class="g-rot"><b>${esc(nm('areas',a.areaId))}</b><span class="g-sub" title="${esc(sub)}">${esc(sub)}</span></span>${
     cel('c', fmtD(a.data)) + cel('n g-fraco', r.pIni||'–') + cel('n g-fraco', r.pFim||'–') + cel('n g-forte g-real', r.rIni||'–') + cel('n g-forte g-real', r.rFim || (r.aberta?'<span class="g-tag and">em curso</span>':'–'))
@@ -2406,16 +2359,6 @@ function ganttDias(porHora){
     return `<span class="c">${curta(todas[0])}</span><span class="c">${curta(todas[todas.length-1])}</span><span class="c g-fraco">${fmtHM(hp)}</span><span class="c g-real" title="${comReal.length} dia(s) com horário real">${hr?fmtHM(hr):'–'}</span><span class="c ${desvio?'g-desv':'g-fraco'}" title="${dica}">${desvio||'–'}</span>`;
   };
   const linhaT = (porDia, itens) => `<span class="gc-t">${porHora ? barrasH(itens) : barras(porDia)}</span>`;
-  /* a coluna Responsável se ajusta ao maior conteúdo: fotos + texto (entre 110 e 360 px) */
-  const regua = document.createElement('canvas').getContext('2d'); regua.font = '12px '+getComputedStyle(document.body).fontFamily;
-  let larguraResp = 110;
-  const respCel = L => {   // quem apontou as rotinas do nível: foto e nome (vários: fotos lado a lado)
-    const P = [...new Set(L.map(x=>x.responsavelId).filter(Boolean))].map(id=>by('responsaveis',id)).filter(Boolean).sort((x,y)=>cmp(x.nome,y.nome));
-    const nomes = P.map(r=>r.nome).join(', '), texto = !P.length ? '–' : P.length===1 ? P[0].nome : P.length+' responsáveis';
-    const fotos = Math.min(P.length,3) + (P.length>3?1:0);
-    larguraResp = Math.min(360, Math.max(larguraResp, Math.ceil(regua.measureText(texto).width) + (fotos ? 18+12*(fotos-1)+6 : 0) + 24));
-    return `<span class="gc-resp" title="${esc(nomes)}">${P.slice(0,3).map(r=>avatar(r)).join('')}${P.length>3?`<span class="av">+${P.length-3}</span>`:''}<em>${esc(texto)}</em></span>`;
-  };
   let abriu = false;   // na primeira exibição, só a primeira disciplina mostra as etapas
   const med = m => new Map([...m].map(([d,i])=>[d,medir(i)]));
   const grupoHTML = (g, n, caminho) => {
@@ -2430,9 +2373,9 @@ function ganttDias(porHora){
     if(UI.gt[chave]===undefined){ UI.gt[chave] = !folha || !abriu; if(folha) abriu = true; }
     const md = med(porDia);
     const filhos = folha
-      ? [...etapas].map(([nome,m]) => { const x = med(m); return `<div class="gc-r gc-e"><span class="gc-l"><span class="gc-nome" title="${esc(nome)}">${esc(nome)}</span><span class="gc-resp"></span>${celulas(x)}</span>${linhaT(x, m)}</div>`; }).join('')
+      ? [...etapas].map(([nome,m]) => { const x = med(m); return `<div class="gc-r gc-e"><span class="gc-l"><span class="gc-nome" title="${esc(nome)}">${esc(nome)}</span>${celulas(x)}</span>${linhaT(x, m)}</div>`; }).join('')
       : agrupa(L, n+1).map(f => grupoHTML(f, n+1, chave)).join('');
-    return `<details class="gcd gc-n${n}" data-gt="${esc(chave)}" ${UI.gt[chave]?'open':''}><summary class="gc-r"><span class="gc-l"><span class="gc-nome" title="${esc(g.nome)}"><b>${esc(g.nome)}</b></span>${respCel(L)}${celulas(md)}</span>${linhaT(md, porDia)}</summary>${filhos}</details>`;
+    return `<details class="gcd gc-n${n}" data-gt="${esc(chave)}" ${UI.gt[chave]?'open':''}><summary class="gc-r"><span class="gc-l"><span class="gc-nome" title="${esc(g.nome)}"><b>${esc(g.nome)}</b></span>${celulas(md)}</span>${linhaT(md, porDia)}</summary>${filhos}</details>`;
   };
   const rows = lista.map(g => grupoHTML(g, 0, 'c:')).join('');
   /* cabeçalho da escala */
@@ -2450,8 +2393,8 @@ function ganttDias(porHora){
     const fixo = g.querySelector('.gc-l'), vis = g.clientWidth - (fixo ? fixo.offsetWidth : 0), foco = hoje!=null ? hoje : Math.max(...aps.map(x=>idx.get(x.data) ?? 0)), alvo = porHora ? foco*W - Math.max(0, Math.min(W, vis-W)) : (foco+5)*W - vis;   // abre mostrando hoje (ou o último dia com dados)
     g.scrollLeft = UI.gcX!=null ? UI.gcX : Math.max(0, alvo); });
   return `<div class="gt-barra"><div class="gtr-leg"><span><i class="pl"></i>Previsto</span><span><i class="rl"></i>Real sem desvio</span><span><i class="rl ruim"></i>Real com tempo a mais ou espera</span><span><i class="hojek"></i>${porHora?'Agora':'Hoje'}</span></div></div>
-  <div class="gc" style="--gcr:${larguraResp}px" tabindex="0" role="region" aria-label="Gantt em calendário, role para o lado"><div class="gc-in${porHora?' gc-hora':''}" style="--n:${D.length};--gcw:${W}px;--gch:${HW}px;">
-    <div class="gc-r gc-cab"><span class="gc-l"><span class="gc-nome" style="white-space:normal">Área / subárea ou ativo / disciplina</span><span class="gc-resp">Responsável</span><span class="c">Início</span><span class="c">Término</span><span class="c">H prev.</span><span class="c g-real">H real</span><span class="c">Desvio (min)</span></span>
+  <div class="gc" tabindex="0" role="region" aria-label="Gantt em calendário, role para o lado"><div class="gc-in${porHora?' gc-hora':''}" style="--n:${D.length};--gcw:${W}px;--gch:${HW}px;">
+    <div class="gc-r gc-cab"><span class="gc-l"><span class="gc-nome" style="white-space:normal">Área / subárea ou ativo / disciplina</span><span class="c">Início</span><span class="c">Término</span><span class="c">H prev.</span><span class="c g-real">H real</span><span class="c">Desvio (min)</span></span>
       <span class="gc-esc"><span class="gc-f">${faixa(x=>x.y, x=>x.y)}</span><span class="gc-f">${faixa(x=>x.y+'-'+x.m, x=>MESES_L[x.m])}</span>${linhasDia}</span></div>
     <div class="gc-corpo">${rows}${xHoje!=null?`<i class="gc-hoje" style="left:calc(var(--gcl) + ${xHoje}px)" aria-hidden="true"></i>`:''}</div></div></div>`;
 }
@@ -2480,7 +2423,6 @@ function filtrosPainel(){
     <label class="f h">Contrato<select data-pf="contratoId">${optStore('contratos',f.contratoId,'Todos os contratos',c=>!f.clienteId||c.clienteId===f.clienteId)}</select></label>
     <label class="f">Área<select data-pf="areaId">${optUniao('areas',f.areaId,'Todas as áreas','plantas')}</select></label>
     <label class="f">Disciplina<select data-pf="disciplinaId">${optUniao('disciplinas',f.disciplinaId,'Todas as disciplinas','especialidades')}</select></label>
-    <label class="f">Responsável<select data-pf="responsavelId">${optUniao('responsaveis',f.responsavelId,'Todos os responsáveis','amostradores')}</select></label>
     ${limparBtn('pf-clear', UI.f)}</div></div>`;
   return filtros;
 }
@@ -2503,11 +2445,11 @@ function appComoHist(aps){   // lançamentos no mesmo formato do resumo do hist�
   aps.forEach(a => {
     if(!a.data) return;
     const sem = isoWeek(a.data), base = { situacao:null, mes:a.data.slice(0,7), semana:sem.w, planta:nomeComoHist(nm('areas',a.areaId),'plantas'),
-      especialidade:nomeComoHist(nm('disciplinas',a.disciplinaId),'especialidades'), amostrador:nomeComoHist(nm('responsaveis',a.responsavelId),'amostradores'), dia:DIAS[dateObj(a.data).getDay()] };
+      especialidade:nomeComoHist(nm('disciplinas',a.disciplinaId),'especialidades'), dia:DIAS[dateObj(a.data).getDay()] };
     let usou = false;
     (a.etapas||[]).forEach(e => { const hora = e.realIni ? String(e.realIni).slice(0,2)+':00' : null;
       calcEtapa(a,e).slices.forEach(x => { if(x.fora || !x.pm) return; const q = x.pm/fator; usou = true; out.total += q;
-        dims.forEach(d => { const k = d==='situacao' ? x.cod : d==='hora' ? hora : d==='dh' ? a.data+'|'+hora : base[d]; const kk = k+'|'+x.cod+(d==='semana'||d==='dh' ? '|'+sem.y : '');
+        dims.forEach(d => { if(d==='amostrador') return; const k = d==='situacao' ? x.cod : d==='hora' ? hora : d==='dh' ? a.data+'|'+hora : base[d]; const kk = k+'|'+x.cod+(d==='semana'||d==='dh' ? '|'+sem.y : '');
           const o = M[d].get(kk); if(o) o.q += q; else M[d].set(kk, { k, cod:x.cod, q, ano:sem.y }); }); }); });
     if(usou){ out.lancamentos++; if(!out.inicio || a.data<out.inicio) out.inicio = a.data; if(!out.fim || a.data>out.fim) out.fim = a.data; }
   });
@@ -2680,7 +2622,7 @@ const mesLabel = k => { const [y,m] = String(k).split('-'); return MESES[+m-1].t
 /* Precisão Amostral (RN-GPO-001): recalculada sobre as contagens já filtradas; planilha + equivalentes do app */
 const nomesSituacao = () => Object.fromEntries(S.categorias.map(c => [c.cod, c.nome]));
 function filtrosEmTexto(){
-  const rot = { clienteId:['Cliente','clientes'], contratoId:['Contrato','contratos'], areaId:['Área','areas'], subareaId:['Subárea','subareas'], disciplinaId:['Disciplina','disciplinas'], responsavelId:['Responsável','responsaveis'], de:['De'], ate:['Até'] };
+  const rot = { clienteId:['Cliente','clientes'], contratoId:['Contrato','contratos'], areaId:['Área','areas'], subareaId:['Subárea','subareas'], disciplinaId:['Disciplina','disciplinas'], de:['De'], ate:['Até'] };
   const um = ([k,v]) => { const r = rot[k] || [k]; return r[0]+': '+(r[1] ? nm(r[1],v) : v); };
   const app = Object.entries(UI.f).filter(x => x[1]).map(um), plan = histQS() ? decodeURIComponent(histQS()).split('&').map(x => x.replace('=', ': ')) : [];
   return [app.length ? 'aplicativo ('+app.join(', ')+')' : '', plan.length ? 'planilha ('+plan.join(', ')+')' : ''].filter(Boolean).join(' | ');
@@ -2991,7 +2933,7 @@ const avisoPlanilha = () => PLN.rows || !PLN.h ? '' : PLN.busy ? 'Lendo a planil
   : 'A planilha <b>'+esc(PLN.nome)+'</b> não está aberta nesta sessão: o histórico dela está fora. <button type="button" class="btn s p" data-act="pln-reload">Reabrir planilha</button>';
 function semDadosMapa(){
   const calor = UI.view==='painel', f = UI.f, partes = [];
-  const rot = { ano:['Ano'], mes:['Mês'], de:['De'], ate:['Até'], clienteId:['Cliente','clientes'], contratoId:['Contrato','contratos'], disciplinaId:['Disciplina','disciplinas'], responsavelId:['Responsável','responsaveis'] };
+  const rot = { ano:['Ano'], mes:['Mês'], de:['De'], ate:['Até'], clienteId:['Cliente','clientes'], contratoId:['Contrato','contratos'], disciplinaId:['Disciplina','disciplinas'] };
   Object.entries(rot).forEach(([k,r]) => { const v = f[k]; if(!v || ((k==='de'||k==='ate') && f.ano)) return; partes.push(r[0]+': '+(r[1] ? (String(v).startsWith('h:') ? v.slice(2) : nm(r[1],v)) : k==='mes' ? (MESES[+v-1]||v) : v)); });
   const linhas = [];
   if(partes.length) linhas.push('Filtros ativos: <b>'+esc(partes.join(' · '))+'</b>. <button type="button" class="btn s" data-act="pf-clear">Limpar filtros</button>');
@@ -3781,7 +3723,6 @@ document.addEventListener('click', e => {
     case 'umenu': UI.umenu=!UI.umenu; renderUsuario(); break;
     case 'cadtab': if(UI.cadTab!==b.dataset.v) fecharForms(); UI.cadTab=b.dataset.v; render(); if(UI.cadTab==='usuarios') carregarUsuarios(); break;
     case 'usu-edit': UI.usuEdit=b.dataset.m; UI.usuNew=false; render(); $('[data-usuform]')?.scrollIntoView({block:'center'}); break;
-    case 'ir-cad': fecharForms(); UI.cadTab=b.dataset.v; go('cadastros'); if(b.dataset.v==='usuarios') carregarUsuarios(); break;
     case 'usu-new': UI.usuEdit=''; UI.usuNew=true; UI.uTipo=''; render(); ($('[data-uf=nome]')||$('#us-email'))?.focus(); break;
     case 'usu-cancel': UI.usuEdit=''; UI.usuNew=false; UI.uTipo=''; render(); break;
     case 'usu-save': usuarioSalvar(); break;
@@ -3862,8 +3803,8 @@ document.addEventListener('click', e => {
     case 'ap-del': if(confirm('Excluir este apontamento? Não pode ser desfeito.')){ remove('apontamentos',b.dataset.id); render(); } break;
     case 'ap-cancel': if(confirm('Descartar as alterações deste apontamento?')){ UI.draft=null; render(); } break;
     case 'ap-save': { const err=validarDraft(d); if(err){ alert(err); break; }
-      const o=JSON.parse(JSON.stringify(d)); o.etapas.forEach(e=>delete e._open); o.gestor=(by('contratos',o.contratoId)||{}).gestor||''; o.lider=nm('responsaveis',o.liderId)||''; o.salvoEm=new Date().toISOString(); persist('apontamentos',o);
-      lsSet('app_perf_last',{responsavelId:o.responsavelId,clienteId:o.clienteId,contratoId:o.contratoId,disciplinaId:o.disciplinaId,efetivo:funcoes().length?o.efetivo:o.efetivo-(o.liderId?1:0),equipe:o.equipe});
+      const o=JSON.parse(JSON.stringify(d)); o.etapas.forEach(e=>delete e._open); o.gestor=(by('contratos',o.contratoId)||{}).gestor||''; o.salvoEm=new Date().toISOString(); persist('apontamentos',o);
+      lsSet('app_perf_last',{clienteId:o.clienteId,contratoId:o.contratoId,disciplinaId:o.disciplinaId,efetivo:o.efetivo,equipe:o.equipe});
       UI.draft=null; toast('Apontamento salvo'); render(); break; }
     case 'copy-plan': d.etapas[i].realIni=d.etapas[i].planIni; d.etapas[i].realFim=d.etapas[i].planFim; render(); break;
     case 'copy-all': d.etapas.forEach(e=>{ if(!e.realIni&&!e.realFim){ e.realIni=e.planIni; e.realFim=e.planFim; } }); render(); break;
@@ -3872,8 +3813,8 @@ document.addEventListener('click', e => {
     case 'imp-del': d.etapas[i].impactos.splice(j,1); render(); break;
     case 'imp-desvio': d.etapas[i].impactos.push({impactoId:'',minutos:'',pessoas:'',obs:'',antes:b.dataset.antes==='1'}); d.etapas[i]._open=true; render(); break;
     /* painel */
-    case 'apf-clear': UI.apF={de:'',ate:'',ano:'',mes:'',areaId:'',responsavelId:''}; UI.mapSel=[]; UI._ms='[]'; render(); break;
-    case 'pf-clear': UI.mapSel=[]; UI._ms='[]'; UI.f={de:'',ate:'',ano:'',mes:'',clienteId:'',contratoId:'',areaId:'',disciplinaId:'',responsavelId:''}; render(); break;
+    case 'apf-clear': UI.apF={de:'',ate:'',ano:'',mes:'',areaId:''}; UI.mapSel=[]; UI._ms='[]'; render(); break;
+    case 'pf-clear': UI.mapSel=[]; UI._ms='[]'; UI.f={de:'',ate:'',ano:'',mes:'',clienteId:'',contratoId:'',areaId:'',disciplinaId:''}; render(); break;
     /* critérios */
     case 'tree-go': UI.tree.path.push(UI.tree.node); UI.tree.node=b.dataset.to; render(); break;
     case 'tree-back': UI.tree.node=UI.tree.path.pop(); render(); break;
@@ -3950,7 +3891,6 @@ document.addEventListener('change', e => {
   if(t.dataset.fun){ funGravar(t.dataset.fun, t.value); return; }
   /* apontamento */
   if(!d) return;
-  if(t.dataset.lider!==undefined){ if(UI.draft){ trocaLider(UI.draft, t.value); render(); } return; }
   if(t.dataset.eq){ equipeMudou(t); return; }
   if(t.dataset.f){
     const k=t.dataset.f, prev=d[k];
@@ -3961,7 +3901,7 @@ document.addEventListener('change', e => {
       if(tem && !confirm('Trocar a área recarrega a rotina e descarta os horários/impactos já lançados. Continuar?')){ d.areaId=prev; render(); return; }
       d.subareaId=''; carregarRotinaNoDraft(d); render();
     } else if(k==='efetivo'){ mostrarEtapas(); refreshCalc(); }
-    else if(k==='disciplinaId') render();   // a lista de líderes depende da disciplina
+    else if(k==='disciplinaId') render();
     return;
   }
   if(t.dataset.sk){ const i=+t.dataset.i; d.etapas[i][t.dataset.sk]=t.value; refreshCalc(); return; }
