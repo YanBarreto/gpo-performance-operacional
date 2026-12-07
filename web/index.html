@@ -912,6 +912,11 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 .dg-barra .dg-zoom .btn.s{height:26px;min-height:26px;padding:0 9px;border-color:transparent;background:transparent;font:var(--text-label)}
 .dg-barra .dg-zoom .btn.s:hover{background:var(--primary-subtle);border-color:var(--primary)}
 .dg-barra .dg-zoom #dg-zl{min-width:48px}
+.cli-card{margin-bottom:14px}.cli-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.cli-top h4,.cli-sub{margin:0}.cli-top small{background:#e6efe9;color:#276342;border-radius:9px;padding:0 6px;margin-left:4px}.cli-sub{margin:4px 0 8px;font-size:14px}
+.cli-lista{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.cli-chip{display:flex;align-items:center;gap:8px;border:1px solid var(--grade,#d4d7d2);background:#fff;padding:5px 8px;border-radius:6px}.cli-chip.on{border-color:#276342;background:#f3f8f4}
+.cli-chip img{height:26px;max-width:56px;object-fit:contain}.cli-ini{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#276342;color:#fff;font-weight:700;font-size:12px}
+.cli-chip .muted{font-size:12px}
 </style>
 <script src="config.js"></script>
 <script src="gpo-supabase.js"></script>
@@ -1674,7 +1679,20 @@ function campoCrud(n, c, ed){
   if(c.t==='area') return `${lab}<textarea rows="2" data-k="${c.k}">${esc(v)}</textarea></label>`;
   return `${lab}<input data-k="${c.k}" value="${esc(v)}"></label>`;
 }
+/* Cadastro de clientes fica na aba Contratos: primeiro o cliente, depois os contratos dele */
+function clientesCardHTML(){
+  const ed = UI.crudEdit.clientes ? by('clientes',UI.crudEdit.clientes) : null, aberto = !!ed || UI.crudNew==='clientes';
+  const L = S.clientes.slice().sort((a,b)=>cmp(a.nome,b.nome));
+  const chips = L.map(c => `<div class="cli-chip ${ed&&ed.id===c.id?'on':''}">${temLogo(c.logo)?`<img src="${esc(c.logo)}" alt="">`:'<span class="cli-ini">'+esc((c.nome||'?').slice(0,1))+'</span>'}<b>${esc(c.nome)}</b><span class="muted">${S.contratos.filter(x=>x.clienteId===c.id).length} contrato(s)</span><button class="btn s" data-act="crud-edit" data-n="clientes" data-id="${esc(c.id)}">Editar</button><button class="btn s link-d" data-act="crud-del" data-n="clientes" data-id="${esc(c.id)}">Excluir</button></div>`).join('');
+  const form = !aberto ? '' : `<div class="card editor" style="margin:10px 0 0"><h4>${ed?'Cliente: '+esc(ed.nome):'Novo cliente'}</h4><div class="grid form" data-crudform="clientes">${CRUD.clientes.cols.map(c => campoCrud('clientes',c,ed)).join('')}</div><div class="barra-form"><button class="btn p" data-act="crud-save" data-n="clientes">${ed?'Salvar alterações':'Adicionar cliente'}</button><button class="btn" data-act="crud-cancel" data-n="clientes">Cancelar</button><span class="muted">Enter salva · Esc cancela</span></div></div>`;
+  return `<div class="card cli-card"><div class="cli-top"><h4>1 · Clientes <small>${L.length}</small></h4>${aberto?'':'<button class="btn p" data-act="crud-new" data-n="clientes">+ Novo cliente</button>'}</div>
+    ${L.length?`<div class="cli-lista">${chips}</div>`:'<p class="muted" style="margin:6px 0 0">Nenhum cliente ainda. Cadastre o cliente primeiro; depois cadastre os contratos dele.</p>'}${form}</div><h4 class="cli-sub">2 · Contratos do cliente</h4>`;
+}
 function crudHTML(n){
+  if(n==='contratos'){ const base = crudHTMLBase(n); return clientesCardHTML() + (S.clientes.length ? base : base.replace(/<button class="btn p" data-act="crud-new" data-n="contratos">[^<]*<\/button>/g,'<button class="btn" disabled title="Cadastre primeiro o cliente">Novo contrato</button>')); }
+  return crudHTMLBase(n);
+}
+function crudHTMLBase(n){
   const d = CRUD[n], info = CRUD_INFO[n], ed = UI.crudEdit[n] ? by(n,UI.crudEdit[n]) : null, aberto = !!ed || (!d.noAdd && UI.crudNew===n);
   const rows = S[n].slice().sort(d.sort || ((a,b)=>cmp(a.nome||a.numero||'',b.nome||b.numero||'')));
   const cols = colunasLista(n);
@@ -1947,9 +1965,9 @@ function dgHTML(){
   const solto = L.uLivre!=null ? (V ? `<div class="dg-solto dg-soltov" style="left:${DG.PAD+96+L.uLivre*L.passo-8}px;height:${L.h}px"><span>Sem conexão</span></div>` : `<div class="dg-solto" style="top:${26+DG.PAD+L.uLivre*L.passo-4}px;width:${L.w}px"><span>Sem conexão — arraste até a caixa do nível acima</span></div>`) : '';
   const sepsH = L.seps.map(q => { const ue = q-.25, tam = V ? L.passo-DG.GY-8 : DG.H, m = Math.round(((ue-1)*L.passo + tam + (ue+.5)*L.passo)/2);
     return V ? `<div class="dg-sep dg-sepv" style="left:${DG.PAD+96+m}px;height:${L.h}px"></div>` : `<div class="dg-sep" style="top:${26+DG.PAD+m}px;width:${L.w}px"></div>`; }).join('');
-  const vazio = !L.caixas.length ? '<div class="dg-vazio"><b>Nenhuma caixa ainda.</b><br>Use “+ Cliente” para começar.</div>' : '';
+  const vazio = !L.caixas.length ? '<div class="dg-vazio"><b>Nenhuma caixa ainda.</b><br>Cadastre o cliente na aba Contratos e depois monte as áreas aqui.</div>' : '';
   const ori = `<div class="seg" role="group" aria-label="Orientação do diagrama"><button type="button" data-act="dg-ori" data-v="h" aria-pressed="${!V}">Horizontal</button><button type="button" data-act="dg-ori" data-v="v" aria-pressed="${V}">Vertical</button></div>`;
-  return `<div class="dg-barra"><span class="dg-bt"><button class="btn p" data-act="dg-novo" data-n="clientes">+ Cliente</button><button class="btn" data-act="dg-novo" data-n="areas">+ Área</button><button class="btn" data-act="dg-novo" data-n="subareas">+ Subárea / ativo</button></span>${ori}<span class="dg-ee"><button type="button" class="btn s" data-act="dg-exp-tudo" title="Mostrar todos os níveis">Expandir tudo</button><button type="button" class="btn s" data-act="dg-rec-tudo" title="Recolher todas as caixas que têm itens dentro">Recolher tudo</button></span><span class="dg-zoom" role="group" aria-label="Zoom"><button type="button" class="btn s" data-act="dg-z" data-v="-" title="Reduzir (Ctrl + rolagem)" aria-label="Reduzir">−</button><span id="dg-zl" aria-live="polite">${Math.round((UI.dgZoom||1)*100)}%</span><button type="button" class="btn s" data-act="dg-z" data-v="+" title="Ampliar (Ctrl + rolagem)" aria-label="Ampliar">+</button><button type="button" class="btn s" data-act="dg-fit" title="Ajustar o diagrama inteiro à tela">Ver tudo</button><button type="button" class="btn s" data-act="dg-z1" title="Tamanho real">100%</button><button type="button" class="btn s" data-act="dg-tela" title="Ocupar a tela inteira (Esc sai)">Tela cheia</button></span>
+  return `<div class="dg-barra"><span class="dg-bt"><button class="btn p" data-act="dg-novo" data-n="areas">+ Área</button><button class="btn" data-act="dg-novo" data-n="subareas">+ Subárea / ativo</button></span>${ori}<span class="dg-ee"><button type="button" class="btn s" data-act="dg-exp-tudo" title="Mostrar todos os níveis">Expandir tudo</button><button type="button" class="btn s" data-act="dg-rec-tudo" title="Recolher todas as caixas que têm itens dentro">Recolher tudo</button></span><span class="dg-zoom" role="group" aria-label="Zoom"><button type="button" class="btn s" data-act="dg-z" data-v="-" title="Reduzir (Ctrl + rolagem)" aria-label="Reduzir">−</button><span id="dg-zl" aria-live="polite">${Math.round((UI.dgZoom||1)*100)}%</span><button type="button" class="btn s" data-act="dg-z" data-v="+" title="Ampliar (Ctrl + rolagem)" aria-label="Ampliar">+</button><button type="button" class="btn s" data-act="dg-fit" title="Ajustar o diagrama inteiro à tela">Ver tudo</button><button type="button" class="btn s" data-act="dg-z1" title="Tamanho real">100%</button><button type="button" class="btn s" data-act="dg-tela" title="Ocupar a tela inteira (Esc sai)">Tela cheia</button></span>
     <span class="muted dg-dica"><b>+</b> na caixa cria um filho · arraste a caixa (ou a bolinha) até outra para conectar · duplo clique renomeia · <b>✕</b> na linha desfaz · Ctrl + rolagem dá zoom · arraste o fundo para mover</span></div>
     <div class="dg-quadro" id="dg-quadro"><div class="dg-sizer" style="width:${L.w*(UI.dgZoom||1)}px;height:${(L.h+24)*(UI.dgZoom||1)}px"><div class="dg-tela ${V?'dg-v':''}" data-w="${L.w}" data-h="${L.h+24}" style="width:${L.w}px;height:${L.h+24}px;transform:scale(${UI.dgZoom||1})">${cab}${solto}${sepsH}<svg class="dg-svg" width="${L.w}" height="${L.h+24}" aria-hidden="false">${caminhos}</svg>${caixas}${vazio}</div></div></div>`;
 }
@@ -2146,7 +2164,7 @@ function dsMover(funId, discId){
 function estruturaHTML(){
   const ficha = UI.crudEdit.clientes && by('clientes',UI.crudEdit.clientes) ? estForm() : '';
   queueMicrotask(dgLigar);
-  return `${secHead('Clientes e planta')}<p class="muted est-ajuda">Cliente › área › subárea, ativo ou equipamento. As alterações são salvas na hora.</p>${ficha}
+  return `${secHead('Clientes e planta')}<p class="muted est-ajuda">Cliente › área › subárea, ativo ou equipamento. Os clientes são cadastrados na aba <b>Contratos</b>. As alterações são salvas na hora.</p>${ficha}
     <div id="arv-slot">${dgHTML()}</div>`;
 }
 const copia = o => JSON.parse(JSON.stringify(o));
