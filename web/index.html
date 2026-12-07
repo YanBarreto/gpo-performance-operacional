@@ -1634,6 +1634,7 @@ function campoForm(){
 async function carregarUsuarios(){
   const t = [];
   if(SRV.url) t.push(GPO.fn('admin-usuarios',{op:'list'}).then(r => { UI.usu = r.usuarios; UI.usuMsg = ''; }).catch(e => { UI.usu = null; UI.usuMsg = e.message; }));
+  if(painelAdmin()) t.push(apiFetch('/psuite/configuracao').then(r => { CD.ps = r; }).catch(()=>{}));
   if(painelAdmin()) t.push(apiFetch('/usuarios').then(r => { UI.usuP = r; UI.usuPMsg = ''; }).catch(e => { UI.usuP = null; UI.usuPMsg = e.message; }));
   await Promise.all(t); UI.usuCarregado = true;
   if(UI.view==='cadastros' && UI.cadTab==='usuarios') render();
@@ -1652,6 +1653,32 @@ function usuarioSalvar(){
   if(!UI.usuEdit && (UI.usu||[]).some(u=>String(u.matricula).toLowerCase()===mat.toLowerCase())){ toast('A matrícula '+mat+' já tem conta. Use Editar / senha na lista.'); g('mat').focus(); return; }
   if(senha && senha.trim().length<6){ toast('A senha precisa ter ao menos 6 caracteres (sem contar espaços nas pontas).'); g('senha').focus(); return; }
   usuarioApi({matricula:mat, nome, responsavelId:ed0?ed0.responsavelId:'', senha, papel:g('papel').value, ativo:g('ativo').value==='Sim', novo:!UI.usuEdit}, UI.usuEdit ? 'Conta salva.' : 'Conta criada.');
+}
+function efetivoAcessoHTML(){
+  const d = CD.ps||{}, ult = d.ultima_sincronizacao, prev = CD.psPrev;
+  return `<div class="card"><h4>Liberar acesso ao app de campo a partir do efetivo (PSuite)</h4>
+    <p class="muted" style="margin:0 0 6px">O <code>/campo/</code> é acessado só por quem for <b>selecionado aqui</b> e tiver o acesso liberado: a conta é criada como <b>operador</b> (com a senha inicial abaixo) depois de conferir a matrícula no efetivo. Revogar desativa a conta na hora. Elas aparecem na lista acima.${ult?` Última alteração: <b>${fmtDH(ult.em)}</b> por ${esc(ult.por||'')} — ${esc(ult.resumo||'')}`:''}</p>
+    <div class="cfgrade">
+      <label>Buscar por nome<input id="ps-f-nome" value="${esc(UI.psNome||'')}" placeholder="parte do nome"></label>
+      <label>Buscar por matrícula<input id="ps-f-mat" value="${esc(UI.psMat||'')}" placeholder="matrícula exata"></label>
+      <label>Situação<input id="ps-f-sit" list="ps-sit-opts" value="${esc(UI.psSit||'')}" placeholder="todas"></label>
+      <datalist id="ps-sit-opts">${((prev&&prev.situacoes)||[]).map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
+      <label>Senha inicial das contas novas<input id="ps-senha" type="password" autocomplete="new-password" placeholder="mínimo 6 caracteres"></label>
+    </div>
+    <div class="tools"><button class="btn" data-act="ps-previa">Buscar no efetivo</button>
+      <button class="btn" data-act="ps-marcar">Marcar / desmarcar todos</button>
+      <button class="btn p" data-act="ps-liberar">Liberar acesso aos selecionados</button>
+      <button class="btn link-d" data-act="ps-revogar">Revogar acesso dos selecionados</button></div>
+    <div id="ps-sync-msg" class="cfgmsg"></div><div id="ps-sync-log" class="implog" aria-live="polite"></div>
+    ${prev?`<div style="overflow:auto;margin-top:8px">${prev.contas_visiveis===false?'<p class="muted">Sem a chave secreta do Supabase, o estado das contas não aparece.</p>':''}
+      <table class="docs-t"><thead><tr><th></th><th>Matrícula</th><th>Nome</th><th>E-mail (AD)</th><th>Função / CC</th><th>Situação</th><th>Acesso ao /campo/</th></tr></thead><tbody>
+      ${(prev.itens||[]).map(p=>{
+        const selo = p.conta==null?'<span class="muted">?</span>'
+          : p.conta==='ativa' ? '<span class="selo pk">liberado</span>'+(p.papel==='admin'?' (admin)':'')
+          : p.conta==='desativada' ? '<span class="selo fk">revogado</span>' : '<span class="muted">sem conta</span>';
+        return `<tr><td><input type="checkbox" data-psm="${esc(p.matricula)}"></td><td><b>${esc(p.matricula)}</b></td><td>${esc(p.nome)}</td><td>${p.email?esc(p.email):'<span class="muted">—</span>'}</td><td>${esc(p.funcao||p.cc||'')}</td><td>${esc(p.situacao)}</td><td>${selo}</td></tr>`;
+      }).join('')||'<tr><td colspan="7">Nada no efetivo gravado no banco com esse filtro. Se faltar gente, use Atualizar efetivo agora.</td></tr>'}</tbody></table></div>`
+      :'<p class="muted" style="margin:6px 0 0">Use <b>Buscar no efetivo</b> para listar as pessoas e selecionar quem terá acesso.</p>'}</div>`;
 }
 /* ---------- Usuários: uma lista só — apontadores do app de campo (matrícula) e usuários do painel (e-mail) ---------- */
 function usuariosHTML(){
@@ -1704,11 +1731,11 @@ function usuariosHTML(){
     : `<button class="btn s ${r.ativo?'':'p'}" data-act="usuapi-toggle" data-id="${r.u.id}" data-on="${r.ativo?1:0}">${r.ativo?'Desativar':'Ativar'}</button>`;
   const ultimo = r => r.t==='painel' ? (r.u.ultimo_login_em ? fmtDH(r.u.ultimo_login_em)+' · '+esc(r.u.ultimo_provedor||'') : '<span class="muted">nunca entrou</span>') : vazio('–');
   const head = secHead('Usuários', aberto?'':'<button class="btn p" data-act="usu-new">Novo usuário</button>');
-  if(!L.length && !UI.uFiltro) return head + avisoHTML + form + (aberto?'':'<div class="empty"><p><b>Nenhum usuário ainda.</b></p><p>Ninguém consegue entrar no app de campo ou no painel até cadastrar.</p></div>');
+  if(!L.length && !UI.uFiltro) return head + avisoHTML + form + (aberto?'':'<div class="empty"><p><b>Nenhum usuário ainda.</b></p><p>Ninguém consegue entrar no app de campo ou no painel até cadastrar.</p></div>') + (temPainel&&!aberto?efetivoAcessoHTML():'');
   return `${head}${avisoHTML}${form}<div class="lista" data-lista="usuarios"><div class="lista-topo">${buscaHTML('usuarios','usuários')}${filtro}<span class="conta muted" aria-live="polite">${L.length} ${L.length===1?'registro':'registros'}</span></div>
     <div class="scroll"><table class="cad"><thead><tr><th>Usuário</th><th>Tipo</th><th>Perfil</th><th>Último acesso</th><th>Situação</th><th class="acoes"><span class="sr">Ações</span></th></tr></thead><tbody>
     ${L.map(r=>`<tr data-txt="${esc(semAc(r.ident+' '+r.nome+' '+(r.t==='app'?'app de campo apontador':'painel')))}" data-g=""><td>${quem_(r)}</td><td>${tipo_(r)}</td><td>${perfil_(r)}</td><td class="nw">${ultimo(r)}</td><td>${r.ativo?'<span class="tag P">Ativo</span>':'<span class="tag N">Desativado</span>'}</td><td class="acoes">${acoes(r)}</td></tr>`).join('')}</tbody></table>
-    ${L.length?'':'<p class="muted" style="padding:12px">Nenhum usuário neste filtro.</p>'}<p class="nada muted" hidden>Nada encontrado com este filtro.</p></div></div>`;
+    ${L.length?'':'<p class="muted" style="padding:12px">Nenhum usuário neste filtro.</p>'}<p class="nada muted" hidden>Nada encontrado com este filtro.</p></div></div>${temPainel&&!aberto?efetivoAcessoHTML():''}`;
 }
 const CAD_MENU = [
   ['Contrato e planta', [['estrutura','Clientes e planta'],['contratos','Contratos'],['disciplinas','Disciplinas']]],
@@ -3207,6 +3234,7 @@ function psuiteHTML(){
   const efCard = `<div class="card"><h4>Efetivo no banco (PostgreSQL)</h4>
     <p class="muted" style="margin:0 0 6px">A busca abaixo lê o efetivo <b>gravado no banco local</b> — a fonte (PSuite ou consulta SQL) só é consultada ao atualizar, manualmente ou nos horários agendados. ${ef.total?`Hoje: <b>${ef.total}</b> pessoa(s)${efa?`, atualizado em <b>${fmtDH(efa.em)}</b> por ${esc(efa.por||'')} (${efa.fonte==='sql'?'consulta SQL':'PSuite'})`:''}.`:'<b>Ainda vazio</b> — use <b>Atualizar efetivo agora</b> para trazer as pessoas da fonte.'}${efa&&efa.com_email!=null?` E-mails do AD (Notes = matrícula): <b>${efa.com_email}</b>.`:''}${efa&&efa.aviso_email?` <span class="bad">${esc(efa.aviso_email)}</span>`:''}${ef.proxima?` Próxima atualização automática: <b>${fmtDH(ef.proxima)}</b>.`:''}</p>
     <div class="tools"><button class="btn p" data-act="ps-atualizar">Atualizar efetivo agora</button></div>
+    <p class="muted" style="margin:6px 0 0">Para liberar ou revogar o acesso ao app de campo das pessoas do efetivo, use <b>Cadastros › Usuários</b>.</p>
     <div class="cfgrade">
       <label class="chk"><input type="checkbox" id="pe-ativa" ${ef.agenda&&ef.agenda.ativa?'checked':''}> Atualização automática</label>
       <label>Horário 1<input id="pe-h1" placeholder="05:30" value="${esc((ef.agenda&&ef.agenda.horarios&&ef.agenda.horarios[0])||'')}"></label>
@@ -3248,29 +3276,7 @@ function psuiteHTML(){
     ${testeInfo(sq)}
     <div id="pq-msg" class="cfgmsg"></div></div>
     ${efCard}
-    <div class="card"><h4>Acesso ao app de campo (/campo/)</h4>
-    <p class="muted" style="margin:0 0 6px">O <code>/campo/</code> é acessado só por quem for <b>selecionado aqui</b> e tiver o acesso liberado: a conta é criada como <b>operador</b> (com a senha inicial abaixo) depois de conferir a matrícula no efetivo. Revogar desativa a conta na hora. Contas de administrador são gerenciadas em Cadastros › Usuários.${ult?` Última alteração: <b>${fmtDH(ult.em)}</b> por ${esc(ult.por||'')} — ${esc(ult.resumo||'')}`:''}</p>
-    <div class="cfgrade">
-      <label>Buscar por nome<input id="ps-f-nome" value="${esc(UI.psNome||'')}" placeholder="parte do nome"></label>
-      <label>Buscar por matrícula<input id="ps-f-mat" value="${esc(UI.psMat||'')}" placeholder="matrícula exata"></label>
-      <label>Situação<input id="ps-f-sit" list="ps-sit-opts" value="${esc(UI.psSit||'')}" placeholder="todas"></label>
-      <datalist id="ps-sit-opts">${((prev&&prev.situacoes)||[]).map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
-      <label>Senha inicial das contas novas<input id="ps-senha" type="password" autocomplete="new-password" placeholder="mínimo 6 caracteres"></label>
-    </div>
-    <div class="tools"><button class="btn" data-act="ps-previa">Buscar no efetivo</button>
-      <button class="btn" data-act="ps-marcar">Marcar / desmarcar todos</button>
-      <button class="btn p" data-act="ps-liberar">Liberar acesso aos selecionados</button>
-      <button class="btn link-d" data-act="ps-revogar">Revogar acesso dos selecionados</button></div>
-    <div id="ps-sync-msg" class="cfgmsg"></div><div id="ps-sync-log" class="implog" aria-live="polite"></div>
-    ${prev?`<div style="overflow:auto;margin-top:8px">${prev.contas_visiveis===false?'<p class="muted">Sem a chave secreta do Supabase, o estado das contas não aparece.</p>':''}
-      <table class="docs-t"><thead><tr><th></th><th>Matrícula</th><th>Nome</th><th>E-mail (AD)</th><th>Função / CC</th><th>Situação</th><th>Acesso ao /campo/</th></tr></thead><tbody>
-      ${(prev.itens||[]).map(p=>{
-        const selo = p.conta==null?'<span class="muted">?</span>'
-          : p.conta==='ativa' ? '<span class="selo pk">liberado</span>'+(p.papel==='admin'?' (admin)':'')
-          : p.conta==='desativada' ? '<span class="selo fk">revogado</span>' : '<span class="muted">sem conta</span>';
-        return `<tr><td><input type="checkbox" data-psm="${esc(p.matricula)}"></td><td><b>${esc(p.matricula)}</b></td><td>${esc(p.nome)}</td><td>${p.email?esc(p.email):'<span class="muted">—</span>'}</td><td>${esc(p.funcao||p.cc||'')}</td><td>${esc(p.situacao)}</td><td>${selo}</td></tr>`;
-      }).join('')||'<tr><td colspan="7">Nada no efetivo gravado no banco com esse filtro. Se faltar gente, use Atualizar efetivo agora.</td></tr>'}</tbody></table></div>`
-      :'<p class="muted" style="margin:6px 0 0">Use <b>Buscar no efetivo</b> para listar as pessoas e selecionar quem terá acesso.</p>'}</div>`;
+    `;
 }
 /* ---------- backup e restauração do sistema ---------- */
 function backupHTML(){
@@ -3483,7 +3489,7 @@ async function psAcesso(acao){
   if(logEl) logEl.textContent = ''; cfgMsg('ps-sync-msg','<div class="empty">Aplicando…</div>');
   try{
     const r = await apiFetch('/psuite/acesso', { acao, matriculas, senha_inicial: $('#ps-senha').value||null });
-    UI.usu = null; UI.usuP = null; UI.usuCarregado = false;   // Cadastros › Usuários recarrega
+    await carregarUsuarios();   // a lista de usuários acima já reflete as contas novas
     CD.ps = await apiFetch('/psuite/configuracao').catch(()=>CD.ps);
     await psPrevia();                   // a lista volta com o estado novo das contas (redesenha a aba)
     (r.falhas||[]).forEach(f=>{ const l2 = $('#ps-sync-log'); if(l2) l2.textContent += 'FALHA: '+f+'\n'; });
