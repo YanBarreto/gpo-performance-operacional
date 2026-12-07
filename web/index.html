@@ -483,11 +483,13 @@ pre.rules{white-space:pre-wrap;font:var(--text-body);margin:0}
 
 /* ---------- Parametrização ---------- */
 .cfg{display:grid;grid-template-columns:220px minmax(0,1fr);gap:var(--space-6);align-items:start;margin-top:var(--space-4)}
-.quemE{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2);margin-bottom:var(--space-3)}
-.quemE>div{border:1px solid var(--border);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);background:var(--surface);min-width:0}
-.quemE>div.atual{border-color:var(--green-700);background:var(--green-50)}
-.quemE h5{margin:0;font:var(--text-label)}.quemE .q{margin:2px 0;font-weight:600}.quemE p{margin:2px 0}.quemE .btn{margin-top:4px}
-@media(max-width:900px){.quemE{grid-template-columns:1fr}}
+.quemE{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) var(--space-3);padding:var(--space-2) var(--space-3);margin-bottom:var(--space-3);border:1px solid var(--border);border-left:3px solid var(--green-700);border-radius:var(--radius-md);background:var(--green-50);font-size:13px;line-height:19px}
+.quemE>span{flex:1 1 420px;min-width:0}.quemE .btn{flex:none}
+.usr-nome{display:flex;flex-direction:column;min-width:0}.usr-nome b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:300px}.usr-nome small{color:var(--text-muted,#5b6358);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:300px}
+select.mini{width:auto;min-width:0;height:26px;min-height:26px;padding:0 24px 0 8px;font-size:12px}
+table.cad td.nw{white-space:nowrap}
+.cad .acoes{white-space:nowrap}
+.cad .acoes .btn+.btn{margin-left:4px}
 .cfg-menu{position:sticky;top:calc(var(--stk-h,70px) + 12px);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-2)}
 .cfg-menu>div+div{border-top:1px solid var(--border);margin-top:var(--space-2);padding-top:var(--space-2)}
 .cfg-menu p{margin:2px var(--space-2) var(--space-1);font:var(--text-label);color:var(--ink-muted)}
@@ -1721,27 +1723,29 @@ function usuariosHTML(){
   ].filter(r => !UI.uFiltro || r.t===UI.uFiltro).sort((a,b) => (b.ativo-a.ativo) || cmp(a.nome||a.ident, b.nome||b.ident));
   const nApp = (UI.usu||[]).length, nPainel = (UI.usuP||[]).length;
   const filtro = `<div class="seg" role="group" aria-label="Filtrar por tipo de acesso">${[['','Todos ('+(nApp+nPainel)+')'],['app','App de campo ('+nApp+')'],['painel','Painel ('+nPainel+')']].map(([k,t])=>`<button type="button" data-act="usu-filtro" data-v="${k}" aria-pressed="${(UI.uFiltro||'')===k}">${t}</button>`).join('')}</div>`;
-  const acesso = r => r.t==='app'
-    ? `<span class="tag P">App de campo</span> ${r.u.papel==='admin'?'Administrador':'Operador'}`
-    : `<span class="tag S">Painel</span> <select data-usuperfil="${r.u.id}" aria-label="Perfil de ${esc(r.ident)}">${['administrador','operador','visualizador'].map(p=>`<option value="${p}" ${r.u.perfil===p?'selected':''}>${p}</option>`).join('')}</select>${r.u.conta_local?' <span class="selo pk">local</span>':''}`;
+  const tipo_ = r => r.t==='app' ? '<span class="tag P">App de campo</span>' : '<span class="tag S">Painel</span>';
+  const perfil_ = r => r.t==='app'
+    ? (r.u.papel==='admin'?'Administrador':'Operador')
+    : `<select class="mini" data-usuperfil="${r.u.id}" aria-label="Perfil de ${esc(r.ident)}">${['administrador','operador','visualizador'].map(p=>`<option value="${p}" ${r.u.perfil===p?'selected':''}>${p[0].toUpperCase()+p.slice(1)}</option>`).join('')}</select>`;
+  const quem_ = r => `<div class="usr-nome"><b title="${esc(r.nome||r.ident)}">${esc(r.nome||r.ident)}</b>${r.nome?`<small title="${esc(r.ident)}">${esc(r.ident)}${r.t==='painel'&&r.u.conta_local?' · conta local':''}</small>`:(r.t==='painel'&&r.u.conta_local?'<small>conta local</small>':'')}</div>`;
   const acoes = r => r.t==='app'
     ? `<button class="btn s" data-act="usu-edit" data-m="${esc(r.id)}">Editar / senha</button><button class="btn s" data-act="usu-toggle" data-m="${esc(r.id)}">${r.ativo?'Desativar':'Ativar'}</button><button class="btn s link-d" data-act="usu-del" data-m="${esc(r.id)}">Excluir</button>`
     : `<button class="btn s ${r.ativo?'':'p'}" data-act="usuapi-toggle" data-id="${r.u.id}" data-on="${r.ativo?1:0}">${r.ativo?'Desativar':'Ativar'}</button>`;
-  const ultimo = r => r.t==='painel' ? (r.u.ultimo_login_em ? fmtDH(r.u.ultimo_login_em)+' · '+esc(r.u.ultimo_provedor||'') : 'nunca entrou') : vazio('–');
+  const ultimo = r => r.t==='painel' ? (r.u.ultimo_login_em ? fmtDH(r.u.ultimo_login_em)+' · '+esc(r.u.ultimo_provedor||'') : '<span class="muted">nunca entrou</span>') : vazio('–');
   const head = secHead('Usuários', aberto?'':'<button class="btn p" data-act="usu-new">Novo usuário</button>');
   if(!L.length && !UI.uFiltro) return head + avisoHTML + form + (aberto?'':'<div class="empty"><p><b>Nenhum usuário ainda.</b></p><p>Ninguém consegue entrar no app de campo ou no painel até cadastrar.</p></div>');
   return `${head}${avisoHTML}${form}<div class="lista" data-lista="usuarios"><div class="lista-topo">${buscaHTML('usuarios','usuários')}${filtro}<span class="conta muted" aria-live="polite">${L.length} ${L.length===1?'registro':'registros'}</span></div>
-    <div class="scroll"><table class="cad"><thead><tr><th>Usuário (matrícula ou e-mail)</th><th>Nome</th><th>Acesso</th><th>Último acesso</th><th>Situação</th><th class="acoes"><span class="sr">Ações</span></th></tr></thead><tbody>
-    ${L.map(r=>`<tr data-txt="${esc(semAc(r.ident+' '+r.nome+' '+(r.t==='app'?'app de campo apontador':'painel')))}" data-g=""><td><b>${esc(r.ident)}</b></td><td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.nome||'')}">${r.nome?esc(r.nome):vazio('–')}</td><td>${acesso(r)}</td><td>${ultimo(r)}</td><td>${r.ativo?'<span class="tag P">Ativo</span>':'<span class="tag N">Desativado</span>'}</td><td class="acoes">${acoes(r)}</td></tr>`).join('')}</tbody></table>
+    <div class="scroll"><table class="cad"><thead><tr><th>Usuário</th><th>Tipo</th><th>Perfil</th><th>Último acesso</th><th>Situação</th><th class="acoes"><span class="sr">Ações</span></th></tr></thead><tbody>
+    ${L.map(r=>`<tr data-txt="${esc(semAc(r.ident+' '+r.nome+' '+(r.t==='app'?'app de campo apontador':'painel')))}" data-g=""><td>${quem_(r)}</td><td>${tipo_(r)}</td><td>${perfil_(r)}</td><td class="nw">${ultimo(r)}</td><td>${r.ativo?'<span class="tag P">Ativo</span>':'<span class="tag N">Desativado</span>'}</td><td class="acoes">${acoes(r)}</td></tr>`).join('')}</tbody></table>
     ${L.length?'':'<p class="muted" style="padding:12px">Nenhum usuário neste filtro.</p>'}<p class="nada muted" hidden>Nada encontrado com este filtro.</p></div></div>`;
 }
-/* Faixa que explica a diferença entre Responsáveis e Usuários e leva de um ao outro */
+/* Faixa curta que diferencia Responsáveis de Usuários e leva de um ao outro */
 function guiaAcesso(atual){
-  const C = [
-    ['resp','Responsáveis','Líder ou encarregado da frente de serviço','Cadastro dos líderes e encarregados (nome, função, equipe). É o responsável que aparece nos apontamentos, filtros e Gantt. Não tem login.','responsaveis','Ver responsáveis'],
-    ['usuarios','Usuários','Quem entra no sistema','Apontadores do app de campo (matrícula e senha) e usuários do painel (e-mail e perfil), na mesma lista.','usuarios','Ver usuários']
-  ];
-  return `<div class="quemE" role="note">${C.map(([k,t,q,d,v,bt]) => `<div class="${k===atual?'atual':''}"><h5>${t}${k===atual?' · você está aqui':''}</h5><p class="q">${q}</p><p class="muted">${d}</p>${k===atual?'':`<button type="button" class="btn s" data-act="ir-cad" data-v="${v}">${bt}</button>`}</div>`).join('')}</div>`;
+  const usu = atual==='usuarios';
+  const txt = usu
+    ? '<b>Usuários</b> · quem entra no sistema: apontadores do app de campo (matrícula e senha) e usuários do painel (e-mail e perfil). Líderes e encarregados ficam em <b>Responsáveis</b> e não têm login.'
+    : '<b>Responsáveis</b> · líder ou encarregado da frente de serviço, escolhido como responsável em cada apontamento. Não têm login: quem entra no sistema fica em <b>Usuários</b>.';
+  return `<div class="quemE" role="note"><span>${txt}</span><button type="button" class="btn s" data-act="ir-cad" data-v="${usu?'responsaveis':'usuarios'}">${usu?'Ver responsáveis':'Ver usuários'}</button></div>`;
 }
 const CAD_MENU = [
   ['Contrato e planta', [['estrutura','Clientes e planta'],['contratos','Contratos'],['disciplinas','Disciplinas']]],
