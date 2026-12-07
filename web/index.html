@@ -870,6 +870,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 .dg-b{padding:0 62px 0 8px;border-left-width:5px}.dg-nome{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.15;font-size:12px}.dg-edit{font-size:12px}.dg-ac{right:4px;box-shadow:none;background:transparent}.dg-ac button{width:18px;height:18px;font-size:11px}.dg-p{width:12px;height:12px;margin-top:-6px}.dg-pout{right:-7px}.dg-pin{left:-11px}.dg-v .dg-pout{bottom:-7px;margin-left:-6px}.dg-v .dg-pin{top:-11px;margin-left:-6px}
 .dg-b{padding:0 46px 0 8px;border-left-width:5px}.dg-nome{white-space:nowrap;display:block;-webkit-line-clamp:unset;line-height:1.2;font-size:11px}.dg-edit{font-size:11px}.dg-ac button{width:16px;height:16px;font-size:10px}.dg-p{width:10px;height:10px;margin-top:-5px}.dg-pout{right:-6px}.dg-pin{left:-9px}.dg-v .dg-pout{bottom:-6px;margin-left:-5px}.dg-v .dg-pin{top:-9px;margin-left:-5px}
 .dg-b{padding:0 6px 0 7px;border-left-width:4px;z-index:1}.dg-b:hover,.dg-b.sel{z-index:3}.dg-ac{top:-12px;right:-4px;transform:none;background:#fff;border:1px solid #9aa398;border-radius:4px;padding:1px;box-shadow:0 1px 3px rgba(0,0,0,.2)}.dg-ac button{width:16px;height:16px;border:0;background:transparent}.dg-ac button:hover{background:#e8f1ec}
+.dg-b{padding:0 4px 0 6px;border-left-width:3px}.dg-ac{top:-11px}.dg-ac button{width:15px;height:15px;font-size:9px}.dg-tipo{font-size:8px;padding:0 3px}.dg-p{width:8px;height:8px;margin-top:-4px;border-width:2px}.dg-pout{right:-5px}.dg-pin{left:-8px}.dg-v .dg-pout{bottom:-5px;margin-left:-4px}.dg-v .dg-pin{top:-8px;margin-left:-4px}
 </style>
 <script src="config.js"></script>
 <script src="gpo-supabase.js"></script>
@@ -1837,7 +1838,7 @@ function estForm(){
     </div><div class="barra-form"><button class="btn p" data-act="crud-save" data-n="${n}">Salvar alterações</button><button class="btn" data-act="crud-cancel" data-n="${n}">Cancelar</button><span class="muted">Enter salva · Esc cancela</span></div></div>`;
 }
 /* ---------- Clientes e planta como diagrama de hierarquia: caixas ligadas por conexões (cliente › área › subárea/ativo) ---------- */
-const DG = { W:200, H:24, GX:56, GY:5, PAD:20, drag:null };
+const DG = { W:96, H:20, GX:48, GY:4, PAD:20, drag:null };
 const DG_NIV = [['clientes','Cliente'],['areas','Área'],['subareas','Subárea / ativo']];
 function dgLayout(){
   const V = UI.dgOri==='v';
@@ -1856,8 +1857,8 @@ function dgLayout(){
   if(soltasA.length || soltasS.length){ uLivre = u; u += .6; soltasA.forEach(a=>area(a,'')); soltasS.forEach(x=>{ caixas.push({n:'subareas',l:2,id:x.id,d:x,p:u}); u++; }); }
   const H = DG.H, TOP = 26;
   const ctx = dgLayout._c || (dgLayout._c = document.createElement('canvas').getContext('2d')), fam = getComputedStyle(document.body).fontFamily;
-  let wMax = 90; caixas.forEach(b => { ctx.font = (b.l===0?'700 ':'400 ')+'11px '+fam; let t = ctx.measureText(b.d.nome).width; if(b.n==='subareas' && (b.d.tipo||'Subárea')!=='Subárea') t += 56; wMax = Math.max(wMax, Math.ceil(t)+13+10); });
-  caixas.forEach(b => { b.w = wMax; });   // todas do mesmo tamanho: o mínimo que cabe o maior nome
+  caixas.forEach(b => { ctx.font = (b.l===0?'700 ':'400 ')+'11px '+fam; let t = ctx.measureText(b.d.nome).width; if(b.n==='subareas' && (b.d.tipo||'Subárea')!=='Subárea') t += 40;
+    b.w = DG.W; b.fs = Math.max(7, Math.min(11, Math.floor(11*(DG.W-17)/Math.max(t,1)*10)/10)); });   // caixa padrão pequena; o texto se ajusta
   const colW = [0,1,2].map(l => Math.max(70, ...caixas.filter(b=>b.l===l).map(b=>b.w))), cellW = Math.max(...colW);
   const colX = [0,1,2].map(l => DG.PAD + colW.slice(0,l).reduce((x,y)=>x+y,0) + l*DG.GX);
   const passo = V ? cellW+DG.GY+8 : H+DG.GY;
@@ -1877,7 +1878,7 @@ function dgHTML(){
     return `<div class="dg-b l${b.l} ${sel?'sel':''}" data-n="${b.n}" data-id="${esc(b.id)}" data-l="${b.l}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${DG.H}px" tabindex="0" aria-label="${esc(aviso(b)+': '+d.nome)}">
       ${b.l>0?'<i class="dg-p dg-pin" data-porta="in" title="Arraste até a caixa do nível acima para conectar"></i>':''}
       ${b.n==='subareas' && (d.tipo||'Subárea')!=='Subárea' ? `<span class="dg-tipo ${cor}">${esc(d.tipo)}</span>` : ''}
-      <span class="dg-nome" title="Duplo clique para renomear">${esc(d.nome)}</span>
+      <span class="dg-nome" style="font-size:${b.fs}px" title="${esc(d.nome)} · duplo clique renomeia">${esc(d.nome)}</span>
       <span class="dg-ac">${b.n==='subareas'?'<button type="button" data-act="dg-tipo" title="Trocar tipo: Subárea / Ativo / Equipamento" aria-label="Trocar tipo">⇄</button>':''}${b.l<2?`<button type="button" data-act="dg-add" title="Adicionar ${b.l===0?'área':'subárea / ativo'} dentro desta caixa" aria-label="Adicionar filho">+</button>`:''}<button type="button" data-act="dg-del" title="Excluir" aria-label="Excluir">✕</button></span>
       ${b.l<2?'<i class="dg-p dg-pout" data-porta="out" title="Arraste até uma caixa do nível abaixo para conectar"></i>':''}</div>`; }).join('');
   const NQ = [S.clientes.length, S.areas.length, S.subareas.length], TOP = 26, HV = DG.H+64;
