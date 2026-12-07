@@ -1988,6 +1988,18 @@ function estForm(){
 /* ---------- Clientes e planta como diagrama de hierarquia: caixas ligadas por conexões (cliente › área › subárea/ativo) ---------- */
 const DG = { W:86, H:34, HC:76, WC:116, GX:40, GY:4, PAD:20, drag:null };
 const DG_NIV = [['clientes','Cliente'],['areas','Área'],['subareas','Subárea / ativo']];
+/* empilhar (orientação vertical): cada item do nível 0 vira uma coluna; os descendentes ficam em linhas, recuados por nível, ligados por um tronco em cotovelo */
+function dgEmpilha(L, paiDe){
+  const por = new Map(L.caixas.map(b=>[b.n+'|'+b.id,b])), filhos = new Map(), comPai = new Set();
+  L.lig.forEach(k => { const pk = paiDe(k), ck = k.n+'|'+k.para; if(!por.has(pk) || !por.has(ck)) return; if(!filhos.has(pk)) filhos.set(pk,[]); filhos.get(pk).push(por.get(ck)); comPai.add(ck); });
+  const IND = 22, GXE = 28, raizes = L.caixas.filter(b=>b.l===0).sort((a,b)=>a.p-b.p), soltas = L.caixas.filter(b=>b.l>0 && !comPai.has(b.n+'|'+b.id)).sort((a,b)=>a.l-b.l || a.p-b.p);
+  let x = DG.PAD, maxY = 0, soltoX = null;
+  const lugar = (b, x0, y, ind) => { b.x = x0 + ind; b.y = y; let w = ind + b.w, ny = y + b.h + (b.l===0 ? 12 : DG.GY);
+    (filhos.get(b.n+'|'+b.id) || []).forEach(f => { const r = lugar(f, x0, ny, ind + IND); ny = r.y; w = Math.max(w, r.w); }); return { y: ny, w }; };
+  raizes.forEach(r0 => { const r = lugar(r0, x, DG.PAD, 0); maxY = Math.max(maxY, r.y); x += r.w + GXE; });
+  if(soltas.length){ soltoX = x; let y = DG.PAD, w = 0; soltas.forEach(b0 => { const r = lugar(b0, x, y, 0); y = r.y; w = Math.max(w, r.w); }); maxY = Math.max(maxY, y); x += w + GXE; }
+  return Object.assign(L, { E:true, seps:[], soltoX, uLivre: soltoX==null ? null : 0, w: Math.max(x - GXE + DG.PAD, 200), h: Math.max(maxY + DG.PAD, 120) });
+}
 function dgLayout(){
   const V = UI.dgOri==='v';
   const cli = S.clientes.slice().sort((a,b)=>cmp(a.nome,b.nome)), ar = S.areas.slice().sort((a,b)=>cmp(a.nome,b.nome)), sb = S.subareas.slice().sort((a,b)=>cmp(a.nome,b.nome));
@@ -2015,7 +2027,8 @@ function dgLayout(){
   const LH = H + 80, passo = V ? cellW+DG.GY+8 : H+DG.GY;
   caixas.forEach(b => { if(V){ b.x = DG.PAD + 96 + b.p*passo + (cellW-b.w)/2; b.y = b.l*LH + (LH-b.h)/2; } else { b.x = colX[b.l]; b.y = TOP + DG.PAD + b.p*passo - (b.h-H)/2; } });
   const tw = V ? DG.PAD*2 + 96 + Math.max(u,1)*passo : DG.PAD*2 + colW.reduce((x,y)=>x+y,0) + 2*DG.GX, th = V ? 3*LH : TOP + DG.PAD*2 + Math.max(u,1)*passo;
-  return { caixas, lig, uLivre, passo, V, LH, seps, colX, colW, w: tw, h: th };
+  const R = { caixas, lig, uLivre, passo, V, LH, seps, colX, colW, w: tw, h: th };
+  return V && UI.dgEmp ? dgEmpilha(R, k => (k.n==='areas'?'clientes':'areas')+'|'+k.de) : R;
 }
 function dgHTML(){
   if(dsOn()) return dsHTML();
@@ -2023,7 +2036,8 @@ function dgHTML(){
   const L = dgLayout(), V = L.V, por = Object.fromEntries(L.caixas.map(b=>[b.n+'|'+b.id,b]));
   const caminhos = L.lig.map(k => { const a = por[(k.n==='areas'?'clientes':'areas')+'|'+k.de], b = por[k.n+'|'+k.para]; if(!a||!b) return '';
     let d, mx, my;
-    if(V){ const x1=a.x+a.w/2, y1=a.y+a.h, x2=b.x+b.w/2, y2=b.y; my=(y1+y2)/2; mx=(x1+x2)/2; d=`M${x1} ${y1} C${x1} ${my} ${x2} ${my} ${x2} ${y2}`; }
+    if(L.E){ const tx=a.x+9, y1=a.y+a.h, y2=b.y+b.h/2; my=y2; mx=(tx+b.x)/2; d=`M${tx} ${y1} V${y2} H${b.x}`; }
+    else if(V){ const x1=a.x+a.w/2, y1=a.y+a.h, x2=b.x+b.w/2, y2=b.y; my=(y1+y2)/2; mx=(x1+x2)/2; d=`M${x1} ${y1} C${x1} ${my} ${x2} ${my} ${x2} ${y2}`; }
     else { const x1=a.x+a.w, y1=a.y+a.h/2, x2=b.x, y2=b.y+b.h/2; mx=(x1+x2)/2; my=(y1+y2)/2; d=`M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`; }
     return `<g class="dg-lig"><path d="${d}"/><g class="dg-cut" data-n="${k.n}" data-id="${esc(k.para)}" transform="translate(${mx} ${my})" role="button" aria-label="Desfazer esta conexão"><title>Desfazer conexão</title><circle r="9"/><path d="M-3.5 -3.5 L3.5 3.5 M3.5 -3.5 L-3.5 3.5"/></g></g>`; }).join('');
   const aviso = k => k.n==='subareas' ? (k.d.tipo||'Subárea') : DG_NIV[k.l][1];
@@ -2035,15 +2049,15 @@ function dgHTML(){
       <span class="dg-ac">${b.n==='clientes'?'<button type="button" data-act="dg-ficha" title="Ficha do cliente: logotipo e planta" aria-label="Ficha do cliente">✎</button>':''}${b.tem?`<button type="button" data-act="dg-rec" title="${b.fe?'Expandir':'Recolher'}" aria-label="${b.fe?'Expandir':'Recolher'}" aria-expanded="${!b.fe}">${b.fe?'▸':'▾'}</button>`:''}${b.n==='subareas'?'<button type="button" data-act="dg-tipo" title="Trocar tipo: Subárea / Ativo / Equipamento" aria-label="Trocar tipo">⇄</button>':''}${b.l<2?`<button type="button" data-act="dg-add" title="Adicionar ${b.l===0?'área':'subárea / ativo'} dentro desta caixa" aria-label="Adicionar filho">+</button>`:''}<button type="button" data-act="dg-del" title="Excluir" aria-label="Excluir">✕</button></span>
       ${b.fe?`<span class="dg-oc" title="${b.oc} item(ns) recolhido(s)">+${b.oc}</span>`:''}${b.l<2?'<i class="dg-p dg-pout" data-porta="out" title="Arraste até uma caixa do nível abaixo para conectar · clique para recolher/expandir"></i>':''}</div>`; }).join('');
   const NQ = [S.clientes.length, S.areas.length, S.subareas.length], TOP = 26, HV = DG.H+64;
-  const cab = DG_NIV.map((n,i)=> V
+  const cab = L.E ? '' : DG_NIV.map((n,i)=> V
     ? `<div class="dg-faixa f${i}" style="left:0;top:${i*L.LH}px;width:${L.w}px;height:${L.LH}px"><span class="dg-fx dg-fxv">${['Cliente','Área','Subárea'][i]} · ${NQ[i]}</span></div>`
     : `<div class="dg-faixa f${i}" style="top:0;left:${i===0?0:L.colX[i]-DG.GX/2}px;height:${L.h+24}px;width:${(i===2?L.w:L.colX[i]+L.colW[i]+DG.GX/2)-(i===0?0:L.colX[i]-DG.GX/2)}px"><span class="dg-fx">${['Cliente','Área','Subárea'][i]} · ${NQ[i]}</span></div>`).join('');
-  const solto = L.uLivre!=null ? (V ? `<div class="dg-solto dg-soltov" style="left:${DG.PAD+96+L.uLivre*L.passo-8}px;height:${L.h}px"><span>Sem conexão</span></div>` : `<div class="dg-solto" style="top:${26+DG.PAD+L.uLivre*L.passo-4}px;width:${L.w}px"><span>Sem conexão — arraste até a caixa do nível acima</span></div>`) : '';
+  const solto = L.uLivre!=null ? (V ? `<div class="dg-solto dg-soltov" style="left:${L.E ? L.soltoX-8 : DG.PAD+96+L.uLivre*L.passo-8}px;height:${L.h}px"><span>Sem conexão</span></div>` : `<div class="dg-solto" style="top:${26+DG.PAD+L.uLivre*L.passo-4}px;width:${L.w}px"><span>Sem conexão — arraste até a caixa do nível acima</span></div>`) : '';
   const sepsH = L.seps.map(q => { const ue = q-.25, tam = V ? L.passo-DG.GY-8 : DG.H, m = Math.round(((ue-1)*L.passo + tam + (ue+.5)*L.passo)/2);
     return V ? `<div class="dg-sep dg-sepv" style="left:${DG.PAD+96+m}px;height:${L.h}px"></div>` : `<div class="dg-sep" style="top:${26+DG.PAD+m}px;width:${L.w}px"></div>`; }).join('');
   const vazio = !L.caixas.length ? '<div class="dg-vazio"><b>Nenhuma caixa ainda.</b><br>Cadastre o cliente na aba Contratos e depois monte as áreas aqui.</div>' : '';
   const ori = `<div class="seg" role="group" aria-label="Orientação do diagrama"><button type="button" data-act="dg-ori" data-v="h" aria-pressed="${!V}">Horizontal</button><button type="button" data-act="dg-ori" data-v="v" aria-pressed="${V}">Vertical</button></div>`;
-  return `<div class="dg-barra"><span class="dg-bt"><button class="btn p" data-act="dg-novo" data-n="areas">+ Área</button><button class="btn" data-act="dg-novo" data-n="subareas">+ Subárea / ativo</button></span>${ori}<span class="dg-ee"><button type="button" class="btn s" data-act="dg-exp-tudo" title="Mostrar todos os níveis">Expandir tudo</button><button type="button" class="btn s" data-act="dg-rec-tudo" title="Recolher todas as caixas que têm itens dentro">Recolher tudo</button></span><span class="dg-zoom" role="group" aria-label="Zoom"><button type="button" class="btn s" data-act="dg-z" data-v="-" title="Reduzir (Ctrl + rolagem)" aria-label="Reduzir">−</button><span id="dg-zl" aria-live="polite">${Math.round((UI.dgZoom||1)*100)}%</span><button type="button" class="btn s" data-act="dg-z" data-v="+" title="Ampliar (Ctrl + rolagem)" aria-label="Ampliar">+</button><button type="button" class="btn s" data-act="dg-fit" title="Ajustar o diagrama inteiro à tela">Ver tudo</button><button type="button" class="btn s" data-act="dg-z1" title="Tamanho real">100%</button><button type="button" class="btn s" data-act="dg-tela" title="Ocupar a tela inteira (Esc sai)">Tela cheia</button></span>
+  return `<div class="dg-barra"><span class="dg-bt"><button class="btn p" data-act="dg-novo" data-n="areas">+ Área</button><button class="btn" data-act="dg-novo" data-n="subareas">+ Subárea / ativo</button></span>${ori}<button type="button" class="btn s dg-emp" data-act="dg-emp" aria-pressed="${V && !!UI.dgEmp}" title="Empilha os itens em coluna sob cada item do nível acima (orientação vertical)">Empilhar</button><span class="dg-ee"><button type="button" class="btn s" data-act="dg-exp-tudo" title="Mostrar todos os níveis">Expandir tudo</button><button type="button" class="btn s" data-act="dg-rec-tudo" title="Recolher todas as caixas que têm itens dentro">Recolher tudo</button></span><span class="dg-zoom" role="group" aria-label="Zoom"><button type="button" class="btn s" data-act="dg-z" data-v="-" title="Reduzir (Ctrl + rolagem)" aria-label="Reduzir">−</button><span id="dg-zl" aria-live="polite">${Math.round((UI.dgZoom||1)*100)}%</span><button type="button" class="btn s" data-act="dg-z" data-v="+" title="Ampliar (Ctrl + rolagem)" aria-label="Ampliar">+</button><button type="button" class="btn s" data-act="dg-fit" title="Ajustar o diagrama inteiro à tela">Ver tudo</button><button type="button" class="btn s" data-act="dg-z1" title="Tamanho real">100%</button><button type="button" class="btn s" data-act="dg-tela" title="Ocupar a tela inteira (Esc sai)">Tela cheia</button></span>
     <span class="muted dg-dica"><b>+</b> na caixa cria um filho · arraste a caixa (ou a bolinha) até outra para conectar · duplo clique renomeia · <b>✕</b> na linha desfaz · Ctrl + rolagem dá zoom · arraste o fundo para mover</span></div>
     <div class="dg-quadro" id="dg-quadro"><div class="dg-sizer" style="width:${L.w*(UI.dgZoom||1)}px;height:${(L.h+24)*(UI.dgZoom||1)}px"><div class="dg-tela ${V?'dg-v':''}" data-w="${L.w}" data-h="${L.h+24}" style="width:${L.w}px;height:${L.h+24}px;transform:scale(${UI.dgZoom||1})">${cab}${solto}${sepsH}<svg class="dg-svg" width="${L.w}" height="${L.h+24}" aria-hidden="false">${caminhos}</svg>${caixas}${vazio}</div></div></div>`;
 }
@@ -2188,12 +2202,14 @@ function dsLayout(){
   const colW = 128, colX = [DG.PAD, DG.PAD+colW+DG.GX], LH = H+80, passo = V ? DG.W+DG.GY+8+30 : H+DG.GY;
   caixas.forEach(b => { if(V){ b.x = DG.PAD + 96 + b.p*passo + (passo-DG.GY-8-b.w)/2; b.y = b.l*LH + (LH-b.h)/2; } else { b.x = colX[b.l]; b.y = TOP + DG.PAD + b.p*passo; } });
   const w = V ? DG.PAD*2 + 96 + Math.max(u,1)*passo : DG.PAD*2 + colW*2 + DG.GX, h = V ? NL*LH : TOP + DG.PAD*2 + Math.max(u,1)*passo;
-  return { caixas, lig, seps, uLivre, passo, V, LH, NL, colX, colW, w, h };
+  const R = { caixas, lig, seps, uLivre, passo, V, LH, NL, colX, colW, w, h };
+  return V && UI.dgEmp ? dgEmpilha(R, k => 'disciplinas|'+k.de) : R;
 }
 function dsHTML(){
   const L = dsLayout(), V = L.V, por = Object.fromEntries(L.caixas.map(b=>[b.n+'|'+b.id,b]));
   const caminhos = L.lig.map(k => { const a = por['disciplinas|'+k.de], b = por['funcoes|'+k.para]; if(!a||!b) return ''; let d, mx, my;
-    if(V){ const x1=a.x+a.w/2, y1=a.y+a.h, x2=b.x+b.w/2, y2=b.y; my=(y1+y2)/2; mx=(x1+x2)/2; d=`M${x1} ${y1} C${x1} ${my} ${x2} ${my} ${x2} ${y2}`; }
+    if(L.E){ const tx=a.x+9, y1=a.y+a.h, y2=b.y+b.h/2; my=y2; mx=(tx+b.x)/2; d=`M${tx} ${y1} V${y2} H${b.x}`; }
+    else if(V){ const x1=a.x+a.w/2, y1=a.y+a.h, x2=b.x+b.w/2, y2=b.y; my=(y1+y2)/2; mx=(x1+x2)/2; d=`M${x1} ${y1} C${x1} ${my} ${x2} ${my} ${x2} ${y2}`; }
     else { const x1=a.x+a.w, y1=a.y+a.h/2, x2=b.x, y2=b.y+b.h/2; mx=(x1+x2)/2; my=(y1+y2)/2; d=`M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`; }
     return `<g class="dg-lig"><path d="${d}"/><g class="dg-cut" data-n="funcoes" data-id="${esc(k.para)}" transform="translate(${mx} ${my})" role="button" aria-label="Desfazer esta conexão"><title>Desfazer conexão</title><circle r="9"/><path d="M-3.5 -3.5 L3.5 3.5 M3.5 -3.5 L-3.5 3.5"/></g></g>`; }).join('');
   const caixas = L.caixas.map(b => { const d = b.d, sel = UI.dgSel===b.n+'|'+b.id, rot = b.l===0?'Disciplina':'Função';
@@ -2202,15 +2218,15 @@ function dsHTML(){
       <span class="dg-ac">${b.tem?`<button type="button" data-act="dg-rec" title="${b.fe?'Expandir':'Recolher'}" aria-label="${b.fe?'Expandir':'Recolher'}" aria-expanded="${!b.fe}">${b.fe?'▸':'▾'}</button>`:''}${b.l===0?'<button type="button" data-act="dg-add" title="Adicionar função nesta disciplina" aria-label="Adicionar função">+</button>':''}<button type="button" data-act="dg-del" title="Excluir" aria-label="Excluir">✕</button></span>
       ${b.fe?`<span class="dg-oc" title="${b.oc} função(ões) recolhida(s)">+${b.oc}</span>`:''}${b.l===0?'<i class="dg-p dg-pout" data-porta="out" title="Arraste até uma função para conectar · clique para recolher/expandir"></i>':''}</div>`; }).join('');
   const NQ = [S.disciplinas.length, funcoes().length], NOM = ['Disciplina','Função'];
-  const cab = NOM.map((t,i)=> V
+  const cab = L.E ? '' : NOM.map((t,i)=> V
     ? `<div class="dg-faixa f${i+1}" style="left:0;top:${i*L.LH}px;width:${L.w}px;height:${L.LH}px"><span class="dg-fx dg-fxv">${t} · ${NQ[i]}</span></div>`
     : `<div class="dg-faixa f${i+1}" style="top:0;left:${i===0?0:L.colX[1]-DG.GX/2}px;height:${L.h+24}px;width:${i===0?L.colX[1]-DG.GX/2:L.w-(L.colX[1]-DG.GX/2)}px"><span class="dg-fx">${t} · ${NQ[i]}</span></div>`).join('');
-  const solto = L.uLivre!=null ? (V ? `<div class="dg-solto dg-soltov" style="left:${DG.PAD+96+L.uLivre*L.passo-8}px;height:${L.h}px"><span>Sem disciplina</span></div>` : `<div class="dg-solto" style="top:${26+DG.PAD+L.uLivre*L.passo-4}px;width:${L.w}px"><span>Sem disciplina (vale para todas)</span></div>`) : '';
+  const solto = L.uLivre!=null ? (V ? `<div class="dg-solto dg-soltov" style="left:${L.E ? L.soltoX-8 : DG.PAD+96+L.uLivre*L.passo-8}px;height:${L.h}px"><span>Sem disciplina</span></div>` : `<div class="dg-solto" style="top:${26+DG.PAD+L.uLivre*L.passo-4}px;width:${L.w}px"><span>Sem disciplina (vale para todas)</span></div>`) : '';
   const sepsH = L.seps.map(q => { const ue = q-.25, tam = V ? L.passo-DG.GY-8 : DG.H, m = Math.round(((ue-1)*L.passo + tam + (ue+.5)*L.passo)/2);
     return V ? `<div class="dg-sep dg-sepv" style="left:${DG.PAD+96+m}px;height:${L.h}px"></div>` : `<div class="dg-sep" style="top:${26+DG.PAD+m}px;width:${L.w}px"></div>`; }).join('');
   const vazio = !L.caixas.length ? '<div class="dg-vazio"><b>Nenhuma disciplina ainda.</b><br>Use “+ Disciplina” para começar.</div>' : '';
   const ori = `<div class="seg" role="group" aria-label="Orientação do diagrama"><button type="button" data-act="dg-ori" data-v="h" aria-pressed="${!V}">Horizontal</button><button type="button" data-act="dg-ori" data-v="v" aria-pressed="${V}">Vertical</button></div>`;
-  return `<div class="dg-barra"><span class="dg-bt"><button class="btn p" data-act="dg-novo" data-n="disciplinas">+ Disciplina</button><button class="btn" data-act="dg-novo" data-n="funcoes">+ Função</button></span>${ori}<span class="dg-ee"><button type="button" class="btn s" data-act="dg-exp-tudo">Expandir tudo</button><button type="button" class="btn s" data-act="dg-rec-tudo">Recolher tudo</button></span><span class="dg-zoom" role="group" aria-label="Zoom"><button type="button" class="btn s" data-act="dg-z" data-v="-" aria-label="Reduzir">−</button><span id="dg-zl" aria-live="polite">${Math.round((UI.dgZoom||1)*100)}%</span><button type="button" class="btn s" data-act="dg-z" data-v="+" aria-label="Ampliar">+</button><button type="button" class="btn s" data-act="dg-fit" title="Ajustar o diagrama inteiro à tela">Ver tudo</button><button type="button" class="btn s" data-act="dg-z1" title="Tamanho real">100%</button><button type="button" class="btn s" data-act="dg-tela" title="Tela cheia">⛶</button></span>
+  return `<div class="dg-barra"><span class="dg-bt"><button class="btn p" data-act="dg-novo" data-n="disciplinas">+ Disciplina</button><button class="btn" data-act="dg-novo" data-n="funcoes">+ Função</button></span>${ori}<button type="button" class="btn s dg-emp" data-act="dg-emp" aria-pressed="${V && !!UI.dgEmp}" title="Empilha os itens em coluna sob cada item do nível acima (orientação vertical)">Empilhar</button><span class="dg-ee"><button type="button" class="btn s" data-act="dg-exp-tudo">Expandir tudo</button><button type="button" class="btn s" data-act="dg-rec-tudo">Recolher tudo</button></span><span class="dg-zoom" role="group" aria-label="Zoom"><button type="button" class="btn s" data-act="dg-z" data-v="-" aria-label="Reduzir">−</button><span id="dg-zl" aria-live="polite">${Math.round((UI.dgZoom||1)*100)}%</span><button type="button" class="btn s" data-act="dg-z" data-v="+" aria-label="Ampliar">+</button><button type="button" class="btn s" data-act="dg-fit" title="Ajustar o diagrama inteiro à tela">Ver tudo</button><button type="button" class="btn s" data-act="dg-z1" title="Tamanho real">100%</button><button type="button" class="btn s" data-act="dg-tela" title="Tela cheia">⛶</button></span>
     <span class="muted dg-dica"><b>+</b> na disciplina cria uma função · arraste a função até outra disciplina para mover · duplo clique renomeia · <b>✕</b> na linha desliga a função da disciplina · Ctrl + rolagem dá zoom</span></div>
     <div class="dg-quadro" id="dg-quadro"><div class="dg-sizer" style="width:${L.w*(UI.dgZoom||1)}px;height:${(L.h+24)*(UI.dgZoom||1)}px"><div class="dg-tela ${V?'dg-v':''}" data-w="${L.w}" data-h="${L.h+24}" style="width:${L.w}px;height:${L.h+24}px;transform:scale(${UI.dgZoom||1})">${cab}${solto}${sepsH}<svg class="dg-svg" width="${L.w}" height="${L.h+24}">${caminhos}</svg>${caixas}${vazio}</div></div></div>`;
 }
