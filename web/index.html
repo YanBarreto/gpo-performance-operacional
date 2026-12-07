@@ -3113,6 +3113,15 @@ function ganttPainel(){
     ${lista.map(x => linhaGantt(x.a, x.r, eixo)).join('')}</div></div>${todos.length>20?`<p class="muted">Mostrando 20 de ${todos.length}. Use os filtros para ver as demais.</p>`:''}</section>`;
 }
 document.addEventListener('toggle', ev => { const t=ev.target; if(t.dataset && t.dataset.gt){ UI.gt = UI.gt||{}; UI.gt[t.dataset.gt]=t.open; } }, true);
+/* filtros do painel condicionados ao contrato escolhido: só áreas/disciplinas que o contrato cobre (lista vazia = todas) */
+function idsDoContrato(f, campo){ const ct = by('contratos', f.contratoId), ids = ct && ct[campo]; return Array.isArray(ids) && ids.length ? ids : null; }
+function optDoContrato(f, tabela, sel, ph, chave, campo){ const ids = idsDoContrato(f, campo);
+  return ids && S[tabela].some(x => ids.includes(x.id)) ? optStore(tabela, sel, ph, x => ids.includes(x.id)) : optUniao(tabela, sel, ph, chave); }
+function aoMudarContrato(f){ const ct = by('contratos', f.contratoId); if(!ct) return;
+  f.clienteId = ct.clienteId || f.clienteId; f.unidade = ct.unidade || f.unidade;
+  const a = idsDoContrato(f,'areaIds'), d = idsDoContrato(f,'disciplinaIds');
+  if(a && f.areaId && !a.includes(f.areaId)){ f.areaId = ''; UI.mapSel = []; UI._ms = '[]'; UI.hf.planta = ''; UI.apF.areaId = ''; }
+  if(d && f.disciplinaId && !d.includes(f.disciplinaId)) f.disciplinaId = ''; }
 function filtrosPainel(){
   const f = UI.f;
   const filtros = `<div class="card fp"><h4><span>Filtros</span></h4><div class="fgrid">
@@ -3120,8 +3129,8 @@ function filtrosPainel(){
     <label class="f h">Unidade de negócios<select data-pf="unidade">${opts(UNIDADES_NEG.map(x=>({v:x,t:x})),f.unidade,'Todas as unidades')}</select></label>
     <label class="f h">Cliente<select data-pf="clienteId">${optStore('clientes',f.clienteId,'Todos os clientes')}</select></label>
     <label class="f h">Contrato<select data-pf="contratoId">${optStore('contratos',f.contratoId,'Todos os contratos',c=>(!f.clienteId||c.clienteId===f.clienteId)&&(!f.unidade||c.unidade===f.unidade))}</select></label>
-    <label class="f">Área<select data-pf="areaId">${optUniao('areas',f.areaId,'Todas as áreas','plantas')}</select></label>
-    <label class="f">Disciplina<select data-pf="disciplinaId">${optUniao('disciplinas',f.disciplinaId,'Todas as disciplinas','especialidades')}</select></label>
+    <label class="f">Área<select data-pf="areaId">${optDoContrato(f,'areas',f.areaId,'Todas as áreas','plantas','areaIds')}</select></label>
+    <label class="f">Disciplina<select data-pf="disciplinaId">${optDoContrato(f,'disciplinas',f.disciplinaId,'Todas as disciplinas','especialidades','disciplinaIds')}</select></label>
     ${limparBtn('pf-clear', UI.f)}</div></div>`;
   return filtros;
 }
@@ -4600,7 +4609,7 @@ document.addEventListener('input', e => {
   filtroT = setTimeout(async () => {
     const attr = k.pf ? 'data-pf' : k.apf ? 'data-apf' : 'data-hf', key = k.pf||k.apf||k.hf, st = k.pf ? UI.f : k.apf ? UI.apF : UI.hf;
     if(st[key]===t.value) return;
-    st[key] = t.value; if(key==='ano'||key==='mes') calcPeriodo(st,key); if(k.pf && (key==='clienteId'||key==='unidade')) UI.f.contratoId = '';
+    st[key] = t.value; if(key==='ano'||key==='mes') calcPeriodo(st,key); if(k.pf && (key==='clienteId'||key==='unidade')) UI.f.contratoId = ''; if(k.pf && key==='contratoId') aoMudarContrato(UI.f);
     if(key==='areaId') filtroDeArea(k.pf?'pf':'apf', t.value); else if(k.hf && key==='planta') filtroDeArea('hf', t.value);
     if(k.hf) await carregarHist(true);
     const eraAtivo = document.activeElement===t; render();
@@ -4628,7 +4637,7 @@ document.addEventListener('change', e => {
     c.campo = Object.assign({}, c.campo, {[k]:v}); saveCfg(); toast('Parâmetro salvo. Chega ao celular na próxima sincronização.'); render(); return; }
   if(t.dataset.mesck){ const st = t.dataset.mesck==='apf' ? UI.apF : UI.f, set = new Set(mesesDe(st)); if(t.checked) set.add(t.value); else set.delete(t.value);
     st.mes = Array.from(set).sort().join(','); UI.mesOpen = true; calcPeriodo(st,'mes'); render(); return; }
-  if(t.dataset.pf){ if(UI.f[t.dataset.pf]===t.value) return; UI.f[t.dataset.pf]=t.value; if(t.dataset.pf==='ano'||t.dataset.pf==='mes') calcPeriodo(UI.f,t.dataset.pf); if(t.dataset.pf==='clienteId'||t.dataset.pf==='unidade') UI.f.contratoId=''; if(t.dataset.pf==='areaId') filtroDeArea('pf',t.value); render(); return; }
+  if(t.dataset.pf){ if(UI.f[t.dataset.pf]===t.value) return; UI.f[t.dataset.pf]=t.value; if(t.dataset.pf==='ano'||t.dataset.pf==='mes') calcPeriodo(UI.f,t.dataset.pf); if(t.dataset.pf==='clienteId'||t.dataset.pf==='unidade') UI.f.contratoId=''; if(t.dataset.pf==='contratoId') aoMudarContrato(UI.f); if(t.dataset.pf==='areaId') filtroDeArea('pf',t.value); render(); return; }
   if(t.dataset.apf){ if(UI.apF[t.dataset.apf]===t.value) return; UI.apF[t.dataset.apf]=t.value; if(t.dataset.apf==='ano'||t.dataset.apf==='mes') calcPeriodo(UI.apF,t.dataset.apf); if(t.dataset.apf==='areaId') filtroDeArea('apf',t.value); render(); return; }
   if(t.dataset.mapcfg){ const k=t.dataset.mapcfg;
     UI.map[k]=t.value; if(k==='ano'||k==='mes') calcPeriodo(UI.map,k); render(); return; }
