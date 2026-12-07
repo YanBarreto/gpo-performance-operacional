@@ -2018,7 +2018,7 @@ if(!window._dgRz){ window._dgRz = true; const rz = () => { if($('#dg-quadro')){ 
 function dgToggle(n, id){ if(!(ctOn() && n==='clientes' ? S.contratos.some(c=>c.clienteId===id) : n==='disciplinas' ? funcoes().some(f=>f.disciplinaId===id) : n==='clientes' ? S.areas.some(a=>clienteDaArea(a)===id) : S.subareas.some(x=>x.areaId===id))) return; UI.dgRec = UI.dgRec || new Set(); const k = n+'|'+id; UI.dgRec.has(k) ? UI.dgRec.delete(k) : UI.dgRec.add(k); dgRedesenha(); }
 function dgAjusta(){
   const q = $('#dg-quadro'); if(!q) return; const t = q.querySelector('.dg-tela'); if(!t) return;
-  const z = Math.min(1.6, (q.clientWidth-12)/+t.dataset.w, (q.clientHeight-12)/+t.dataset.h);
+  const zw = (q.clientWidth-12)/+t.dataset.w, z = Math.max(Math.min(1.6, zw, (q.clientHeight-12)/+t.dataset.h), Math.min(.8, zw));   // diagramas altos: não encolhe abaixo de 80% (rola na vertical)
   UI.dgAuto = true; dgZoomSet(z, 0, 0); q.scrollLeft = 0; q.scrollTop = 0;
 }
 function dgRedesenha(){ const q = $('#dg-quadro'), sx = q?q.scrollLeft:0, sy = q?q.scrollTop:0, slot = $('#arv-slot'); if(!slot) return; slot.innerHTML = dgHTML(); const n = $('#dg-quadro'); if(n){ n.scrollLeft = sx; n.scrollTop = sy; } dgLigar(); const t = $('.cfg-menu button[data-v="estrutura"] .n'); if(t) t.textContent = S.clientes.length+S.areas.length+S.subareas.length; }
@@ -2184,7 +2184,7 @@ function dsCriar(n, pai){
   UI.dgSel = 'funcoes|'+f.id; dgRedesenha(); dgRenomear('funcoes', f.id);
 }
 function dsGrava(n, d, v){
-  if(n==='contratos'){ if(S.contratos.some(x=>x.id!==d.id && (x.numero||'').trim().toLowerCase()===v.toLowerCase())){ toast('Já existe um contrato com esta identificação.'); return; } persist('contratos',{...d,numero:v}); return; }
+  if(n==='contratos'){ if(!d.descricao && S.contratos.some(x=>x.id!==d.id && (x.numero||'').trim().toLowerCase()===v.toLowerCase())){ toast('Já existe um contrato com esta identificação.'); return; } persist('contratos',{...d, [d.descricao ? 'descricao' : 'numero']:v}); return; }
   if(n==='funcoes'){ if(funcoes().some(f=>f.id!==d.id && (f.disciplinaId||'')===(d.disciplinaId||'') && f.nome.trim().toLowerCase()===v.toLowerCase())){ toast('Já existe uma função com este nome nesta disciplina.'); return; }
     cfg().funcoes = funcoes().map(f=>f.id===d.id ? {...f,nome:v} : f); saveCfg(); return; }
   if(S[n].some(x=>x.id!==d.id && x.nome.trim().toLowerCase()===v.toLowerCase())){ toast('Já existe um cadastro com este nome.'); return; }
@@ -2212,7 +2212,7 @@ function dsMover(funId, discId){
 }
 /* ===== Contratos por cliente: diagrama Cliente › Contrato ===== */
 const ctOn = () => UI.cadTab==='contratos';
-const dgNm = (n,d) => n==='contratos' ? (d.numero||'') : d.nome;
+const dgNm = (n,d) => n==='contratos' ? (d.descricao||d.numero||'') : d.nome;   // caixa do contrato mostra o objeto; a identificação oficial fica no tooltip e na ficha
 function ctLayout(){
   const V = UI.dgOri==='v', H = DG.H, TOP = 26, NL = 2;
   const cli = S.clientes.slice().sort((a,b)=>cmp(a.nome,b.nome)), ct = S.contratos.slice().sort((a,b)=>cmp(a.numero||'',b.numero||'')), cid = new Set(cli.map(c=>c.id));
@@ -2242,7 +2242,7 @@ function ctHTML(){
     return `<g class="dg-lig"><path d="${d}"/><g class="dg-cut" data-n="contratos" data-id="${esc(k.para)}" transform="translate(${mx} ${my})" role="button" aria-label="Desfazer esta conexão"><title>Desfazer conexão</title><circle r="9"/><path d="M-3.5 -3.5 L3.5 3.5 M3.5 -3.5 L-3.5 3.5"/></g></g>`; }).join('');
   const caixas = L.caixas.map(b => { const d = b.d, nome = dgNm(b.n,d), sel = UI.dgSel===b.n+'|'+b.id, rot = b.l===0?'Cliente':'Contrato', logo = b.l===0 && temLogo(d.logo);
     return `<div class="dg-b l${b.l} ${sel?'sel':''} ${b.fe?'rec':''} ${logo?'comlogo':''}" data-n="${b.n}" data-id="${esc(b.id)}" data-l="${b.l}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px" tabindex="0" aria-label="${rot}: ${esc(nome)}">
-      ${b.l>0?'<i class="dg-p dg-pin" data-porta="in" title="Arraste até um cliente para conectar"></i>':''}${logo?`<img class="dg-logo" src="${esc(d.logo)}" alt="">`:''}<span class="dg-nome" style="font-size:${b.fs}px" title="${esc(nome)} · duplo clique renomeia">${esc(nome)}</span>
+      ${b.l>0?'<i class="dg-p dg-pin" data-porta="in" title="Arraste até um cliente para conectar"></i>':''}${logo?`<img class="dg-logo" src="${esc(d.logo)}" alt="">`:''}<span class="dg-nome" style="font-size:${b.fs}px" title="${esc(b.l===1 && d.numero && d.numero!==nome ? d.numero+' — '+nome : nome)} · duplo clique renomeia">${esc(nome)}</span>
       <span class="dg-ac"><button type="button" data-act="dg-ficha" title="${b.l===0?'Ficha do cliente: logotipo e planta':'Ficha do contrato: unidade, gestor, áreas'}" aria-label="Ficha">✎</button>${b.tem?`<button type="button" data-act="dg-rec" title="${b.fe?'Expandir':'Recolher'}" aria-label="${b.fe?'Expandir':'Recolher'}" aria-expanded="${!b.fe}">${b.fe?'▸':'▾'}</button>`:''}${b.l===0?'<button type="button" data-act="dg-add" title="Adicionar contrato a este cliente" aria-label="Adicionar contrato">+</button>':''}<button type="button" data-act="dg-del" title="Excluir" aria-label="Excluir">✕</button></span>
       ${b.fe?`<span class="dg-oc" title="${b.oc} contrato(s) recolhido(s)">+${b.oc}</span>`:''}${b.l===0?'<i class="dg-p dg-pout" data-porta="out" title="Arraste até um contrato para conectar · clique para recolher/expandir"></i>':''}</div>`; }).join('');
   const NQ = [S.clientes.length, S.contratos.length], NOM = ['Cliente','Contrato'];
