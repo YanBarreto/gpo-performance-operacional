@@ -852,7 +852,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 .dg-b.l0{border-left-color:#1f4d36;background:#e8f1ec;font-weight:700}.dg-b.l1{border-left-color:#276342}.dg-b.l2{border-left-color:#faac3d}
 .dg-b.sel{outline:2px solid #1f4d36;outline-offset:1px}.dg-b.indo{opacity:.55}.dg-b.alvo{outline:3px solid #faac3d;background:#fff6e2}.dg-quadro.arrastando{cursor:grabbing}.dg-quadro.arrastando .dg-b{cursor:grabbing}
 .dg-tipo{font-size:10px;font-weight:700;text-transform:uppercase;padding:2px 5px;border-radius:3px;background:#e6e9e4;color:#3b4038;white-space:nowrap}.dg-tipo.c{background:#1f4d36;color:#fff}.dg-tipo.s{background:#fdebc4;cursor:pointer}
-.dg-nome{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.dg-edit{flex:1;min-width:0;font:inherit;font-size:13px;padding:2px 4px}
+.dg-nome{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}.dg-edit{flex:1;min-width:0;font:inherit;font-size:13px;padding:2px 4px}
 .dg-ac{display:none;gap:2px}.dg-b:hover .dg-ac,.dg-b:focus-within .dg-ac,.dg-b.sel .dg-ac{display:flex}.dg-ac button{width:22px;height:22px;padding:0;line-height:1;border:1px solid #9aa398;background:#fff;border-radius:3px;cursor:pointer;font-weight:700}.dg-ac button:hover{background:#e8f1ec}.dg-ac button[data-act=dg-del]:hover{color:#b42318;border-color:#b42318}
 .dg-p{position:absolute;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:#fff;border:2px solid #276342;cursor:crosshair}.dg-pout{right:-8px}.dg-pin{left:-12px}.dg-v .dg-pout{right:auto;left:50%;top:auto;bottom:-8px;margin:0 0 0 -7px}.dg-v .dg-pin{left:50%;top:-12px;margin:0 0 0 -7px}.dg-colv{width:auto}.dg-soltov{position:absolute;top:0;border-top:0;border-left:2px dashed #b9bdb5;width:0}.dg-soltov span{position:absolute;top:2px;left:8px;white-space:nowrap}.dg-p:hover{background:#faac3d}
 .dg-vazio{position:absolute;left:40%;top:80px;text-align:center;color:#5d625a}
@@ -864,6 +864,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 .dg-fx{position:absolute;top:0;left:0;right:0;text-align:center;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:#1f4d36;padding:5px 0;border-bottom:2px solid #faac3d}.dg-faixa.f1 .dg-fx{background:#276342}.dg-faixa.f2 .dg-fx{background:#8a5a00}
 .dg-fxv{right:auto;width:auto;writing-mode:vertical-rl;transform:rotate(180deg);top:0;bottom:0;left:0;padding:0 5px;border-bottom:0;border-right:2px solid #faac3d;display:flex;align-items:center;justify-content:center}
 .dg-quadro{max-height:none}#arv-slot:fullscreen{background:#f6f7f5;padding:12px;overflow:auto}
+.dg-b{padding:0 8px;gap:6px}.dg-ac button{width:18px;height:18px;font-size:11px}.dg-tipo{font-size:9px;padding:1px 4px}.dg-p{width:12px;height:12px;margin-top:-6px}.dg-pout{right:-7px}.dg-pin{left:-11px}.dg-v .dg-pout{bottom:-7px;margin-left:-6px}.dg-v .dg-pin{top:-11px;margin-left:-6px}
 </style>
 <script src="config.js"></script>
 <script src="gpo-supabase.js"></script>
@@ -1831,7 +1832,7 @@ function estForm(){
     </div><div class="barra-form"><button class="btn p" data-act="crud-save" data-n="${n}">Salvar alterações</button><button class="btn" data-act="crud-cancel" data-n="${n}">Cancelar</button><span class="muted">Enter salva · Esc cancela</span></div></div>`;
 }
 /* ---------- Clientes e planta como diagrama de hierarquia: caixas ligadas por conexões (cliente › área › subárea/ativo) ---------- */
-const DG = { W:200, H:46, GX:96, GY:12, PAD:20, drag:null };
+const DG = { W:164, H:34, GX:80, GY:8, PAD:20, drag:null };
 const DG_NIV = [['clientes','Cliente'],['areas','Área'],['subareas','Subárea / ativo']];
 function dgLayout(){
   const V = UI.dgOri==='v';
@@ -1865,9 +1866,9 @@ function dgHTML(){
   const caixas = L.caixas.map(b => { const d = b.d, sel = UI.dgSel===b.n+'|'+b.id, cor = b.l===0?'c':b.l===1?'a':'s';
     return `<div class="dg-b l${b.l} ${sel?'sel':''}" data-n="${b.n}" data-id="${esc(b.id)}" data-l="${b.l}" style="left:${b.x}px;top:${b.y}px;width:${DG.W}px;height:${DG.H}px" tabindex="0" aria-label="${esc(aviso(b)+': '+d.nome)}">
       ${b.l>0?'<i class="dg-p dg-pin" data-porta="in" title="Arraste até a caixa do nível acima para conectar"></i>':''}
-      <span class="dg-tipo ${cor}" ${b.n==='subareas'?'data-act="dg-tipo" title="Clique para trocar: Subárea / Ativo / Equipamento"':''}>${esc(aviso(b))}</span>
+      ${b.n==='subareas' && (d.tipo||'Subárea')!=='Subárea' ? `<span class="dg-tipo ${cor}">${esc(d.tipo)}</span>` : ''}
       <span class="dg-nome" title="Duplo clique para renomear">${esc(d.nome)}</span>
-      <span class="dg-ac">${b.l<2?`<button type="button" data-act="dg-add" title="Adicionar ${b.l===0?'área':'subárea / ativo'} dentro desta caixa" aria-label="Adicionar filho">+</button>`:''}<button type="button" data-act="dg-del" title="Excluir" aria-label="Excluir">✕</button></span>
+      <span class="dg-ac">${b.n==='subareas'?'<button type="button" data-act="dg-tipo" title="Trocar tipo: Subárea / Ativo / Equipamento" aria-label="Trocar tipo">⇄</button>':''}${b.l<2?`<button type="button" data-act="dg-add" title="Adicionar ${b.l===0?'área':'subárea / ativo'} dentro desta caixa" aria-label="Adicionar filho">+</button>`:''}<button type="button" data-act="dg-del" title="Excluir" aria-label="Excluir">✕</button></span>
       ${b.l<2?'<i class="dg-p dg-pout" data-porta="out" title="Arraste até uma caixa do nível abaixo para conectar"></i>':''}</div>`; }).join('');
   const NQ = [S.clientes.length, S.areas.length, S.subareas.length], TOP = 26, HV = DG.H+64;
   const cab = DG_NIV.map((n,i)=> V
