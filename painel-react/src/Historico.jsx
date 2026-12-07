@@ -79,6 +79,25 @@ function Niveis({ itens, nomes, ano, dias }) {
 function Bt({ k, cls, vis, setVis, children }) {
   return <button type="button" className="lc-b" aria-pressed={vis[k]} title={vis[k] ? 'Ocultar série' : 'Exibir série'} onClick={() => setVis(v => ({ ...v, [k]: !v[k] }))}><i className={cls} />{children}</button>;
 }
+/* resumo dos dias com dados: o que a linha diária mostra a olho, em números (só indicadores que o gráfico não traz) */
+function ResumoDias({ d }) {
+  const r = useMemo(() => {
+    const L = (d.dias || []).filter(x => x.w != null);
+    if (L.length < 3) return null;
+    const med = L.reduce((a, x) => a + x.w, 0) / L.length, dp = Math.sqrt(L.reduce((a, x) => a + (x.w - med) ** 2, 0) / (L.length - 1));
+    const max = L.reduce((a, x) => x.w > a.w ? x : a), min = L.reduce((a, x) => x.w < a.w ? x : a);
+    return { n: L.length, acima: L.filter(x => x.w >= d.ref - 1e-9).length, max, min, dp, cv: med ? dp / med : null };
+  }, [d]);
+  if (!r) return null;
+  const dt = x => x.dia.slice(8, 10) + '/' + x.dia.slice(5, 7) + '/' + x.dia.slice(0, 4);
+  const C = ({ l, v, c, t }) => <div title={t}><span>{l}</span><b>{v}</b><small>{c}</small></div>;
+  return <div className="hr-res" role="group" aria-label="Resumo dos dias com dados">
+    <C l={'Dias na referência (≥ ' + num(d.ref * 100, 0) + '%)'} v={pct(r.acima / r.n)} c={r.acima + ' de ' + r.n + ' dias com dados'} t="Dias cuja Horas Produtivas ficou igual ou acima da referência" />
+    <C l="Melhor dia" v={pct(r.max.w)} c={dt(r.max) + ' · ' + num(r.max.q, 0) + ' coletas'} t="Dia com maior Horas Produtivas; poucas coletas no dia deixam o valor instável" />
+    <C l="Pior dia" v={pct(r.min.w)} c={dt(r.min) + ' · ' + num(r.min.q, 0) + ' coletas'} t="Dia com menor Horas Produtivas; poucas coletas no dia deixam o valor instável" />
+    <C l="Variação entre dias" v={'± ' + num(r.dp * 100, 1) + ' p.p.'} c={r.cv == null ? 'desvio-padrão' : 'desvio-padrão · CV ' + pct(r.cv)} t="Desvio-padrão dos valores diários; CV = desvio ÷ média dos dias" />
+  </div>;
+}
 function Evolucao({ d }) {
   const [vis, setVis] = useState({ dia: true, mes: true, tend: true, todos: true });
   const { option, tend } = useMemo(() => evolucaoHist(d, vis), [d, vis]);
@@ -92,6 +111,7 @@ function Evolucao({ d }) {
       {tend && <Bt vis={vis} setVis={setVis} k="tend" cls="lg-t">Tendência ({tend.b >= 0 ? '+' : ''}{num(tend.b * 100, 2)} p.p./semana · R² {num(tend.r2, 2)})</Bt>}</div>
     <Chart option={option} height={226} label="Evolução das Horas Produtivas" />
     <Niveis itens={d.itens} nomes={['Semana', 'Mês', 'Ano']} ano={d.anoRef} dias={d.dias} />
+    <ResumoDias d={d} />
   </div>;
 }
 
