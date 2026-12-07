@@ -982,7 +982,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 </style>
 <script src="config.js"></script>
 <script src="gpo-supabase.js"></script>
-<script src="precisao-amostral.js"></script>
+<script src="precisao-amostral.js?v=3"></script>
 <link rel="stylesheet" href="painel-react/painel.css?v=63">
 </head>
 <body>
@@ -3312,7 +3312,7 @@ function precisaoPainel(H, A, D){
   const aviso = app > 0 ? (app/(plan+app) < .001 ? 'Menos de 0,1%' : fmtP(app/(plan+app)))+' das coletas são tempo cronometrado no aplicativo, convertido em equivalentes ('+minPorColeta()+' min de uma pessoa = 1 coleta), e não observações instantâneas. A margem real pode ser maior que a mostrada.' : '';
   UI.pa = { r, origem, aviso };
   const curto = app > 0 ? 'Inclui '+(app/(plan+app) < .001 ? 'menos de 0,1%' : fmtP(app/(plan+app)))+' de tempo do aplicativo convertido em coletas. A margem real pode ser maior.' : '';
-  return P.card(r, { nomes:nomesSituacao(), origem, aviso, curto, acoes:'<button type="button" class="btn s" data-act="exp-precisao">Exportar precisão (CSV)</button>' });
+  return P.card(r, { painel:true, nomes:nomesSituacao(), origem, aviso, curto, acoes:'<button type="button" class="btn s" data-act="exp-precisao">Exportar precisão (CSV)</button>' });
 }
 function blocoResultados(){
   const soApp = !!(UI.f.clienteId || UI.f.contratoId), usaHist = histOn() && !soApp;
