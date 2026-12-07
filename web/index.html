@@ -938,6 +938,11 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 .gt-b{transition:filter .1s}.gt-b.hl{filter:brightness(1.12) drop-shadow(0 0 2px rgba(0,0,0,.35));stroke:#1f2a22;stroke-width:1.5}
 .rot-i.hl{background:#eef6f0;box-shadow:inset 0 0 0 1px #276342}
 .gt-bar{touch-action:none}
+
+.gt-jb{fill:#276342;opacity:.55}.gt-j{font-size:10px;font-weight:700;fill:#276342}
+.gt-n{font-size:10.5px;font-weight:600;pointer-events:none}.gt-n.fora{fill:#4b5149;font-weight:700}
+.gt-hach{pointer-events:none}.gt-s{stroke:#4b5149;stroke-width:1.2}.gt-s.x{stroke:#b42318}
+.rot-leg i.gH{background:repeating-linear-gradient(45deg,#276342 0 2px,#8fb39c 2px 4px)}
 </style>
 <script src="config.js"></script>
 <script src="gpo-supabase.js"></script>
@@ -2344,7 +2349,7 @@ function vRotinas(){
       if(alerta) nAv++;
       prevFim = e.fim;
       const bd = baseDe(e), cod = bd==='AUTO' ? '12' : bd, g = bd==='AUTO' ? 'S' : grpOf(bd);
-      barras.push({i, nome:e.nome, ini:e.ini, fim:e.fim, d, g, aviso: alerta ? alerta.replace(/<[^>]+>/g,'') : ''});
+      barras.push({i, nome:e.nome, ini:e.ini, fim:e.fim, d, g, rem:!!e.remunerado, aviso: alerta ? alerta.replace(/<[^>]+>/g,'') : ''});
       if(d) segs.push(`<i class="g${g}" style="flex:${d}" title="${esc(e.nome)} · ${e.ini}–${e.fim} · ${fmtHM(d)}"></i>`);
       return `<div class="rot-i g${g}" data-i="${i}">
         <span class="rot-n ${alerta?'aw':''}" ${alerta?`title="${esc(alerta.replace(/<[^>]+>/g,''))}"`:''}>${alerta?'⚠':i+1}</span>
@@ -2373,22 +2378,31 @@ function vRotinas(){
 }
 /* Gantt da rotina: uma barra por etapa (cor do grupo Solomon) alinhada à linha da tabela; setas ligam predecessora → sucessora */
 function rotGantt(B){
-  const W = 500, X0 = 18, HH = 33, P = 43, BH = 24, v = B.filter(b=>b.d!=null && b.ini && b.fim);
+  const W = 500, X0 = 18, HH = 33, P = 43, BH = 26, v = B.filter(b=>b.d!=null && b.ini && b.fim);
   if(!v.length) return '';
-  const t0 = Math.floor(Math.min(...v.map(b=>toMin(b.ini)))/60)*60, t1 = Math.ceil(Math.max(...v.map(b=>toMin(b.ini)+b.d))/60)*60, k = (W-X0*2)/Math.max(60,t1-t0), H = HH + B.length*P;
+  const ini0 = Math.min(...v.map(b=>toMin(b.ini))), fim0 = Math.max(...v.map(b=>toMin(b.ini)+b.d));
+  const t0 = Math.floor(ini0/60)*60, t1 = Math.ceil(fim0/60)*60, k = (W-X0*2)/Math.max(60,t1-t0), H = HH + B.length*P;
   const X = m => X0 + (m-t0)*k, COR = {P:'#276342',S:'#faac3d',N:'#b42318'};
   let grade = '', ticks = '';
   for(let m=t0+30; m<t1; m+=60) grade += `<line x1="${X(m)}" x2="${X(m)}" y1="${HH-3}" y2="${H}" class="gt-g m"/>`;
-  for(let m=t0; m<=t1; m+=60){ const x = X(m); grade += `<line x1="${x}" x2="${x}" y1="${HH-3}" y2="${H}" class="gt-g"/>`; ticks += `<text x="${x}" y="19" text-anchor="middle" class="gt-t">${String(Math.floor(m/60)%24).padStart(2,'0')}h</text>`; }
+  for(let m=t0; m<=t1; m+=60){ const x = X(m); grade += `<line x1="${x}" x2="${x}" y1="${HH-3}" y2="${H}" class="gt-g"/>`; ticks += `<text x="${x}" y="25" text-anchor="middle" class="gt-t">${String(Math.floor(m/60)%24).padStart(2,'0')}h</text>`; }
   const faixas = B.map((b,i)=>`<rect x="0" y="${HH+i*P}" width="${W}" height="${P-3}" class="gt-l ${i%2?'z':''}"/>`).join('');
-  const pos = Object.fromEntries(B.filter(b=>b.d!=null && b.ini && b.fim).map(b => [b.i, { x:X(toMin(b.ini)), w:Math.max(3,b.d*k), y:HH+b.i*P+(P-3-BH)/2 }]));
-  const setas = B.map(b => { const a = pos[b.i-1], c = pos[b.i]; if(!a || !c) return ''; const xe = a.x+a.w, y1 = a.y+BH/2, ok = !b.aviso;
-    return `<path d="M${xe} ${y1} H${xe+5} V${c.y-4} H${c.x+4} V${c.y-.5}" class="gt-s ${ok?'':'x'}" marker-end="url(#gt-ar${ok?'':'x'})"><title>${b.i}ª → ${b.i+1}ª etapa${ok?'':' — '+esc(b.aviso)}</title></path>`; }).join('');
-  const bars = B.map(b => { const q = pos[b.i]; if(!q) return ''; const lab = q.w>46 ? fmtHM(b.d) : '', nm = String(b.nome).length*6.2+60 <= q.w ? b.nome+' · ' : '', cor = b.g==='S' ? '#3a2a00' : '#fff';
-    return `<g class="gt-bar" data-i="${b.i}"><rect x="${q.x}" y="${q.y}" width="${q.w}" height="${BH}" rx="3" fill="${COR[b.g]||COR.P}" class="gt-b" data-i="${b.i}"><title>${esc((b.i+1)+'. '+b.nome+' · '+b.ini+'–'+b.fim+' · '+fmtHM(b.d)+' (arraste as bordas para ajustar)')}</title></rect>${lab?`<text x="${q.x+q.w/2}" y="${q.y+BH/2+4}" text-anchor="middle" class="gt-n" fill="${cor}">${esc(nm)}${lab}</text>`:''}<rect x="${q.x-3}" y="${q.y}" width="7" height="${BH}" class="gt-al" data-i="${b.i}" data-e="ini"/><rect x="${q.x+q.w-4}" y="${q.y}" width="7" height="${BH}" class="gt-al" data-i="${b.i}" data-e="fim"/></g>`; }).join('');
-  return `<div class="rot-gantt" aria-label="Gantt da rotina"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" data-t0="${t0}" data-k="${k}" data-x0="${X0}"><defs><marker id="gt-ar" viewBox="0 0 8 8" refX="4" refY="7" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L4 7 L8 0 Z" fill="#5d625a"/></marker><marker id="gt-arx" viewBox="0 0 8 8" refX="4" refY="7" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L4 7 L8 0 Z" fill="#b42318"/></marker></defs>
-    <rect x="0" y="0" width="${W}" height="${HH-3}" class="gt-h"/>${faixas}${grade}${ticks}${setas}${bars}</svg>
-    <div class="rot-leg"><span><i class="gP"></i>Produtivo</span><span><i class="gS"></i>Apoio / deslocamento</span><span><i class="gN"></i>Pessoal / parada</span><span><b>↳</b> predecessora → sucessora</span><span><b>↔</b> arraste a borda da barra para ajustar o horário</span></div></div>`;
+  const pos = Object.fromEntries(v.map(b => [b.i, { x:X(toMin(b.ini)), w:Math.max(3,b.d*k), y:HH+b.i*P+(P-3-BH)/2 }]));
+  const jornada = `<rect x="${X(ini0)}" y="4" width="${X(fim0)-X(ini0)}" height="4" rx="2" class="gt-jb"><title>Jornada ${minT(ini0)}–${minT(fim0)} · ${fmtHM(fim0-ini0)}</title></rect>`;
+  /* predecessora → sucessora: sai de baixo do fim da barra, desce pelo vão entre as linhas e entra pelo topo da sucessora */
+  const setas = B.map(b => { const a = pos[b.i-1], c = pos[b.i]; if(!a || !c) return ''; const ok = !b.aviso, x1 = Math.max(a.x+2, a.x+a.w-3), x2 = Math.min(c.x+c.w-2, c.x+3), y1 = a.y+BH, y2 = c.y, ym = (y1+y2)/2;
+    return `<path d="M${x1} ${y1} V${ym} H${x2} V${y2-1}" class="gt-s ${ok?'':'x'}" marker-end="url(#gt-ar${ok?'':'x'})"><title>${b.i}ª → ${b.i+1}ª etapa${ok?'':' — '+esc(b.aviso)}</title></path>`; }).join('');
+  const bars = v.map(b => { const q = pos[b.i], dur = fmtHM(b.d), cor = b.g==='S' ? '#3a2a00' : '#fff', nomeW = String(b.nome).length*5.6, cabeNome = nomeW+dur.length*6+22 <= q.w, cabeDur = dur.length*6+10 <= q.w;
+    const txt = cabeNome ? `<text x="${q.x+7}" y="${q.y+BH/2+4}" class="gt-n" fill="${cor}">${esc(b.nome)}</text><text x="${q.x+q.w-6}" y="${q.y+BH/2+4}" text-anchor="end" class="gt-n" fill="${cor}">${dur}</text>`
+      : cabeDur ? `<text x="${q.x+q.w/2}" y="${q.y+BH/2+4}" text-anchor="middle" class="gt-n" fill="${cor}">${dur}</text>`
+      : `<text x="${q.x+q.w+5}" y="${q.y+BH/2+4}" class="gt-n fora">${dur}</text>`;
+    return `<g class="gt-bar" data-i="${b.i}"><rect x="${q.x}" y="${q.y}" width="${q.w}" height="${BH}" rx="4" fill="${COR[b.g]||COR.P}" class="gt-b" data-i="${b.i}"><title>${esc((b.i+1)+'. '+b.nome+' · '+b.ini+'–'+b.fim+' · '+dur+(b.rem?'':' · não remunerada')+' (arraste as bordas para ajustar)')}</title></rect>${b.rem?'':`<rect x="${q.x}" y="${q.y}" width="${q.w}" height="${BH}" rx="4" fill="url(#gt-hach)" class="gt-hach"/>`}${txt}<rect x="${q.x-3}" y="${q.y}" width="7" height="${BH}" class="gt-al" data-i="${b.i}" data-e="ini"/><rect x="${q.x+q.w-4}" y="${q.y}" width="7" height="${BH}" class="gt-al" data-i="${b.i}" data-e="fim"/></g>`; }).join('');
+  return `<div class="rot-gantt" aria-label="Gantt da rotina"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" data-t0="${t0}" data-k="${k}" data-x0="${X0}"><defs>
+      <marker id="gt-ar" viewBox="0 0 7 7" refX="6.5" refY="3.5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#4b5149"/></marker>
+      <marker id="gt-arx" viewBox="0 0 7 7" refX="6.5" refY="3.5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#b42318"/></marker>
+      <pattern id="gt-hach" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(255,255,255,.5)" stroke-width="2.4"/></pattern></defs>
+    <rect x="0" y="0" width="${W}" height="${HH-3}" class="gt-h"/>${faixas}${grade}${ticks}${jornada}${setas}${bars}</svg>
+    <div class="rot-leg"><span><i class="gP"></i>Produtivo</span><span><i class="gS"></i>Apoio / deslocamento</span><span><i class="gN"></i>Pessoal / parada</span><span><i class="gH"></i>Hachurada: não remunerada</span><span><b>Jornada ${minT(ini0)}–${minT(fim0)}</b> (faixa verde no topo)</span><span>Arraste a borda da barra para ajustar o horário</span></div></div>`;
 }
 const minT = m => String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 function rotGanttAjusta(i, borda, m){   // borda 'fim' (a sucessora emendada acompanha) ou 'ini' (a predecessora emendada acompanha)
