@@ -76,13 +76,20 @@ function Niveis({ itens, nomes, ano, dias }) {
   return <div className="hr-niveis">{ano ? <NivelDia itens={itens} ano={ano} dias={dias} /> : null}
     <div className="hr-nivel"><span>{nomes[0]}</span><div>{itens.map((it, i) => <i key={i} style={{ flex: 1 }} title={it.t}>{it.lab}</i>)}</div></div>{niveis.map((L, lv) => <div className="hr-nivel" key={lv}><span>{nomes[lv + 1]}</span><div>{L.map(c => <i key={c.k} style={{ flex: c.n }}>{c.t}</i>)}</div></div>)}</div>;
 }
+function Bt({ k, cls, vis, setVis, children }) {
+  return <button type="button" className="lc-b" aria-pressed={vis[k]} title={vis[k] ? 'Ocultar série' : 'Exibir série'} onClick={() => setVis(v => ({ ...v, [k]: !v[k] }))}><i className={cls} />{children}</button>;
+}
 function Evolucao({ d }) {
-  const { option, tend } = useMemo(() => evolucaoHist(d), [d]);
+  const [vis, setVis] = useState({ dia: true, mes: true, tend: true, todos: true });
+  const { option, tend } = useMemo(() => evolucaoHist(d, vis), [d, vis]);
   if (!d.itens.length) return <div className="empty">Sem dados para este filtro.</div>;
+  const filtrado = d.diasTodos && d.diasTodos.length > 1, temMes = d.itens.some(i => i.mv != null);
   return <div className="lchart">
-    <div className="lc-leg">{d.dias.length > 1 && <span><i className="lg-d" />Diário</span>}<span><i className="lg-w" />Semanal</span>
-      {tend && <span><i className="lg-t" />Tendência (regressão linear: {tend.b >= 0 ? '+' : ''}{num(tend.b * 100, 2)} p.p./semana · R² {num(tend.r2, 2)})</span>}
-      {d.itens.some(i => i.mv != null) && <span><i className="lg-m" />Média do mês</span>}</div>
+    <div className="lc-leg" role="group" aria-label="Séries do gráfico">
+      <Bt vis={vis} setVis={setVis} k="dia" cls="lg-w">{d.dias.length > 1 ? (filtrado ? 'Diário (filtro)' : 'Diário') : 'Semanal'}</Bt>
+      {filtrado && <Bt vis={vis} setVis={setVis} k="todos" cls="lg-f">Diário sem filtro</Bt>}
+      {temMes && <Bt vis={vis} setVis={setVis} k="mes" cls="lg-m">Média do mês</Bt>}
+      {tend && <Bt vis={vis} setVis={setVis} k="tend" cls="lg-t">Tendência ({tend.b >= 0 ? '+' : ''}{num(tend.b * 100, 2)} p.p./semana · R² {num(tend.r2, 2)})</Bt>}</div>
     <Chart option={option} height={226} label="Evolução das Horas Produtivas" />
     <Niveis itens={d.itens} nomes={['Semana', 'Mês', 'Ano']} ano={d.anoRef} dias={d.dias} />
   </div>;
@@ -99,12 +106,12 @@ export default function Historico({ d }) {
       <Kpi tipo="N" l="Não produtivo (11–12)" v={pct(k.np)} c={num(k.n, 0) + ' coletas'} />
       <Kpi l="Coletas" v={num(k.base, 0)} c={<span title={k.origem}>{k.periodo}</span>} />
     </div>
-    {d.abaixoKpi ? <div style={{ marginTop: 'var(--space-3)' }} dangerouslySetInnerHTML={{ __html: d.abaixoKpi }} /> : null}
     <Capitulo n="1" titulo="Para onde vai o tempo">
       <h3 className="sub">Distribuição por situação (método Solomon)</h3><div className="card"><Distribuicao d={d} /></div>
+      {d.abaixoKpi ? <div style={{ marginTop: 'var(--space-3)' }} dangerouslySetInnerHTML={{ __html: d.abaixoKpi }} /> : null}
     </Capitulo>
     <Capitulo n="2" titulo="Como evoluiu">
-      <h3 className="sub">Horas Produtivas por dia (linha fina), semana (linha) e média do mês (tracejada)</h3><div className="card"><Evolucao d={d} /></div>
+      <h3 className="sub">Horas Produtivas por dia e tendência</h3><div className="card"><Evolucao d={d} /></div>
     </Capitulo>
     <Capitulo n="3" titulo="Onde está o resultado">
       <div className="ch-g ch-rd">

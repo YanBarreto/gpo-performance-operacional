@@ -264,6 +264,12 @@ input[data-ik="minutos"][readonly]{background:var(--neutral-100);color:#0b57b0;f
 .fptoggle[aria-expanded="true"] .chev{transform:rotate(-135deg)}
 .fgrid>.fclear .btn{min-height:34px}
 .fgrid>.f.h{flex:1 1 128px;max-width:170px}
+.mesm{position:relative}.mesm-d summary,.mesm-s{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;min-height:var(--control-h,34px);padding:0 10px;border:1px solid #bcc0b9;border-radius:var(--radius-md,6px);background:#fff;color:#1f231f;font:400 13px/1.2 var(--font-sans,inherit);text-transform:none;letter-spacing:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.mesm-d summary::-webkit-details-marker{display:none}.mesm-d summary::after{content:'';margin-left:auto;flex:none;width:6px;height:6px;border:solid #4f534d;border-width:0 2px 2px 0;transform:rotate(45deg);margin-top:-3px}
+.mesm-d summary b{background:#e6efe9;color:#276342;border-radius:9px;padding:0 6px;font-size:11px}.mesm-s.off{opacity:.6;cursor:not-allowed}
+.mesm-l{position:absolute;z-index:30;left:0;right:0;margin-top:2px;background:#fff;color:#1f231f;border:1px solid #bcc0b9;border-radius:var(--radius-md,6px);box-shadow:0 6px 18px rgba(0,0,0,.18);padding:6px;display:flex;flex-direction:column;gap:1px;text-transform:none;letter-spacing:0;font:400 13px/1.2 var(--font-sans,inherit)}
+.mesm-l label{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:4px;cursor:pointer}.mesm-l label:hover{background:#eef6f1}.mesm-l input{width:auto!important;min-height:0!important;margin:0}
+.mesm-l .btn{margin-top:4px}
 .fgrid .f{font:600 11px/1.2 var(--font-sans,inherit);text-transform:uppercase;letter-spacing:.05em;color:var(--ink-muted)}
 .fgrid .f input,.fgrid .f select{min-height:34px;margin-top:3px;font-size:13px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--ink);min-width:0}
 main{flex:1;min-width:0;width:100%;max-width:none;margin:0;padding:var(--space-5) clamp(12px,1.6vw,32px) var(--space-8)}
@@ -435,6 +441,8 @@ td input,td select{min-height:24px;height:24px;padding:0 6px}
 .lc-axm{stroke:var(--amber-600,#c47f0a);stroke-width:2;stroke-linecap:square}.lc-atm{fill:var(--amber-600,#c47f0a);font-weight:400}
 .lc-dia{fill:none;stroke:var(--chart-1);stroke-opacity:.4;stroke-width:1;stroke-linejoin:round}
 .lc-leg i.lg-d{border-top:1px solid rgba(39,99,66,.5)}
+.lc-leg i.lg-f{border-top:1px solid #b4bab2}
+.lc-leg i.lg-q{height:8px;border:0;border-top:1px solid #6b7069;background:rgba(107,112,105,.25)}
 .lc-tl{fill:#0000FF;font-weight:400;paint-order:stroke;stroke:var(--surface,#fff);stroke-width:3px;stroke-linejoin:round}
 .lc-t{stroke:#0000FF;stroke-width:1.5;stroke-dasharray:1 3.5;stroke-linecap:round}
 .lc-leg i.lg-t{border-top:2px dotted #0000FF}
@@ -974,8 +982,8 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 </style>
 <script src="config.js"></script>
 <script src="gpo-supabase.js"></script>
-<script src="precisao-amostral.js"></script>
-<link rel="stylesheet" href="painel-react/painel.css?v=40">
+<script src="precisao-amostral.js?v=3"></script>
+<link rel="stylesheet" href="painel-react/painel.css?v=65">
 </head>
 <body>
 <div class="app">
@@ -994,7 +1002,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 </div></div>
 <div class="toast" id="toast" hidden role="status"></div>
 
-<script src="painel-react/painel.js?v=40"></script>
+<script src="painel-react/painel.js?v=65"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -1546,13 +1554,23 @@ function anosDisp(kind, sel){
 }
 function periodoHTML(attr, st, kind){
   return `<label class="f h">Ano<select data-${attr}="ano">${opts(anosDisp(kind,st.ano),st.ano,'Todos os anos')}</select></label>
-    <label class="f h">Mês<select data-${attr}="mes" ${st.ano?'':'disabled'}>${opts(MESES_L.map((m,i)=>({v:String(i+1).padStart(2,'0'),t:m})),st.mes,st.ano?'Todos os meses':'Escolha o ano')}</select></label>`;
+    ${mesMultiHTML(attr, st)}`;
+}
+/* mês com seleção múltipla: st.mes guarda os meses marcados separados por vírgula ('03,04,07'); vazio = todos */
+const mesesDe = st => String(st && st.mes || '').split(',').filter(Boolean);
+const mesNoFiltro = (f, iso) => { const ms = mesesDe(f); return !ms.length || ms.includes(String(iso).slice(5,7)); };
+function mesMultiHTML(attr, st){
+  const ms = mesesDe(st), nome = n => MESES_L[+n-1], txt = !st.ano ? 'Escolha o ano' : !ms.length ? 'Todos os meses' : ms.length===1 ? nome(ms[0]) : ms.map(n => nome(n).slice(0,3)).join(', ');
+  if(!st.ano) return `<div class="f h mesm"><span>Mês</span><div class="mesm-s off">${txt}</div></div>`;
+  return `<div class="f h mesm"><span>Mês</span><details class="mesm-d" ${UI.mesOpen?'open':''}><summary title="${esc(txt)}">${esc(txt)}${ms.length>1?` <b>${ms.length}</b>`:''}</summary>
+    <div class="mesm-l">${MESES_L.map((m,i) => { const v = String(i+1).padStart(2,'0'); return `<label><input type="checkbox" data-mesck="${attr}" value="${v}" ${ms.includes(v)?'checked':''}>${m}</label>`; }).join('')}
+      <button type="button" class="btn s" data-act="mes-todos" data-attr="${attr}" ${ms.length?'':'disabled'}>Todos os meses</button></div></details></div>`;
 }
 function calcPeriodo(st, key){   // converte ano/mês em intervalo de datas (de/ate) usado por todos os filtros
   if(key==='ano' && !st.ano) st.mes = '';
   if(!st.ano){ st.de = ''; st.ate = ''; return; }
-  const y = +st.ano, m = st.mes ? +st.mes : 0, p = n => String(n).padStart(2,'0');
-  if(m){ const ult = new Date(y, m, 0).getDate(); st.de = y+'-'+p(m)+'-01'; st.ate = y+'-'+p(m)+'-'+p(ult); }
+  const y = +st.ano, ms = mesesDe(st).map(Number).sort((a,b)=>a-b), m = ms[0]||0, m2 = ms[ms.length-1]||0, p = n => String(n).padStart(2,'0');   // vários meses: de/ate cobrem do primeiro ao último; o subconjunto é aplicado por mesNoFiltro
+  if(m){ const ult = new Date(y, m2, 0).getDate(); st.de = y+'-'+p(m)+'-01'; st.ate = y+'-'+p(m2)+'-'+p(ult); }
   else { st.de = y+'-01-01'; st.ate = y+'-12-31'; }
 }
 let FP = '';
@@ -2472,7 +2490,7 @@ function rotAtual(){ return S.rotinas.find(x=>x.areaId===UI.rotArea); }
    ===================================================================== */
 function vApontamentos(){ return UI.draft ? vEditor() : vListaAp(); }
 function filtAp(f, semMapa){
-  return S.apontamentos.filter(a => (semMapa||!UI.mapSel.length||UI.mapSel.includes(nm('areas',a.areaId))) && (!f.de||a.data>=f.de) && (!f.ate||a.data<=f.ate) && (!f.areaId||a.areaId===f.areaId)
+  return S.apontamentos.filter(a => (semMapa||!UI.mapSel.length||UI.mapSel.includes(nm('areas',a.areaId))) && (!f.de||a.data>=f.de) && (!f.ate||a.data<=f.ate) && mesNoFiltro(f, a.data) && (!f.areaId||a.areaId===f.areaId)
      && (!f.clienteId||a.clienteId===f.clienteId) && (!f.contratoId||a.contratoId===f.contratoId) && (!f.disciplinaId||a.disciplinaId===f.disciplinaId));
 }
 function vListaAp(){
@@ -3091,7 +3109,8 @@ function unirBases(H, A){
   ['situacao','mes','planta','hora','especialidade','amostrador','dia'].forEach(d => D[d] = (h[d]||[]).concat(A[d]));
   const doAno = r => String(r.ano)===String(anoRef);   // a evolução semanal mostra um ano por vez
   D.semana = (h.semana||[]).concat(A.semana.filter(doAno));
-  D.dh = (h.dh || !h.linhas) ? (h.dh||[]).concat(A.dh.filter(doAno)) : [];   // sem série diária da planilha, não desenha uma série diária parcial
+  const dhH = h.dh || (h.linhas && HIST.dia.key===histQS() ? HIST.dia.rows : null);
+  D.dh = (dhH || !h.linhas) ? (dhH||[]).concat(A.dh.filter(doAno)) : [];   // sem série diária da planilha, não desenha uma série diária parcial
   return D;
 }
 const origemTexto = D => D.linhas.toLocaleString('pt-BR')+' linhas da planilha + '+D.lancamentos.toLocaleString('pt-BR')+' lançamento(s) · '+fmtD(D.inicio)+' a '+fmtD(D.fim);
@@ -3099,8 +3118,9 @@ const avg = a => a.reduce((s,x)=>s+x,0)/(a.length||1);
 /* dados do Histórico para a tela em React */
 function dadosHistorico(x){
   const { D, K, ref, anoRef, nSem, sem, mesH, hojeW, diario } = x;
+  const linhasPA = Object.fromEntries(((UI.pa && UI.pa.r && UI.pa.r.linhas) || []).map(l => [l.cod, l])), erroPP = Object.fromEntries(Object.entries(linhasPA).map(([c, l]) => [c, l.erroPP]));   // precisão amostral por situação (± p.p., 95%)
   const dist = S.categorias.slice().sort((a,b)=>cmp(a.cod,b.cod)).map(c => { const p = String(c.nome).split(' – '), v = K.byCod[c.cod]||0;
-    return { cod:c.cod, g:c.grupo, fam:p.length>1 ? p[0] : '', det:p.length>1 ? p.slice(1).join(' – ') : c.nome, v, p:K.base ? v/K.base : 0 }; });
+    return { cod:c.cod, g:c.grupo, fam:p.length>1 ? p[0] : '', det:p.length>1 ? p.slice(1).join(' – ') : c.nome, v, p:K.base ? v/K.base : 0, e:erroPP[c.cod] ?? null, w:linhasPA[c.cod] && linhasPA[c.cod].wilson ? linhasPA[c.cod].wilson.map(x => x/100) : null }; });
   if(K.byCod.NC) dist.push({ cod:'NC', g:'X', fam:'', det:'Não classificado', v:K.byCod.NC, p:K.byCod.NC/K.base });
   const grupo = itens => {
     const todos = itens.map(i => ({ nome:i.nome, base:i.k.base, wt:i.k.base>0 ? i.k.wt : null, util:i.k.util, g:Object.fromEntries(['P','S','N','X'].map(g => [g, i.k.base ? i.k.g[g]/i.k.base : 0])) }))
@@ -3112,7 +3132,7 @@ function dadosHistorico(x){
     return { lab:String(+k), g:semanaMes(anoRef, k), w:tem ? (kpiFrom(sem[k]).wt||0) : null, fut:!tem && (+anoRef > hojeW.y || (+anoRef === hojeW.y && +k > hojeW.w)), t:'Semana '+k, mk, mv:mesH[mk] ? kpiFrom(mesH[mk]).wt : null, mt:'Média de '+mk.slice(5)+'/'+mk.slice(0,4) }; });
   return { ref, cores:GCOR, nomesGrupo:GRUPOS, grupos:GRUPOS,
     kpi:{ wt:K.wt, util:K.util, sup:K.sup, np:K.np, s:K.g.S, n:K.g.N, base:K.base, periodo:'planilha '+fmtN(D.coletasPlanilha,0)+' · app '+fmtN(D.coletasApp,0), origem:origemTexto(D) },
-    dist, itens, dias:diario, anoRef, areas:grupo(x.itAreas), disciplinas:grupo(x.itDisc) };
+    dist, itens, dias:diario, diasTodos:x.diarioTodos || [], anoRef, areas:grupo(x.itAreas), disciplinas:grupo(x.itDisc) };
 }
 /* =====================================================================
    VIEW: CRITÉRIOS SOLOMON (parâmetros, regras e classificador)
@@ -3170,7 +3190,7 @@ function vCriterios(){
 /* =====================================================================
    HISTÓRICO (planilha importada para o banco do servidor)
    ===================================================================== */
-const HIST = { base:null, baseTried:false, dados:null, key:'', erro:'' };
+const HIST = { base:null, baseTried:false, dados:null, key:'', erro:'', dia:{ key:null, rows:[], pend:null }, diaB:{ key:null, rows:[], pend:null } };   // dia: série diária buscada data a data enquanto resumo_hist não devolve 'dh'
 /* ----- planilha local como banco do histórico (File System Access + SheetJS; lê direto do .xlsx do computador) ----- */
 const PLN = { h:null, rows:null, nome:'', quando:'', erro:'', busy:false, perm:false };
 const histOn = () => !!(PLN.rows || SRV.url);
@@ -3214,7 +3234,7 @@ async function plnRestaurar(){   // ao abrir o app: reabre a planilha vinculada 
 async function plnDesvincular(){ PLN.h = null; PLN.rows = null; PLN.nome = ''; PLN.erro = ''; await fsPut(null); HIST.base = null; HIST.baseTried = false; HIST.dados = null; HIST.key = ''; HEAT.key = ''; HEAT.data = null; render(); }
 function resumoLocal(qs){
   const p = new URLSearchParams(qs), pl = p.getAll('planta').filter(Boolean), de = p.get('de'), ate = p.get('ate'), es = p.get('especialidade'), am = p.get('amostrador');
-  const R = PLN.rows, F = R.filter(r => (!pl.length||pl.includes(r.planta)) && (!de||r.data_iso>=de) && (!ate||r.data_iso<=ate) && (!es||r.especialidade===es) && (!am||r.amostrador===am));
+  const R = PLN.rows, F = R.filter(r => (!pl.length||pl.includes(r.planta)) && (!de||r.data_iso>=de) && (!ate||r.data_iso<=ate) && mesNoFiltro({ mes:p.get('mes') }, r.data_iso) && (!es||r.especialidade===es) && (!am||r.amostrador===am));
   const out = { linhas:F.length, pessoas:F.reduce((s,r)=>s+r.q,0), inicio:null, fim:null };
   F.forEach(r => { if(out.inicio===null||r.data_iso<out.inicio) out.inicio = r.data_iso; if(out.fim===null||r.data_iso>out.fim) out.fim = r.data_iso; });
   const dims = { situacao:r=>r.cod, mes:r=>r.data_iso.slice(0,7), semana:r=>r.semana, planta:r=>r.planta, hora:r=>r.hora, especialidade:r=>r.especialidade, amostrador:r=>r.amostrador, dia:r=>r.dia, dh:r=>r.data_iso+'|'+r.hora };
@@ -3223,17 +3243,46 @@ function resumoLocal(qs){
   out.opcoes = { plantas:dist(r=>r.planta), especialidades:dist(r=>r.especialidade), amostradores:dist(r=>r.amostrador) };
   return out;
 }
+/* soma resumos de vários pedidos (um por mês marcado): contagens por chave+situação */
+function somarResumos(L){
+  const out = { linhas:0, pessoas:0, inicio:null, fim:null, opcoes:(L[0]||{}).opcoes };
+  L.forEach(r => { out.linhas += r.linhas||0; out.pessoas += r.pessoas||0; if(r.inicio && (!out.inicio || r.inicio<out.inicio)) out.inicio = r.inicio; if(r.fim && (!out.fim || r.fim>out.fim)) out.fim = r.fim; });
+  ['situacao','mes','semana','planta','hora','especialidade','amostrador','dia','dh'].forEach(d => { const m = new Map();
+    L.forEach(r => (r[d]||[]).forEach(x => { const kk = JSON.stringify([x.k, x.cod]), o = m.get(kk); if(o) o.q += x.q; else m.set(kk, { k:x.k, cod:x.cod, q:x.q }); }));
+    if(L.some(r => r[d])) out[d] = Array.from(m.values()); });
+  return out;
+}
 const histFetch = qs => { if(PLN.rows) return Promise.resolve(resumoLocal(qs||'')); const q = new URLSearchParams(qs||''), pl = q.getAll('planta').filter(Boolean);
+  const ms = mesesDe({ mes:q.get('mes') }), ano = (q.get('de')||'').slice(0,4);
+  if(ms.length > 1 && ano){ const p2 = n => String(n).padStart(2,'0');
+    return Promise.all(ms.map(m => { const q2 = new URLSearchParams(qs); q2.set('de', ano+'-'+m+'-01'); q2.set('ate', ano+'-'+m+'-'+p2(new Date(+ano, +m, 0).getDate())); q2.set('mes', m); return histFetch(q2.toString()); })).then(somarResumos); }
   return GPO.rpc('resumo_hist',{p_plantas:pl.length?pl:null, p_de:q.get('de')||null, p_ate:q.get('ate')||null, p_especialidade:q.get('especialidade')||null, p_amostrador:q.get('amostrador')||null}); };
 const histQS = () => { const p = []; Object.entries(UI.hf).forEach(([k,v]) => { if(v && k!=='planta') p.push(k+'='+encodeURIComponent(v)); });
   (UI.hf.planta ? [UI.hf.planta] : UI.mapSel.map(n => nomeComoHist(n,'plantas'))).forEach(n => p.push('planta='+encodeURIComponent(n))); return p.join('&'); };
 async function carregarHist(force){
   if(!histOn()) return; const qs = histQS();
   if(!force && ((HIST.key===qs && (HIST.dados || HIST.erro)) || HIST.pend===qs)) return;
+  if(force){ HIST.dia = { key:null, rows:[], pend:null }; HIST.diaB = { key:null, rows:[], pend:null }; }
   HIST.pend = qs; const fonte = PLN.rows;
   try { const d = await histFetch(qs); if(HIST.pend!==qs) return; if(PLN.rows!==fonte){ HIST.pend = null; return carregarHist(force); } HIST.erro=''; HIST.dados = d; HIST.key = qs; if(!qs) HIST.base = d; }
   catch(e){ if(HIST.pend!==qs) return; HIST.erro = e.status===401 ? 'Código de acesso inválido.' : 'Servidor inacessível. Verifique a conexão.'; HIST.key = qs; HIST.dados = null; }
   HIST.pend = null;
+  if(UI.view==='painel' && podeRedesenhar()) render();
+}
+/* série diária: enquanto o banco não devolve 'dh', pede o resumo de cada data (de = ate) com 6 pedidos em paralelo e guarda por filtro */
+async function carregarDias(H, qs = histQS(), slot = 'dia'){   // slot 'diaB': série diária sem filtro, para esmaecer ao fundo quando há filtro
+  const I = HIST[slot];
+  if(I.key===qs || I.pend===qs || !H || H.dh || !H.linhas || PLN.rows || !H.inicio || !H.fim) return;
+  I.pend = qs;
+  const ano = UI.hf.ano || String(H.fim).slice(0,4), a = H.inicio > ano+'-01-01' ? H.inicio : ano+'-01-01', z = H.fim < ano+'-12-31' ? H.fim : ano+'-12-31', dias = [];
+  const msq = mesesDe({ mes:new URLSearchParams(qs).get('mes') });
+  for(let t = Date.parse(a+'T00:00:00Z'); t <= Date.parse(z+'T00:00:00Z'); t += 864e5){ const iso = new Date(t).toISOString().slice(0,10); if(!msq.length || msq.includes(iso.slice(5,7))) dias.push(iso); }
+  const rows = []; let i = 0;
+  const worker = async () => { while(i < dias.length && I.pend===qs){ const d = dias[i++], q = new URLSearchParams(qs); q.delete('mes'); q.set('de', d); q.set('ate', d);
+    try { const r = await histFetch(q.toString()); (r.situacao||[]).forEach(x => rows.push({ k:d, cod:x.cod, q:x.q })); } catch(e){} } };
+  await Promise.all(Array.from({ length:6 }, worker));
+  if(I.pend!==qs) return;
+  HIST[slot] = { key:qs, rows, pend:null };
   if(UI.view==='painel' && podeRedesenhar()) render();
 }
 async function carregarHistBase(){
@@ -3263,7 +3312,7 @@ function precisaoPainel(H, A, D){
   const aviso = app > 0 ? (app/(plan+app) < .001 ? 'Menos de 0,1%' : fmtP(app/(plan+app)))+' das coletas são tempo cronometrado no aplicativo, convertido em equivalentes ('+minPorColeta()+' min de uma pessoa = 1 coleta), e não observações instantâneas. A margem real pode ser maior que a mostrada.' : '';
   UI.pa = { r, origem, aviso };
   const curto = app > 0 ? 'Inclui '+(app/(plan+app) < .001 ? 'menos de 0,1%' : fmtP(app/(plan+app)))+' de tempo do aplicativo convertido em coletas. A margem real pode ser maior.' : '';
-  return P.card(r, { nomes:nomesSituacao(), origem, aviso, curto, acoes:'<button type="button" class="btn s" data-act="exp-precisao">Exportar precisão (CSV)</button>' });
+  return P.card(r, { painel:true, nomes:nomesSituacao(), origem, aviso, curto, acoes:'<button type="button" class="btn s" data-act="exp-precisao">Exportar precisão (CSV)</button>' });
 }
 function blocoResultados(){
   const soApp = !!(UI.f.clienteId || UI.f.contratoId), usaHist = histOn() && !soApp;
@@ -3274,6 +3323,7 @@ function blocoResultados(){
     H = HIST.dados;
     if(!H) aviso = `<div class="banner">${esc(HIST.erro)} Mostrando somente os lançamentos do aplicativo. <button type="button" class="btn s" data-act="hist-retry">Tentar novamente</button></div>`;
   } else if(soApp) aviso = '<div class="banner">A planilha do histórico não tem filtro por Cliente ou Contrato: com ele ativo, aparecem somente os lançamentos do aplicativo.</div>';
+  if(H){ carregarDias(H); if(histQS() && HIST.base) carregarDias(HIST.base, '', 'diaB'); }
   const A = appComoHist(filtAp(UI.f)), D = unirBases(H, A);
   if(!soApp && avisoPlanilha()) aviso += '<div class="banner">'+avisoPlanilha()+'</div>';
   const head = aviso, precisao = precisaoPainel(H, A, D);
@@ -3299,8 +3349,10 @@ function blocoResultados(){
   const hojeISO = (() => { const t = new Date(); return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); })();
   const hojeW = isoWeek(hojeISO), nSem = isoWeek(anoRef+'-12-28').w, sMin = sKeys.length ? +sKeys[0] : 1, sMax = sKeys.length ? +sKeys[sKeys.length-1] : 0;   // o eixo X cobre sempre o ano inteiro (semana 1 até a última)
   /* nível diário na mesma visualização: série fina por dia (sem rótulos) atrás da linha semanal, posicionada dentro da faixa da sua semana */
-  const diarioMap = {}; (D.dh || []).forEach(r => { const d = r.k.split('|')[0]; if(/^\d{4}-\d{2}-\d{2}$/.test(d)){ const o = (diarioMap[d] = diarioMap[d] || {}); o[r.cod] = (o[r.cod]||0) + r.q; } });
-  const diario = Object.keys(diarioMap).sort().map(d => { const w = isoWeek(d), dow = (new Date(d+'T00:00:00Z').getUTCDay() + 6) % 7; return (w.y === +anoRef) ? { pos:(w.w-1) + (dow+0.5)/7 - 0.5, w:kpiFrom(diarioMap[d]).wt||0, t:d.slice(8,10)+'/'+d.slice(5,7), dia:d } : null; }).filter(Boolean);
+  const serieDiaria = rows => { const m = {}; (rows || []).forEach(r => { const d = r.k.split('|')[0]; if(/^\d{4}-\d{2}-\d{2}$/.test(d)){ const o = (m[d] = m[d] || {}); o[r.cod] = (o[r.cod]||0) + r.q; } });
+    return Object.keys(m).sort().map(d => { const w = isoWeek(d), dow = (new Date(d+'T00:00:00Z').getUTCDay() + 6) % 7; return (w.y === +anoRef) ? { pos:(w.w-1) + (dow+0.5)/7 - 0.5, w:kpiFrom(m[d]).wt||0, q:Object.values(m[d]).reduce((s,v)=>s+v,0), t:d.slice(8,10)+'/'+d.slice(5,7), dia:d } : null; }).filter(Boolean); };
+  const diario = serieDiaria(D.dh);
+  const diarioTodos = histQS() && HIST.diaB.key==='' ? serieDiaria(HIST.diaB.rows) : [];   // sem filtro: aparece esmaecida atrás da série filtrada
   const cols = lineChart(comAx(Array.from({ length:nSem }, (_, i) => String(i+1)).map(k => { const mk = semanaChave(anoRef, k), tem = !!sem[k]; return { lab:String(+k), g:semanaMes(anoRef, k), w:tem ? (kpiFrom(sem[k]).wt||0) : null, fut:!tem && (+anoRef > hojeW.y || (+anoRef === hojeW.y && +k > hojeW.w)), t:'Semana '+k, mk, mv:mesH[mk] ? kpiFrom(mesH[mk]).wt : null, mt:'Média de '+mk.slice(5)+'/'+mk.slice(0,4) }; }), ['Semana','Mês','Ano']), ref, Math.max(maxV, ...diario.map(x => x.w)), undefined, undefined, diario);
   const mAg = aggHist(D.mes), plAg = aggHist(D.planta), esAg = aggHist(D.especialidade), hrAg = aggHist(D.hora);
   const lst = (m, lab) => ord(m).filter(k => k!=='null').map(k => ({ n:lab?lab(k):k, wt:kpiFrom(m[k]).wt }));
@@ -3310,7 +3362,7 @@ function blocoResultados(){
   const ins4 = melhorPior(lst(plAg), 'Por área') + ' ' + melhorPior(lst(esAg), 'Por disciplina');
   const itAreas = ord(plAg).filter(k => k!=='null').map(k => ({ nome:k, k:kpiFrom(plAg[k]) })), itDisc = ord(esAg).filter(k => k!=='null').map(k => ({ nome:k, k:kpiFrom(esAg[k]) }));
   if(window.PainelReact && PainelReact.montarHistorico){   // Histórico em React + ECharts, com os mesmos modelos; sem o arquivo, segue a versão abaixo
-    UI.hiDados = Object.assign(dadosHistorico({ D, K, ref, itAreas, itDisc, anoRef, nSem, sem, mesH, hojeW, diario }), { abaixoKpi:precisao });
+    UI.hiDados = Object.assign(dadosHistorico({ D, K, ref, itAreas, itDisc, anoRef, nSem, sem, mesH, hojeW, diario, diarioTodos }), { abaixoKpi:precisao });
     return head + '<div id="hi-slot"></div>';
   }
   return head
@@ -4347,6 +4399,7 @@ document.addEventListener('click', e => {
     case 'tree-ir': { const k=+b.dataset.k; UI.tree={node:UI.tree.path[k], path:UI.tree.path.slice(0,k)}; render(); break; }
     case 'crud-cancel': UI.crudEdit[b.dataset.n]=null; UI.crudNew=''; UI.crudPlanta=undefined; UI.crudFoto=undefined; UI.crudLogo=undefined; UI.plantaMsg=''; render(); break;
     case 'planta-modelo': plantaModelo(); break;
+    case 'mes-todos': { const st = b.dataset.attr==='apf' ? UI.apF : UI.f; st.mes = ''; UI.mesOpen = true; calcPeriodo(st,'mes'); render(); break; }
     case 'map-fclear': UI.map.ano=''; UI.map.mes=''; UI.map.de=''; UI.map.ate=''; UI.mapSel=[]; UI._ms='[]'; render(); break;
     case 'crittab': if(UI.critTab!==b.dataset.v) fecharForms(); UI.critTab = b.dataset.v; render(); break;
     /* configurações (API corporativa) e docs */
@@ -4488,6 +4541,7 @@ document.addEventListener('input', e => {
     if(eraAtivo){ const n = document.querySelector('['+attr+'="'+key+'"]'); if(n) n.focus(); }
   }, 250);
 });
+document.addEventListener('toggle', e => { if(e.target.classList && e.target.classList.contains('mesm-d')) UI.mesOpen = e.target.open; }, true);
 document.addEventListener('change', e => {
   if(e.target.dataset && e.target.dataset.psm!==undefined){ atualizaSel(); return; }
   const t = e.target, d = UI.draft;
@@ -4506,6 +4560,8 @@ document.addEventListener('change', e => {
     if(tp==='num') v = v==='' ? '' : Math.max(+t.min||0, Math.min(+t.max||1e6, +v));
     if(tp==='list'){ const L=v.split(/[,;\s]+/).map(Number).filter(n=>n>0&&n<=1440); if(!L.length){ toast('Informe ao menos um valor em minutos ou dias.'); render(); return; } v=[...new Set(L)].sort((a,b)=>a-b).join(', '); }
     c.campo = Object.assign({}, c.campo, {[k]:v}); saveCfg(); toast('Parâmetro salvo. Chega ao celular na próxima sincronização.'); render(); return; }
+  if(t.dataset.mesck){ const st = t.dataset.mesck==='apf' ? UI.apF : UI.f, set = new Set(mesesDe(st)); if(t.checked) set.add(t.value); else set.delete(t.value);
+    st.mes = Array.from(set).sort().join(','); UI.mesOpen = true; calcPeriodo(st,'mes'); render(); return; }
   if(t.dataset.pf){ if(UI.f[t.dataset.pf]===t.value) return; UI.f[t.dataset.pf]=t.value; if(t.dataset.pf==='ano'||t.dataset.pf==='mes') calcPeriodo(UI.f,t.dataset.pf); if(t.dataset.pf==='clienteId') UI.f.contratoId=''; if(t.dataset.pf==='areaId') filtroDeArea('pf',t.value); render(); return; }
   if(t.dataset.apf){ if(UI.apF[t.dataset.apf]===t.value) return; UI.apF[t.dataset.apf]=t.value; if(t.dataset.apf==='ano'||t.dataset.apf==='mes') calcPeriodo(UI.apF,t.dataset.apf); if(t.dataset.apf==='areaId') filtroDeArea('apf',t.value); render(); return; }
   if(t.dataset.mapcfg){ const k=t.dataset.mapcfg;

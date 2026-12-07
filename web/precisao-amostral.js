@@ -96,7 +96,7 @@
   /* card do indicador. o: { nomes: {cod: nome}, origem: texto, aviso: texto longo, curto: aviso em uma linha, acoes: html } */
   function card(r, o = {}) {
     const tem = r.linhas.some(l => l.k > 0);
-    return `<section class="pa" style="--pa-cor:${r.cor}" aria-label="Precisão Amostral">
+    return `<section class="pa${o.painel ? ' pa-p' : ''}" style="--pa-cor:${r.cor}" aria-label="Precisão Amostral">
   <h3><button type="button" class="pa-cab" aria-expanded="${!recolhido}"><span class="pa-tit">Precisão Amostral</span><span class="pa-res"><b>${txtMargem(r)}</b>${r.margemErroPP === null ? '' : `<span class="pa-st"><i></i>${r.status}</span>`}</span><span class="pa-acao"><span class="a">Recolher</span><span class="f">Expandir</span></span></button></h3>
   <div class="pa-tudo"${recolhido ? ' hidden' : ''}>
   <div class="pa-corpo">
@@ -171,7 +171,23 @@
 .pa-d ul{margin:0;padding:0;list-style:none}.pa-d li{display:grid;grid-template-columns:1fr auto;gap:3px 12px;align-items:center;padding:7px 0;border-bottom:1px solid #e8eae6;font-size:13px;line-height:18px}.pa-nm{min-width:0}.pa-v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pa-d li small{order:1}.pa-ic{order:1;position:relative;grid-column:1/-1;height:10px;background:#eef0ec;border-radius:2px;overflow:hidden}.pa-ic i{position:absolute;inset:0 auto 0 0;background:#a8cdb8}.pa-ic u{position:absolute;top:3px;height:4px;min-width:3px;background:#112c1e}.pa-d li small{grid-column:1/-1}
 @container (min-width:640px){.pa-d li{grid-template-columns:minmax(190px,1.1fr) minmax(120px,1fr) 110px}.pa-ic{order:0;grid-column:auto}.pa-d li small{margin-top:-2px}}
-@container (min-width:760px){.pa-base{flex-direction:row;align-items:center;justify-content:space-between;background:#f6f7f5}.pa-pe>.btn{margin:0}.pa-corpo{grid-template-columns:minmax(270px,1fr) minmax(270px,1.2fr) minmax(170px,.75fr);align-items:center;gap:20px;padding:12px 16px}.pa-isa{border-left:1px solid #d9dcd6;padding-left:20px}}`;
+@container (min-width:760px){.pa-base{flex-direction:row;align-items:center;justify-content:space-between;background:#f6f7f5}.pa-pe>.btn{margin:0}.pa-corpo{grid-template-columns:minmax(270px,1fr) minmax(270px,1.2fr) minmax(170px,.75fr);align-items:center;gap:20px;padding:12px 16px}.pa-isa{border-left:1px solid #d9dcd6;padding-left:20px}}
+@container (min-width:760px){.pa-p .pa-isa{padding-left:24px}}
+.pa-p{margin-bottom:0;border-color:#d3d8d0;border-radius:6px}
+.pa-p .pa-cab{min-height:36px;padding:4px 14px;background:#f1f5f1}.pa-p .pa-cab:hover{background:#e8efe9}.pa-p .pa-cab:focus-visible{outline:2px solid #276342;outline-offset:-2px}
+.pa-p .pa-tit{font-size:13px;letter-spacing:.01em}.pa-p .pa-acao{font-size:12px;font-weight:600}
+.pa-p .pa-tudo{border-top:1px solid #d3d8d0}
+.pa-p .pa-corpo{padding:14px 18px}
+.pa-p .pa-val>b{font-size:28px;line-height:34px;letter-spacing:-.01em}.pa-p .pa-main small{margin-top:2px;font-size:11.5px;color:#5a5f58}
+.pa-p .pa-st{padding:1px 9px;font-size:12px}
+.pa-p .pa-regua{padding-top:10px}.pa-p .pa-fx{gap:3px}.pa-p .pa-fx i{height:8px;opacity:.3}.pa-p .pa-fx .at i{opacity:1}.pa-p .pa-fx small{font-size:10.5px;color:#6b7069}
+.pa-p .pa-passo{margin-top:5px;font-size:12px;font-weight:600}
+.pa-p .pa-l{font-size:12px;color:#4f534d}.pa-p .pa-l b{font-size:14px;color:#1f231f}.pa-p .pa-bar{height:8px;margin:6px 0 4px}.pa-p .pa-isa small{font-size:11.5px;color:#5a5f58}
+.pa-p .pa-base{background:#fafbf9}.pa-p .pa-aud{padding:6px 18px;background:none;font-size:12px;line-height:18px;gap:2px 18px}.pa-p .pa-aud dt{color:#6b7069}.pa-p .pa-aud dd{font-weight:600;color:#4f534d}
+.pa-p .pa-pe{gap:6px;padding:6px 18px}.pa-p .pa-btn,.pa-p .pa-pe>.btn{min-height:28px;padding:0 11px;font-size:12px;border-radius:4px}.pa-p .pa-pe>.btn{margin:0 0 0 4px}
+.pa-p .pa-btn{border-color:#d3d8d0;font-weight:600}
+@container (max-width:759px){.pa-p .pa-pe>.btn{margin:0 0 0 auto}}
+`;
     G.document.head.appendChild(st);
   }
 
