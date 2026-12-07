@@ -1851,12 +1851,12 @@ function usuariosHTML(){
     ${L.length?'':'<p class="muted" style="padding:12px">Nenhum usuário neste filtro.</p>'}<p class="nada muted" hidden>Nada encontrado com este filtro.</p></div></div>${temPainel&&!aberto?efetivoAcessoHTML():''}`;
 }
 const CAD_MENU = [
-  ['Contrato e planta', [['estrutura','Clientes e planta'],['contratos','Contratos'],['disciplinas','Disciplinas']]],
+  ['Contrato e planta', [['contratos','Contratos'],['estrutura','Clientes e planta'],['disciplinas','Disciplinas']]],
   ['Acesso', [['usuarios','Usuários']]],
   ['App de campo', [['campo','Parâmetros do celular']]]
 ];
 function vCadastros(){
-  if(!CAD_MENU.some(g => g[1].some(i => i[0]===UI.cadTab))) UI.cadTab = 'estrutura';
+  if(!CAD_MENU.some(g => g[1].some(i => i[0]===UI.cadTab))) UI.cadTab = 'contratos';
   const qtd = t => t==='estrutura' ? S.clientes.length+S.areas.length+S.subareas.length : t==='usuarios' ? (UI.usuCarregado ? (UI.usu||[]).length+(UI.usuP||[]).length : null) : t==='campo' ? null : S[t].length;
   const item = ([t,r]) => { const n = qtd(t); return `<button type="button" data-act="cadtab" data-v="${t}" ${UI.cadTab===t?'aria-current="page"':''}><span class="mi">${icone(t)}${r}</span>${n===null?'':`<span class="n ${n?'':'zero'}">${n}</span>`}</button>`; };
   return `<div class="crumb">Parametrização › Cadastros</div><h2>Cadastros-base</h2>
