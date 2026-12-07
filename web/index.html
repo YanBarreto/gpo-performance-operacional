@@ -865,6 +865,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 .dg-fxv{right:auto;width:auto;writing-mode:vertical-rl;transform:rotate(180deg);top:0;bottom:0;left:0;padding:0 5px;border-bottom:0;border-right:2px solid #faac3d;display:flex;align-items:center;justify-content:center}
 .dg-quadro{max-height:none}#arv-slot:fullscreen{background:#f6f7f5;padding:12px;overflow:auto}
 .dg-b{padding:0 8px;gap:6px}.dg-ac button{width:18px;height:18px;font-size:11px}.dg-tipo{font-size:9px;padding:1px 4px}.dg-p{width:12px;height:12px;margin-top:-6px}.dg-pout{right:-7px}.dg-pin{left:-11px}.dg-v .dg-pout{bottom:-7px;margin-left:-6px}.dg-v .dg-pin{top:-11px;margin-left:-6px}
+.dg-b{padding:0 6px;gap:4px;border-left-width:4px}.dg-nome,.dg-edit{font-size:11px}.dg-b.l0{font-size:11px}.dg-ac button{width:16px;height:16px;font-size:10px}.dg-p{width:10px;height:10px;margin-top:-5px;border-width:2px}.dg-pout{right:-6px}.dg-pin{left:-9px}.dg-v .dg-pout{bottom:-6px;margin-left:-5px}.dg-v .dg-pin{top:-9px;margin-left:-5px}
 </style>
 <script src="config.js"></script>
 <script src="gpo-supabase.js"></script>
@@ -1832,7 +1833,7 @@ function estForm(){
     </div><div class="barra-form"><button class="btn p" data-act="crud-save" data-n="${n}">Salvar alterações</button><button class="btn" data-act="crud-cancel" data-n="${n}">Cancelar</button><span class="muted">Enter salva · Esc cancela</span></div></div>`;
 }
 /* ---------- Clientes e planta como diagrama de hierarquia: caixas ligadas por conexões (cliente › área › subárea/ativo) ---------- */
-const DG = { W:164, H:34, GX:80, GY:8, PAD:20, drag:null };
+const DG = { W:140, H:28, GX:64, GY:6, PAD:20, drag:null };
 const DG_NIV = [['clientes','Cliente'],['areas','Área'],['subareas','Subárea / ativo']];
 function dgLayout(){
   const V = UI.dgOri==='v';
