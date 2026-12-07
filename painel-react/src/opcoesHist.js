@@ -119,7 +119,7 @@ export function evolucaoHist(d) {
   const vals = (d.dias.length > 1 ? d.dias.map(x => x.w).concat((d.diasTodos || []).map(x => x.w)) : L.flatMap(i => [i.w, i.mv])).filter(v => v != null);   // com série diária, a escala vertical acompanha os dias
   let min = 0, max = Math.max(0.01, d.ref, ...vals, ...d.dias.map(x => x.w));
   if (d.dias.length > 1 && vals.length > 1) {   // eixo vertical ajustado aos dados
-    min = Math.max(0, Math.floor((Math.min(...vals, d.ref) - 0.04) * 20) / 20);
+    min = 0;   // o eixo vertical sempre parte do zero, com ou sem filtro
     max = Math.min(1, Math.ceil((Math.max(...vals, d.ref) + 0.04) * 20) / 20);
     if (max - min < 0.1) max = min + 0.1;
   }
