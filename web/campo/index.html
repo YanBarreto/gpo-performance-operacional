@@ -462,6 +462,14 @@ const SRV = Object.assign({url:'',user:'',on:false}, lsGet('kwc_srv',{}));
 SRV.url = (GPO.config.url||'').replace(/\/+$/,''); if(!GPO.logado()) SRV.on = false;   // a sessão (Supabase) é guardada por gpo-supabase.js
 const SY  = Object.assign({rev:0,outbox:[],ultimo:'',enviados:[]}, lsGet('kwc_sync',{}));
 let syncState = SRV.on ? 'off' : 'local', syncBusy = false, syncTimer = null;
+/* rede ruim (4G/satélite): falhas seguidas espaçam as tentativas (20 s, 40 s, 80 s, até 2 min) para não gastar bateria e dados;
+   ação do usuário, volta do sinal e novo registro tentam na hora */
+let syncFalhas = 0, syncProx = 0, syncMotivo = '';
+const motivoErro = e => e && e.code==='timeout' ? 'A conexão está lenta ou instável (tempo esgotado).'
+  : e && e.code==='proxy' ? 'O servidor não respondeu como esperado (HTTP '+e.status+'). Pode ser a rede ou o endereço de acesso.'
+  : e && e.status>=500 ? 'O servidor está com problema agora (HTTP '+e.status+').'
+  : e && e.status===429 ? (e.message||'Muitas tentativas. Aguarde alguns minutos.')
+  : 'Sem conexão com o servidor.';
 const saveSY = () => lsSet('kwc_sync', SY);
 function enqueue(op){
   SY.outbox = SY.outbox.filter(o => !(o.store===op.store && o.id===op.id)); SY.outbox.push(op); saveSY(); syncState='pend'; paintNet();
@@ -502,19 +510,21 @@ async function syncNow(manual){
     if(completa){ STORES.filter(n=>n!=='apontamentos').forEach(n => { const vivos = new Set(r.changes.filter(c=>c.store===n && !c.deleted && c.doc).map(c=>c.id));
       S[n].filter(x=>!vivos.has(x.id) && !naFila.has(n+'|'+x.id)).forEach(x => { removeDoc(n,x.id); mudou=true; }); }); SY.espelho = 1; }
     SY.rev = r.rev; SY.ultimo = nowHM(); saveSY();
+    syncFalhas = 0; syncProx = 0; syncMotivo = '';
     syncState = SY.outbox.length ? 'pend' : 'ok';
     if(manual) toast(SY.outbox.length ? 'Ainda há registros na fila.' : 'Tudo enviado.');
     if(mudou && !UI.sheet && !['abrir','login'].includes(UI.v) && !UI.busy) render();
     else if(mudou && UI.v==='abrir') render();
   } catch(e){
-    if(e.status===401 || e.status===403){ GPO.logout(); SRV.on=false; lsSet('kwc_srv',SRV); syncState='local'; syncBusy=false; UI.sheet=null; go('login'); toast('Sua sessão terminou: a conta foi desativada ou a senha mudou. Entre de novo.'); return; }
-    syncState = 'off'; if(manual) toast('Servidor inacessível. Seus registros estão salvos no aparelho.'); }
+    if((e.status===401 || e.status===403) && e.code!=='proxy'){ GPO.logout(); SRV.on=false; lsSet('kwc_srv',SRV); syncState='local'; syncBusy=false; UI.sheet=null; go('login'); toast('Sua sessão terminou: a conta foi desativada ou a senha mudou. Entre de novo.'); return; }
+    syncFalhas++; syncProx = Date.now() + Math.min(20000*Math.pow(2,syncFalhas-1), 120000); syncMotivo = motivoErro(e);
+    syncState = 'off'; if(manual) toast(syncMotivo+' Seus registros estão salvos no aparelho.'); }
   finally { syncBusy=false; paintNet(); if(UI.v==='sync') render(); }
 }
 function desconectar(){ GPO.logout(); SRV.on=false; lsSet('kwc_srv',SRV); syncState='local'; toast('Desconectado. Os dados continuam neste aparelho.'); render(); }
-window.addEventListener('online', () => syncNow());
+window.addEventListener('online', () => { syncProx = 0; syncNow(); });
 window.addEventListener('offline', () => { if(SRV.on){ syncState='off'; paintNet(); } });
-setInterval(() => { if(SRV.on) syncNow(); }, 20000);
+setInterval(() => { if(SRV.on && Date.now()>=syncProx) syncNow(); }, 20000);
 
 
 /* ====================== estado da interface ====================== */
@@ -556,7 +566,7 @@ function netStrip(){
     sync:['ok',I.sync,'Sincronizando…'],
     ok:['ok',I.wifi,'Conectado · tudo enviado'+(h?' às '+h:'')],
     pend:['warn',I.sync,n+' '+(n===1?'registro aguardando':'registros aguardando')+' envio'],
-    off:['warn',I.nowifi,'Sem sinal · '+(n? n+' '+(n===1?'registro aguardando':'registros aguardando')+' envio':'salvando no aparelho')],
+    off:['warn',I.nowifi,(navigator.onLine ? 'Conexão instável · ' : 'Sem sinal · ')+(n? n+' '+(n===1?'registro aguardando':'registros aguardando')+' envio':'salvando no aparelho')],
     auth:['err',I.nowifi,'Código de acesso inválido · toque para corrigir'] }[syncState] || ['neu','',''];
   return `<button class="net ${T[0]}" data-act="go" data-v="sync">${T[1]}<span>${T[2]}</span></button>`;
 }
@@ -882,7 +892,7 @@ async function login(mat, pwd, manter){
     go('inicio');
   } catch(e){
     if(e.status===401){ GPO.logout(); toast('Matrícula ou senha inválida, ou conta sem acesso. Peça o cadastro ao Planejamento.'); }
-    else toast('Não foi possível falar com o servidor. No primeiro acesso é preciso ter sinal.');
+    else toast(motivoErro(e)+' No primeiro acesso é preciso ter sinal; tente de novo em instantes.');
   }
   finally { UI.busy=false; const b2 = document.querySelector('#f-login button[type=submit]'); if(b2){ b2.disabled=false; b2.textContent='Entrar'; } }
 }
@@ -1211,7 +1221,7 @@ async function carregaHistCampo(forca){
   if(!forca && HC.tentou && Date.now()-HC.tentou < 3*60e3) return;   // falhou há pouco: não insiste a cada desenho da tela
   HC.pend = true; HC.tentou = Date.now();
   try { const d = await GPO.rpc('resumo_hist_campo'); if(d && Array.isArray(d.itens)){ HC.d = Object.assign({t:Date.now()}, d); lsSet('kwc_hist', HC.d); HC.erro = ''; } }
-  catch(e){ HC.erro = (e && (e.status>=400 || /resumo_hist_campo|PGRST202|schema cache/i.test(e.message||''))) ? 'indisponivel' : 'falha';   // função ainda não aplicada no banco: some em silêncio }
+  catch(e){ HC.erro = (e && (e.status>=400 || /resumo_hist_campo|PGRST202|schema cache/i.test(e.message||''))) ? 'indisponivel' : 'falha'; }   /* função ainda não aplicada no banco: some em silêncio */
   finally { HC.pend = false; if(UI.v==='ind' && !UI.sheet && !UI.busy) render(); }
 }
 function placarHist(G){
@@ -1315,7 +1325,7 @@ function vSync(){
   const n = SY.outbox.length;
   const msg = syncState==='local' ? `<div class="note warn">${I.warn}<span><b>Servidor não conectado.</b> Os dados ficam só neste aparelho.</span></div>`
     : syncState==='auth' ? `<div class="note err">${I.bad}<span><b>Código de acesso inválido.</b> Confira o código e conecte de novo.</span></div>`
-    : (syncState==='off'||!navigator.onLine) ? `<div class="note warn">${I.nowifi}<span><b>Sem sinal.</b> ${n? n+' '+(n===1?'registro está salvo':'registros estão salvos')+' no aparelho e '+(n===1?'segue':'seguem')+' sozinhos quando a conexão voltar.':'Tudo o que você apontar fica salvo no aparelho.'} Você pode continuar apontando.</span></div>`
+    : (syncState==='off'||!navigator.onLine) ? `<div class="note warn">${I.nowifi}<span><b>${navigator.onLine?'Não foi possível sincronizar.':'Sem sinal.'}</b> ${navigator.onLine&&syncMotivo?esc(syncMotivo)+' ':''}${n? n+' '+(n===1?'registro está salvo':'registros estão salvos')+' no aparelho e '+(n===1?'segue':'seguem')+' sozinhos quando a conexão voltar.':'Tudo o que você apontar fica salvo no aparelho.'} Você pode continuar apontando.</span></div>`
     : `<div class="note ok">${I.okw}<span>${n?n+' na fila de envio.':'Tudo enviado'+(SY.ultimo?' às '+SY.ultimo:'')+'.'}</span></div>`;
   const fila = SY.outbox.map(o=>`<div class="row"><span class="col"><span class="rn" style="display:block">${esc(o.rot||o.store)}</span><span class="rs" style="display:block">Salvo neste aparelho</span></span><span class="tag S">Pendente</span></div>`).join('');
   const env = SY.enviados.map(o=>`<div class="row"><span class="col"><span class="rn" style="display:block">${esc(o.rot)}</span><span class="rs" style="display:block">Enviado às ${esc(o.hora)}</span></span><span class="tag P">${sv('<path d="M5 12.5l4.5 4.5L19 7"/>',12,'currentColor',3.5)}Enviado</span></div>`).join('');

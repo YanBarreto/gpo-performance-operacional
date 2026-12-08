@@ -1246,8 +1246,7 @@ function mostrarGate(msg){
       const GL = { senha:'A', ldap:'R', email_codigo:'@', entra_id:MS };
       const ops = API.provedores.map(p => `<button class="gate-op ${p.ordem===1?'pri':''}" type="button" data-prov="${p.tipo}" ${p.habilitado?'':'disabled'}>
           <span class="gi">${GL[p.tipo]||'·'}</span><span><b>${esc(p.rotulo)}</b><small>${p.habilitado ? (SUB[p.tipo]||'') : 'Não habilitado'}</small></span></button>`).join('');
-      return `<p class="muted" style="margin:0">Escolha como entrar.</p>${ops}
-        <button class="btn" type="button" data-prov="supabase" style="align-self:flex-start">Entrar por matrícula (modo direto)</button>`;
+      return `<p class="muted" style="margin:0">Escolha como entrar.</p>${ops}`;
     },
     senha: () => `${volta}<p class="muted" style="margin:0"><b>Senha do administrador</b> — conta local do sistema.</p>
       <form id="gate-form"><label class="f">Usuário<input id="gate-u" value="admin" autocomplete="username" autocapitalize="off"></label>

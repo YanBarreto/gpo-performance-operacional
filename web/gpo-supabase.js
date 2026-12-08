@@ -17,11 +17,38 @@
   const base = () => String(C.url || '').replace(/\/+$/, '');
   const emailDe = mat => String(mat || '').trim().toLowerCase() + '@' + DOM;
 
+  /* Pedido com limite de tempo, pensado para 4G/satélite (latência alta, perda de pacote, CGNAT):
+     - ESPERA: tempo máximo SEM receber nenhum byte (cabeçalhos ou corpo). Cada pedaço recebido reinicia a contagem,
+       então um download lento mas vivo não é cortado; uma conexão "meio aberta" (que nunca responde) é.
+     - TETO: limite absoluto de um pedido, para não ficar preso num fio de dados.
+     Sem isso o fetch pode ficar pendurado por minutos e o app fica em "Sincronizando…" sem tentar de novo.
+     Falhas viram erro com `code`: 'timeout' (tempo esgotado) ou 'rede' (nem chegou ao servidor). */
+  const ESPERA = 30000, TETO = 180000;
+  async function pedir(url, opt, espera) {
+    const ctl = new AbortController(); let motivo = null, t;
+    const rearma = () => { clearTimeout(t); t = setTimeout(() => { motivo = 'timeout'; ctl.abort(); }, espera || ESPERA); };
+    const teto = setTimeout(() => { motivo = 'timeout'; ctl.abort(); }, TETO);
+    rearma();
+    try {
+      const r = await fetch(url, Object.assign({}, opt, { signal: ctl.signal }));
+      let txt = '';
+      if (r.body && r.body.getReader) {
+        const rd = r.body.getReader(), dec = new TextDecoder();
+        for (;;) { const { done, value } = await rd.read(); if (done) break; rearma(); txt += dec.decode(value, { stream: true }); }
+        txt += dec.decode();
+      } else txt = await r.text();
+      return { r, txt };
+    } catch (e) {
+      throw motivo ? erro('tempo esgotado: a conexão está lenta ou instável', 0, 'timeout')
+                   : erro('sem conexão com o servidor', 0, 'rede');
+    } finally { clearTimeout(t); clearTimeout(teto); }
+  }
+  // JSON ou nada: uma página HTML/texto de um proxy (NPM, operadora, portal cativo) não é resposta da API
+  const lerJson = txt => { try { return { j: txt ? JSON.parse(txt) : null, json: true }; } catch (e) { return { j: { message: txt }, json: false }; } };
+
   async function http(path, opt) {
-    let r;
-    try { r = await fetch(base() + path, opt); }
-    catch (e) { throw erro('sem conexão com o servidor', 0); }
-    let j = null; const txt = await r.text(); try { j = txt ? JSON.parse(txt) : null; } catch (e) { j = { message: txt }; }
+    const { r, txt } = await pedir(base() + path, opt);
+    const { j } = lerJson(txt);
     if (!r.ok) {
       const msg = (j && (j.message || j.msg || j.error_description || j.error || j.erro)) || ('HTTP ' + r.status);
       throw erro(msg, r.status, j && j.code);
@@ -31,11 +58,11 @@
 
   /* chamadas pela API corporativa (cookie HttpOnly; nada do Supabase no navegador) */
   async function apiHttp(path, opt) {
-    let r;
-    try { r = await fetch('/api/v1' + path, Object.assign({ credentials: 'same-origin' }, opt)); }
-    catch (e) { throw erro('sem conexão com o servidor', 0); }
-    let j = null; const txt = await r.text(); try { j = txt ? JSON.parse(txt) : null; } catch (e) { j = { message: txt }; }
+    const { r, txt } = await pedir('/api/v1' + path, Object.assign({ credentials: 'same-origin' }, opt));
+    const { j, json } = lerJson(txt);
     if (!r.ok) {
+      // erro que NÃO veio da API (HTML de proxy/WAF/operadora): não é sessão encerrada nem conta bloqueada
+      if (!json) throw erro('o servidor não respondeu como esperado (HTTP ' + r.status + ')', r.status, 'proxy');
       if (r.status === 401) salvar(null);                       // sessão do sistema acabou
       const d0 = j && (j.detail || j.message || j.erro);
       const msg = (Array.isArray(d0) ? d0.map(x => ((x && x.loc || []).filter(p => p !== 'body' && p !== 'query' && p !== 'path').join('.') ? (x.loc.filter(p => p !== 'body' && p !== 'query' && p !== 'path').join('.') + ': ') : '') + ((x && x.msg) || 'valor inválido')).join(' · ') : (d0 && typeof d0 === 'object' ? (d0.message || JSON.stringify(d0)) : d0)) || ('HTTP ' + r.status);
@@ -153,6 +180,7 @@
     login, trocarSenha,
     // sessão de operador (campo) encerra em /campo/sair; a de administrador (sem a marca campo) em /auth/sair
     logout: () => { if (C.modoApi) apiHttp(sess && sess.viaApi && !sess.campo ? '/auth/sair' : '/campo/sair', { method: 'POST' }).catch(() => {}); salvar(null); },
-    rpc, fn, tabela, todas
+    rpc, fn, tabela, todas,
+    pedir   // exposto para os testes de rede lenta
   };
 })();

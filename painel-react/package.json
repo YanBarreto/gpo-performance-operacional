@@ -5,8 +5,7 @@
   "scripts": {
     "build": "vite build",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run tests/unit",
-    "e2e": "playwright test"
+    "test": "vitest run tests/unit"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
