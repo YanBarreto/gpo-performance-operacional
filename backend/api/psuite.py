@@ -775,7 +775,11 @@ def acesso(dados: PedidoAcesso, request: Request):
         desligado = _supabase_desligado(con)
         if desligado:
             perfis = {c["matricula"].lower(): c for c in contas.listar_perfis(con)}
-            dominio = (_conexao_supabase(con).get("email_dominio") if con else None) or "gpo.kwbrasil.com.br"
+            dominio = "gpo.kwbrasil.com.br"   # Supabase desligado: não exige conexão ativa só para ler o domínio
+            try:
+                dominio = _conexao_supabase(con).get("email_dominio") or dominio
+            except HTTPException:
+                pass
         else:
             parametros_sb = _conexao_supabase(con)
             perfis = {c["matricula"].lower(): c for c in _listar_perfis(parametros_sb)}

@@ -2,26 +2,24 @@
 
 App de campo + banco de dados compartilhado para registrar a **rotina diária por área**, os **impactos** sofridos em cada etapa e classificar o tempo nas 12 situações do **método Solomon**. A planilha de amostragem de 2026 está no banco como **histórico**.
 
-## Estrutura (Supabase + GitHub)
+## Estrutura
 
-Banco e login no **Supabase**; painel e app de campo publicados como site no **GitHub Pages**. Passo a passo em **`DEPLOY.md`**.
+Tudo roda no servidor da empresa (Docker, atrás do NPM): nginx serve o painel e o app de campo, a API (FastAPI) grava no **PostgreSQL local**. Passo a passo em **`DEPLOY.md`**. O que era do Supabase e do GitHub Pages está em **`obsoleto/`**.
 
 | Pasta / arquivo | Função |
 |---|---|
 | `web/index.html` | Painel (administradores): Painel de resultados (base única, com o mapa de calor ao lado), apontamentos, rotinas, cadastros, critérios Solomon e dados/backup. Entrada por matrícula e senha de administrador |
 | `web/campo/` | App de campo (operadores), instalável no celular. Entrada por matrícula e senha |
-| `web/gpo-supabase.js`, `web/config.js` | Conexão com o Supabase (a chave `anon` é pública; as regras do banco protegem os dados) |
-| `supabase/migrations/` | Tabelas, regras de acesso (RLS) e funções do banco |
-| `supabase/functions/admin-usuarios/` | Função que o painel usa para criar/desativar contas |
-| `scripts/` | `criar_admin.mjs` (1º administrador), `migrar_para_supabase.py` (banco antigo → Supabase), `importar_historico.py` (planilha → histórico) |
+| `web/gpo-supabase.js`, `web/config.js` | Cliente HTTP da API corporativa (login, RPC, timeouts e erros com causa). O nome do arquivo é histórico |
+| `supabase/migrations/` | Tabelas, regras de acesso e funções do banco (aplicadas pelo Docker na 1ª subida; o nome da pasta é histórico) |
 | `backend/api/` | API corporativa (FastAPI): login híbrido (senha local `admin`, LDAP/AD, código por e-mail, Microsoft Entra ID), usuários e perfis, Supabase pela chave secreta (service_role), cópia local dos dados, matrículas via PSuite, backup do sistema, importação da planilha legada e auditoria (schema `sistema`) |
 | `docker-compose.yml`, `docker/` | Servidor corporativo: nginx serve `web/` e faz proxy da API no mesmo endereço; Postgres local com as migrações reais, Mailpit e Adminer |
-| `tests/` | Testes das regras de acesso e simulador local do Supabase |
-| `.github/workflows/pages.yml` | Testa e publica o site a cada `push` |
+| `tests/` | Testes das regras de acesso (RLS) e da precisão amostral |
+| `obsoleto/` | Arquivos do desenho antigo (Supabase e GitHub Pages), guardados e fora de uso |
 
 ## App mobile de campo (operadores)
 
-Endereço: `https://USUARIO.github.io/REPOSITORIO/campo/` (veja `DEPLOY.md`).
+Endereço: `https://SEU-DOMINIO/campo/` (servidor corporativo; veja `DEPLOY.md`).
 
 - **Login**: só entra no app quem tem conta criada no painel, em **Cadastros › Usuários**. Cada conta é de um **apontador** (quem registra os apontamentos no celular), com matrícula e senha. O **responsável** do apontamento (líder ou encarregado da frente de serviço) vem do cadastro de Responsáveis e é escolhido em cada apontamento. Desativar a conta bloqueia o acesso na hora (o app volta ao login na próxima sincronização). O primeiro acesso precisa de internet; depois o app funciona sem sinal.
 - **Telas**: Login › Início (apontamento de hoje, pendências, meus apontamentos) · Rotina (lista de etapas) · Resumo do dia · Gantt (calendário agrupado como no painel) · Indicadores (por área, responsável ou contrato).
@@ -49,9 +47,9 @@ Endereço: `https://USUARIO.github.io/REPOSITORIO/campo/` (veja `DEPLOY.md`).
 ## Dados
 
 - **Apontamento**: data, responsável equipe, área, subárea/ativo/equipamento, cliente, contrato, disciplina, efetivo → etapas da rotina (horário real) → impactos → classificação 01–12.
-- **Banco** (Supabase, Postgres): `docs` (registros de sincronização), `fato` (uma linha por apontamento × etapa × situação × impacto), `historico` (planilha), `auditoria` (quem salvou/excluiu).
+- **Banco** (PostgreSQL local): `docs` (registros de sincronização), `fato` (uma linha por apontamento × etapa × situação × impacto), `historico` (planilha), `auditoria` (quem salvou/excluiu).
 - **Views SQL** com os 7 campos-chave: `v_apontamentos` e `v_historico`.
-- **Excel / Power BI**: conector PostgreSQL do Supabase.
+- **Excel / Power BI**: conector PostgreSQL ao banco local.
 - **Base única**: o Painel soma o histórico da planilha (pessoas observadas) e os lançamentos do aplicativo, convertidos em coletas: por padrão **1 coleta = 60 minutos de uma pessoa** (o valor muda o peso dos lançamentos no total). A planilha não tem Cliente nem Contrato: com um desses filtros ativo, aparecem só os lançamentos do aplicativo. Se a planilha cobrir os mesmos dias lançados no aplicativo, eles contam duas vezes.
 - **Backup**: o painel exporta backup JSON.
 
@@ -64,17 +62,17 @@ Endereço: `https://USUARIO.github.io/REPOSITORIO/campo/` (veja `DEPLOY.md`).
 
 ## Login corporativo, Configurações e Docs
 
-Servido pelo `docker compose` (DEPLOY.md, seção 4), o painel detecta a API corporativa e passa a oferecer o **login híbrido**: senha do administrador (conta local `admin`, hash PBKDF2), **rede corporativa (LDAP/Active Directory)**, **código por e-mail** (SMTP) e **Microsoft Entra ID** (SSO da conta corporativa). A sessão fica num cookie HttpOnly e o painel lê e grava **pela própria API**, que fala com o Supabase pela **chave secreta** (service_role) ou serve a **cópia local** (PostgreSQL), conforme a fonte escolhida em Configurações — nenhum token do Supabase chega ao navegador. As matrículas do app vêm do **PSuite** (Configurações → Matrículas); o acesso de cada pessoa ao app de campo é liberado ou revogado em **Cadastros › Usuários**. No GitHub Pages (sem API), vale o login por matrícula de sempre.
+Servido pelo `docker compose` (DEPLOY.md), o painel detecta a API corporativa e passa a oferecer o **login híbrido**: senha do administrador (conta local `admin`, hash PBKDF2), **rede corporativa (LDAP/Active Directory)**, **código por e-mail** (SMTP) e **Microsoft Entra ID** (SSO da conta corporativa). A sessão fica num cookie HttpOnly e o painel lê e grava **pela própria API**, que fala com o Supabase pela **chave secreta** (service_role) ou serve a **cópia local** (PostgreSQL), conforme a fonte escolhida em Configurações — nenhum token do Supabase chega ao navegador. As matrículas do app vêm do **PSuite** (Configurações → Matrículas); o acesso de cada pessoa ao app de campo é liberado ou revogado em **Cadastros › Usuários**. No GitHub Pages (sem API), vale o login por matrícula de sempre.
 
 Duas abas novas no painel (grupo **Sistema**):
-- **Configurações** (só administrador): liga/desliga formas de entrada, SMTP, Entra ID, LDAP, usuários e perfis, conexão Supabase, **Migração legada** (importa a planilha de amostragem para o banco pela tela, com log, resumo e histórico de execuções — transacional e idempotente por fonte) e **Auditoria**.
+- **Configurações** (só administrador): liga/desliga formas de entrada, SMTP, Entra ID, LDAP, usuários e perfis, **Migração legada** (importa a planilha de amostragem para o banco pela tela, com log, resumo e histórico de execuções — transacional e idempotente por fonte) e **Auditoria**.
 
 Perfis do login corporativo: **administrador** (painel + Configurações) e **visualizador** (só o painel) acessam o painel; **operador** não — usa o aplicativo de campo (`/campo/`), que continua aberto a todas as contas do app. A regra é aplicada no servidor (o painel só recebe a sessão do banco para administrador e visualizador).
 - **Docs**: documentação técnica integrada — arquitetura, fluxos de autenticação, dicionário de dados (com diagrama), guia de importação e manuais de operação/administração.
 
 ## Segurança
 
-Login por conta no Supabase Auth, regras de acesso no banco (operador só grava apontamentos; histórico, exportação e contas só para administradores) e HTTPS pelo GitHub Pages e pelo Supabase. No servidor corporativo: sessão em cookie HttpOnly (SameSite=Lax), senha local com PBKDF2-SHA256, segredos de integração cifrados no banco (Fernet, chave `GPO_SEGREDO`), bloqueio após 5 falhas em 5 minutos e auditoria em `sistema.auditoria`. Detalhes e chaves em `DEPLOY.md`.
+Regras de acesso aplicadas no servidor e no banco (operador só grava apontamentos; histórico, exportação e contas só para administradores) e HTTPS terminado no NPM. No servidor corporativo: sessão em cookie HttpOnly (SameSite=Lax), senha local com PBKDF2-SHA256, segredos de integração cifrados no banco (Fernet, chave `GPO_SEGREDO`), bloqueio após 5 falhas em 5 minutos e auditoria em `sistema.auditoria`. Detalhes e chaves em `DEPLOY.md`.
 
 ## Limitações conhecidas
 
