@@ -109,6 +109,63 @@ Passo a passo:
 > A documentação completa (arquitetura, fluxos de autenticação, dicionário de dados e guias)
 > fica dentro do próprio painel, na aba **Docs**.
 
+## 5. Atrás do Nginx Proxy Manager (NPM) e redes lentas (4G, satélite/Starlink, CGNAT)
+
+```
+celular (4G/Starlink, CGNAT) ──HTTPS──► NPM (TLS, certificado) ──HTTP──► nginx do GPO (:8095) ──► API
+```
+
+O `docker/web/nginx.conf` já vem preparado para esse desenho. O que ele faz, e por quê:
+
+| Ajuste | Motivo |
+|---|---|
+| `set_real_ip_from` (redes privadas) + `real_ip_header X-Forwarded-For` + `real_ip_recursive on` | Enxerga o IP real de quem chegou pelo NPM e descarta um `X-Forwarded-For` forjado pelo cliente. A API (`_ip`) e a auditoria gravam o IP verdadeiro, não o do NPM. |
+| `map` de `X-Forwarded-Proto` | O GPO sabe que o acesso original foi `https`, mesmo falando HTTP com o NPM. |
+| `gzip_proxied any` (+ `gzip_http_version 1.0`) | **Sem isso o nginx não comprime pedidos que vêm de proxy** (cabeçalho `Via`). O HTML do app cai de 178 KB para ~54 KB. |
+| `Cache-Control: no-cache` (em vez de `no-store`) + ETag | O navegador revalida e recebe `304` (0 byte) quando nada mudou; `no-store` obrigava a baixar tudo a cada abertura. |
+| `no-store` só em `/api/` | Respostas de sessão/dados nunca ficam em cache de navegador ou de proxy. |
+| `application/manifest+json` | O nginx servia `.webmanifest` como `application/octet-stream`; o navegador pode não tratar o app como instalável. |
+| `client_body_timeout`/`send_timeout` 120 s, `proxy_read_timeout` 120 s, `proxy_connect_timeout` 5 s | Tolera upload/download lento, mas falha rápido se a API estiver fora. |
+| `log_format gpo` (IP real, `rt=` tempo total, `urt=` tempo da API, `ce=` compressão) | Um cliente lento aparece como `rt` alto com `urt` baixo: o gargalo está na rede do usuário, não no servidor. |
+
+### Configuração do proxy host no NPM
+- **Details**: *Scheme* `http`; *Forward Hostname/IP* = IP da máquina onde roda o Docker; *Forward Port* `8095`.
+  **Cache Assets: desligado** (o nginx do GPO já controla o cache; o do NPM guardaria `sw.js`/`index.html` por mais tempo que o desejado).
+  *Block Common Exploits*: pode ficar ligado. *Websockets*: não é necessário.
+- **SSL**: certificado Let's Encrypt, **Force SSL**, **HTTP/2** ligado (HSTS opcional). Se a sua versão do NPM oferecer **HTTP/3 (QUIC)**, ligue: ele se recupera melhor de perda de pacotes (4G/satélite).
+- **Advanced** (campo *Custom Nginx Configuration*):
+  ```
+  proxy_connect_timeout 10s;
+  proxy_send_timeout    120s;
+  proxy_read_timeout    120s;
+  send_timeout          120s;
+  client_body_timeout   120s;
+  client_max_body_size  40m;
+  keepalive_timeout     30s;
+  ```
+  `keepalive_timeout 30s`: o CGNAT de operadoras 4G e Starlink descarta o mapeamento de conexões ociosas (costuma ser de 30 a 120 s). Se o servidor mantiver a conexão aberta por mais tempo, o celular reaproveita uma conexão que já morreu e a requisição fica pendurada. Fechar antes do prazo da operadora obriga o celular a abrir uma conexão nova.
+  O NPM já envia `X-Forwarded-For`, `X-Forwarded-Proto` e `X-Real-IP`; não precisa repetir. **Não ative compressão extra no NPM**: o GPO já comprime e o NPM repassa a resposta como veio.
+- **Não aplique limite de requisições, fail2ban ou lista de bloqueio por IP no NPM para este host.** Em CGNAT (operadoras 4G e Starlink) centenas de pessoas compartilham o mesmo IP público; bloquear um IP bloqueia todas. O próprio GPO limita por *matrícula* (5 erros em 5 min).
+- No `.env`, com HTTPS pelo NPM como única entrada: `GPO_COOKIE_SEGURO=1`. Atenção: com isso o cookie de sessão só é aceito por `https://`; quem abrir `http://IP:8095` direto não consegue entrar. Se precisar manter o acesso interno por HTTP, deixe `0`.
+- Para só o NPM alcançar a porta do GPO, publique-a apenas no IP da máquina que o NPM usa (`GPO_WEB_ENDERECO=<ip>` no `.env`) ou restrinja a porta `8095` no firewall do host à origem do NPM. O `real_ip` confia em `X-Forwarded-For` vindo de rede privada.
+
+### O que o app de campo faz com rede ruim (`web/gpo-supabase.js`, `web/campo/`)
+- Cada chamada tem limite de **30 s sem receber nenhum byte** (e teto de 3 min): conexão "meio aberta" deixa de travar a sincronização; download lento mas vivo não é cortado.
+- Falhas seguidas espaçam as tentativas (20 s, 40 s, 80 s, até 2 min). Ação do usuário, volta do sinal e novo registro tentam na hora.
+- A tela mostra a **causa**: *tempo esgotado*, *sem conexão*, *HTTP 5xx* ou *resposta de proxy*. Um `403`/`502` em HTML (NPM, operadora) **não** encerra a sessão do operador; só um erro JSON da própria API encerra.
+- O service worker abre o app pela cópia guardada se a rede não responder em **3,5 s** (ou devolver 5xx) e atualiza a cópia em segundo plano. Ele nunca guarda respostas de `/api/`.
+- Os dados continuam salvos no aparelho e seguem sozinhos quando a conexão volta.
+
+### Como conferir que está tudo certo
+```
+# comprimido, com rótulos corretos (deve mostrar Content-Encoding: gzip e Vary: Accept-Encoding)
+curl -sI -H "Accept-Encoding: gzip" https://SEU-DOMINIO/campo/
+curl -sI https://SEU-DOMINIO/campo/manifest.webmanifest        # Content-Type: application/manifest+json
+curl -sI -H 'If-None-Match: <ETag recebido>' https://SEU-DOMINIO/campo/   # HTTP 304
+docker compose logs -f web      # IP real do usuário (não o do NPM), rt= alto = rede lenta do cliente, ce=gzip
+```
+Se um usuário relatar erro, peça a hora aproximada e procure no log do `web` pelo IP dele: se a requisição **nem aparece**, o problema está no caminho (DNS, NPM, operadora); se aparece com `rt` alto e `urt` baixo, é a rede dele. Em tráfego 4G/satélite que passa por VPN/túnel até o NPM, confirme também o **MTU/MSS** (sintoma típico: respostas pequenas funcionam e as grandes travam); reduza o MTU do túnel (ex.: 1400) ou faça *MSS clamping*.
+
 ## Rotina
 | Tarefa | Como |
 |---|---|
