@@ -2550,12 +2550,20 @@ function filtAp(f, semMapa){
   return S.apontamentos.filter(a => (semMapa||!UI.mapSel.length||UI.mapSel.includes(nm('areas',a.areaId))) && (!f.de||a.data>=f.de) && (!f.ate||a.data<=f.ate) && mesNoFiltro(f, a.data) && (!f.areaId||a.areaId===f.areaId)
      && (!f.unidade||(by('contratos',a.contratoId)||{}).unidade===f.unidade) && (!f.clienteId||a.clienteId===f.clienteId) && (!f.contratoId||a.contratoId===f.contratoId) && (!f.disciplinaId||a.disciplinaId===f.disciplinaId));
 }
+/* quem cadastrou o apontamento e quando começou e terminou o cadastro (apontamentos antigos não têm o início) */
+const quemLogado = () => API.user ? (API.user.nome || API.user.email) : (SRV.url ? (SRV.user || SRV.matricula) : '');
+function celulasCadastro(a){
+  const op = a.criadoPorNome || a.criadoPor || '', mat = a.criadoPorNome && a.criadoPor ? a.criadoPor : '';
+  const fim = a.encerradoEm || (a.status==='encerrado' ? a.salvoEm : '') || '';
+  const dh = iso => iso ? esc(fmtDH(iso)) : '<span class="muted">–</span>';
+  return `<td>${op ? esc(op) : '<span class="muted">–</span>'}${mat ? `<div class="muted">${esc(mat)}</div>` : ''}</td><td style="white-space:nowrap">${dh(a.criadoEm)}</td><td style="white-space:nowrap">${dh(fim)}</td>`;
+}
 function vListaAp(){
   const f = UI.apF, list = filtAp(f).sort((a,b)=>b.data.localeCompare(a.data)||cmp(nm('areas',a.areaId),nm('areas',b.areaId)));
   const rows = list.map(a => {
     const k = sumSlices(apSlices(a));
     const real = (a.etapas||[]).reduce((s,e)=>s+(dur(e.realIni,e.realFim)||0),0);
-    return `<tr><td>${fmtD(a.data)} <span class="muted">${DIAS[dateObj(a.data).getDay()]}</span></td><td>${esc(nm('areas',a.areaId))}${a.subareaId?`<div class="muted">${esc(nm('subareas',a.subareaId))}</div>`:''}</td><td title="${esc(nm('contratos',a.contratoId))}">${esc(String(nm('contratos',a.contratoId)).split(' - ')[0])}<div class="muted">${esc(nm('clientes',a.clienteId))}</div></td><td>${esc(nm('disciplinas',a.disciplinaId))}</td><td class="n" title="${esc(textoEquipe(a.equipe))}">${a.efetivo}</td><td class="n">${fmtHM(real)}</td><td class="n">${fmtP(k.wt)}</td><td class="n">${fmtP(k.util)}</td>
+    return `<tr><td>${fmtD(a.data)} <span class="muted">${DIAS[dateObj(a.data).getDay()]}</span></td><td>${esc(nm('areas',a.areaId))}${a.subareaId?`<div class="muted">${esc(nm('subareas',a.subareaId))}</div>`:''}</td><td title="${esc(nm('contratos',a.contratoId))}">${esc(String(nm('contratos',a.contratoId)).split(' - ')[0])}<div class="muted">${esc(nm('clientes',a.clienteId))}</div></td><td>${esc(nm('disciplinas',a.disciplinaId))}</td>${celulasCadastro(a)}<td class="n" title="${esc(textoEquipe(a.equipe))}">${a.efetivo}</td><td class="n">${fmtHM(real)}</td><td class="n">${fmtP(k.wt)}</td><td class="n">${fmtP(k.util)}</td>
     <td style="white-space:nowrap"><button class="btn s" data-act="ap-edit" data-id="${a.id}">Abrir</button> <button class="btn s" data-act="ap-dup" data-id="${a.id}" title="Duplicar para outra data/área">Duplicar</button> <button class="btn s d" data-act="ap-del" data-id="${a.id}">Excluir</button></td></tr>`;
   }).join('');
   return `<div class="crumb">Operação › Apontamento Diário</div>
@@ -2566,12 +2574,12 @@ function vListaAp(){
     <label class="f">Área<select data-apf="areaId">${f.contratoId&&idsDoContrato(f,'areaIds')?optStore('areas',f.areaId,'Todas as áreas',x=>idsDoContrato(f,'areaIds').includes(x.id)):optStore('areas',f.areaId,'Todas as áreas')}</select></label>
     <label class="f">Disciplina<select data-apf="disciplinaId">${f.contratoId&&idsDoContrato(f,'disciplinaIds')?optStore('disciplinas',f.disciplinaId,'Todas as disciplinas',x=>idsDoContrato(f,'disciplinaIds').includes(x.id)):optStore('disciplinas',f.disciplinaId,'Todas as disciplinas')}</select></label>
     ${limparBtn('apf-clear', UI.apF)}</div></div>`, '')}
-  ${list.length ? `<div class="scroll"><table class="apt"><thead><tr><th>Data</th><th>Área / ativo</th><th>Contrato / cliente</th><th>Disciplina</th><th class="n">Efetivo</th><th class="n">H realizadas</th><th class="n">Horas Produtivas</th><th class="n">Taxa util.</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
+  ${list.length ? `<div class="scroll"><table class="apt"><thead><tr><th>Data</th><th>Área / ativo</th><th>Contrato / cliente</th><th>Disciplina</th><th>Operador</th><th>Início do cadastro</th><th>Término do cadastro</th><th class="n">Efetivo</th><th class="n">H realizadas</th><th class="n">Horas Produtivas</th><th class="n">Taxa util.</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
   : `<div class="empty">${S.apontamentos.length?'Nenhum apontamento no filtro.':'Nenhum apontamento registrado ainda.<br><br>Clique em <b>+ Novo apontamento</b> para começar.'}</div>`}`;
 }
 function novoDraft(){
   const l = lastUsed(), eq = (l.equipe||[]).filter(x => funcoesDe(l.disciplinaId||'').some(f=>f.id===x.funcaoId));
-  return { equipe:eq, id:uid(), data:today(), clienteId:l.clienteId||'', contratoId:l.contratoId||'', areaId:'', subareaId:'', disciplinaId:l.disciplinaId||'', efetivo:funcoesDe(l.disciplinaId||'').length ? (somaEquipe(eq)||'') : (l.efetivo||''), obs:'', etapas:[] };
+  return { equipe:eq, id:uid(), data:today(), clienteId:l.clienteId||'', contratoId:l.contratoId||'', areaId:'', subareaId:'', disciplinaId:l.disciplinaId||'', efetivo:funcoesDe(l.disciplinaId||'').length ? (somaEquipe(eq)||'') : (l.efetivo||''), obs:'', etapas:[], criadoEm:new Date().toISOString(), criadoPorNome:quemLogado() };
 }
 function carregarRotinaNoDraft(d){
   const r = S.rotinas.find(x=>x.areaId===d.areaId);
@@ -4555,11 +4563,11 @@ document.addEventListener('click', e => {
     /* apontamento */
     case 'ap-new': UI.draft=novoDraft(); render(); break;
     case 'ap-edit': UI.draft=JSON.parse(JSON.stringify(by('apontamentos',b.dataset.id))); render(); break;
-    case 'ap-dup': { const o=JSON.parse(JSON.stringify(by('apontamentos',b.dataset.id))); o.id=uid(); o.data=today(); o.etapas.forEach(e=>{e.realIni='';e.realFim='';e.impactos=[];}); UI.draft=o; render(); toast('Duplicado: informe os horários reais'); break; }
+    case 'ap-dup': { const o=JSON.parse(JSON.stringify(by('apontamentos',b.dataset.id))); o.id=uid(); o.data=today(); o.criadoEm=new Date().toISOString(); o.criadoPorNome=quemLogado(); delete o.criadoPor; delete o.encerradoEm; o.etapas.forEach(e=>{e.realIni='';e.realFim='';e.impactos=[];}); UI.draft=o; render(); toast('Duplicado: informe os horários reais'); break; }
     case 'ap-del': if(confirm('Excluir este apontamento? Não pode ser desfeito.')){ remove('apontamentos',b.dataset.id); render(); } break;
     case 'ap-cancel': if(confirm('Descartar as alterações deste apontamento?')){ UI.draft=null; render(); } break;
     case 'ap-save': { const err=validarDraft(d); if(err){ alert(err); break; }
-      const o=JSON.parse(JSON.stringify(d)); o.etapas.forEach(e=>delete e._open); o.gestor=(by('contratos',o.contratoId)||{}).gestor||''; o.salvoEm=new Date().toISOString(); persist('apontamentos',o);
+      const o=JSON.parse(JSON.stringify(d)); o.etapas.forEach(e=>delete e._open); o.gestor=(by('contratos',o.contratoId)||{}).gestor||''; o.salvoEm=new Date().toISOString(); if(o.criadoEm && !o.encerradoEm) o.encerradoEm=o.salvoEm; if(!o.criadoPorNome && !o.criadoPor) o.criadoPorNome=quemLogado(); persist('apontamentos',o);
       lsSet('app_perf_last',{clienteId:o.clienteId,contratoId:o.contratoId,disciplinaId:o.disciplinaId,efetivo:o.efetivo,equipe:o.equipe});
       UI.draft=null; toast('Apontamento salvo'); render(); break; }
     case 'copy-plan': d.etapas[i].realIni=d.etapas[i].planIni; d.etapas[i].realFim=d.etapas[i].planFim; render(); break;

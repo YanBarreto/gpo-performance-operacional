@@ -1503,7 +1503,7 @@ document.addEventListener('click', ev => {
     case 'iniciar': {
       if(UI.edit){ salvarDados(); break; }
       const F=UI.F, rot=S.rotinas.find(r=>r.areaId===F.areaId), total=totalEquipe(); if(!rot || !total) return;
-      const o = { id:uid(), data:today(), criadoPor:SRV.matricula||'', gestor:(by('contratos',F.contratoId)||{}).gestor||'', responsavelId:'', clienteId:F.clienteId, contratoId:F.contratoId, unidade:(by('contratos',F.contratoId)||{}).unidade||'', areaId:F.areaId, subareaId:F.subareaId, disciplinaId:F.disciplinaId, efetivo:total, equipe:equipeSel(), liderId:'', liderDisc:'', lider:'', obs:'', status:'aberto', amostras:[],
+      const o = { id:uid(), data:today(), criadoPor:SRV.matricula||'', criadoPorNome:SRV.user||'', criadoEm:new Date().toISOString(), gestor:(by('contratos',F.contratoId)||{}).gestor||'', responsavelId:'', clienteId:F.clienteId, contratoId:F.contratoId, unidade:(by('contratos',F.contratoId)||{}).unidade||'', areaId:F.areaId, subareaId:F.subareaId, disciplinaId:F.disciplinaId, efetivo:total, equipe:equipeSel(), liderId:'', liderDisc:'', lider:'', obs:'', status:'aberto', amostras:[],
         etapas: etapasDaRotina(rot) };
       if(a){ a.status='encerrado'; persistAp(a); }
       persistAp(o); UI.apId=o.id; lsSet('kwc_apid',o.id); lsSet('kwc_last',F); UI.am={}; toast('Rotina iniciada'); go('rotina'); break; }
@@ -1552,7 +1552,7 @@ document.addEventListener('click', ev => {
     case 'imp-del': UI.confDel=+D.j; render(); break;
     case 'imp-del-no': UI.confDel=null; render(); break;
     case 'imp-del-yes': { const e=a.etapas[UI.i]; const rm=e.impactos.splice(+D.j,1)[0]; if(rm&&rm.etapa){ delete e.impactada; mudaHorario(a,UI.i,x=>{ x.realIni=''; x.realFim=''; }); } reparte(a,UI.i,fimAteAgora(a,UI.i)); UI.confDel=null; persistAp(a); toast('Impacto removido'); render(); break; }
-    case 'encerrar-save': { const {over,semFim,desv}=checks(a); if(over.length||semFim.length||desv.length) break; a.status='encerrado'; persistAp(a); const ant=lsGet('kwc_apant',null); lsSet('kwc_apant',null); UI.apId = ant && ant!==a.id && (by('apontamentos',ant)||{}).status==='aberto' ? ant : null; lsSet('kwc_apid',UI.apId); UI.am={}; toast('Apontamento salvo'); go('inicio'); break; }
+    case 'encerrar-save': { const {over,semFim,desv}=checks(a); if(over.length||semFim.length||desv.length) break; a.status='encerrado'; a.encerradoEm=new Date().toISOString(); persistAp(a); const ant=lsGet('kwc_apant',null); lsSet('kwc_apant',null); UI.apId = ant && ant!==a.id && (by('apontamentos',ant)||{}).status==='aberto' ? ant : null; lsSet('kwc_apid',UI.apId); UI.am={}; toast('Apontamento salvo'); go('inicio'); break; }
   }
 });
 document.addEventListener('scroll', ev => { const t=ev.target; if(t.classList && t.classList.contains('gc')){ UI.gcX=t.scrollLeft; UI.gcY=t.scrollTop; } }, true);

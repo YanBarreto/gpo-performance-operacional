@@ -4,7 +4,7 @@
    Rede lenta (4G, satélite): "rede primeiro, mas com prazo". Com cópia no aparelho, se a rede não responder em ESPERA ms
    (ou responder erro 5xx de proxy/servidor) o app abre a cópia na hora; o pedido segue em segundo plano e atualiza a cópia
    para a próxima abertura. Sem cópia (primeiro acesso) não há o que mostrar: espera a rede. */
-const V = 'gpo-campo-v35';
+const V = 'gpo-campo-v36';
 const ESPERA = 3500;          // 1º pedido: quanto esperar a rede antes de abrir a cópia
 const ESPERA_CURTA = 400;     // depois que a rede já se mostrou lenta: os demais arquivos da casca não esperam tudo de novo
 const MEMORIA_LENTA = 60000;  // por quanto tempo vale "a rede está lenta"
