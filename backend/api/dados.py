@@ -37,6 +37,7 @@ RPCS = {
     "backup_json": {},
 }
 SO_ADMIN = ("sync_push", "backup_json")
+SO_ADMIN_OPERADOR = ("backup_json",)   # o operador grava apontamentos (sync_push); cadastros o banco recusa
 SEMPRE_AO_VIVO = ("sync_push", "meu_perfil")
 
 # Tabelas que o painel lê e as colunas aceitas nos filtros/ordenação do modo local.
@@ -144,10 +145,11 @@ async def rpc(nome: str, request: Request):
                 raise HTTPException(401, "Entre para continuar.")
             if operador["trocar_senha"]:
                 raise HTTPException(403, "Defina uma nova senha no primeiro acesso para continuar.")
-            if nome in SO_ADMIN:
+            if nome in SO_ADMIN_OPERADOR:   # sync_push é do operador também: o banco limita a store 'apontamentos'
                 raise HTTPException(403, "Esta função é exclusiva de administradores.")
 
-    ao_vivo = not desligado and (fonte != "postgres" or nome in SEMPRE_AO_VIVO)
+    # a gravação do operador (sync_push) vai ao PostgreSQL local, com a identidade dele: o Supabase ao vivo é do painel
+    ao_vivo = not desligado and (fonte != "postgres" or nome in SEMPRE_AO_VIVO) and not (operador and nome == "sync_push")
     if ao_vivo:   # Supabase ao vivo, pela chave secreta (só o painel chega aqui)
         with bd.pool.connection() as con:
             parametros = _conexao(con)
