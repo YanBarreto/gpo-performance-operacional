@@ -1242,7 +1242,37 @@ function placarHist(G){
     <div class="pl-main"><b>${fmtP(k.wt)}</b><div><strong>Horas Produtivas</strong>${sm?`<span class="tag ${sm.c}">${sm.t}</span>`:''}</div></div>
     ${regua(k.wt,'var(--green-300)')}
     <div class="pl-meta">${Math.abs(dw).toFixed(1).replace('.',',')} p.p. ${dw>=0?'acima':'abaixo'} da meta de ${fmtP(mw)}</div>
-    <div class="pl-nums">${num('Utilização',fmtP(k.util),'situações 01 e 02')}${num('Suplementar',fmtP1(k.g.S/k.base),'situações 03 a 10')}${num('Coletas',Math.round(k.base).toLocaleString('pt-BR'),'na planilha')}</div></section>`;
+    <div class="pl-nums">${num('Utilização',fmtP(k.util),'situações 01 e 02')}${num('Suplementar',fmtP1(k.g.S/k.base),'situações 03 a 10')}${num('Coletas',Math.round(k.base).toLocaleString('pt-BR'),'na planilha')}</div>
+    <button class="btn o s" data-act="plan-abrir" style="margin-top:12px">${I.tempo}Ver os registros da planilha</button></section>`;
+}
+/* ===== Planilha de amostragem (histórico) no celular: consulta ao servidor, página a página, só leitura ===== */
+const PL = { f:{mes:'',planta:'',esp:'',sit:''}, linhas:[], total:0, qtde:0, sit:[], op:null, pend:false, erro:'' };
+async function carregaPlan(mais){
+  if(PL.pend) return;
+  if(!SRV.on || !navigator.onLine){ PL.erro = 'Sem conexão com o servidor. Os registros da planilha só são consultados com sinal.'; render(); return; }
+  PL.pend = true; PL.erro = ''; if(!mais) PL.linhas = []; render();
+  const f = PL.f;
+  try {
+    const d = await GPO.rpc('historico_campo', { p_de:f.mes?f.mes+'-01':'', p_ate:f.mes?f.mes+'-31':'', p_planta:f.planta, p_especialidade:f.esp, p_situacao:f.sit, p_limite:50, p_offset:PL.linhas.length });
+    PL.total = +d.total||0; PL.qtde = +d.qtde||0; PL.sit = d.por_situacao||[]; PL.op = d.opcoes||PL.op; PL.linhas = PL.linhas.concat(d.linhas||[]);
+  } catch(e){ PL.erro = (e && e.status>=400) ? 'A consulta da planilha ainda não está disponível no servidor.' : 'Não foi possível consultar a planilha agora. Tente de novo.'; }
+  finally { PL.pend = false; if(UI.v==='plan') render(); }
+}
+function vPlan(){
+  const f = PL.f, op = PL.op || { plantas:[], especialidades:[], situacoes:[], meses:[] }, MES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  const sel = (k, rot, itens, todos) => `<div><label class="lbl" for="pl-${k}">${rot}</label><select class="fld" id="pl-${k}" data-pl="${k}"><option value="">${todos}</option>${itens.map(([v,t])=>`<option value="${esc(v)}" ${f[k]===v?'selected':''}>${esc(t)}</option>`).join('')}</select></div>`;
+  const q = c => +((PL.sit.find(x=>x.c===c)||{}).q)||0, wt = PL.qtde ? q('01')/PL.qtde : 0, ut = PL.qtde ? (q('01')+q('02'))/PL.qtde : 0;
+  const linha = r => `<div class="row" style="flex-wrap:wrap"><span class="col"><span class="rn" style="display:block">${esc([r.p, r.e].filter(Boolean).join(' · '))}</span><span class="rs" style="display:block">${esc(fmtD(r.d)+' '+(r.h||'')+' · '+[r.a, r.em].filter(Boolean).join(' · '))}</span></span><span class="tag ${grpOf(r.c)||'P'}">${esc(catShort(r.c))}</span><b style="min-width:34px;text-align:right">${+r.q}</b></div>`;
+  const dias = [...new Set(PL.linhas.map(r=>r.d))];
+  return shell('Planilha de amostragem', `
+    ${sel('mes','Mês',(op.meses||[]).map(m=>[m, MES[+m.slice(5)-1]+'/'+m.slice(0,4)]),'Todo o período')}
+    ${sel('planta','Planta',(op.plantas||[]).map(x=>[x,x]),'Todas as plantas')}
+    ${(op.especialidades||[]).length>1 ? sel('esp','Especialidade',op.especialidades.map(x=>[x,x]),'Todas') : ''}
+    ${sel('sit','Situação',(op.situacoes||[]).map(c=>[c,catShort(c)]),'Todas as situações')}
+    ${PL.erro ? `<div class="note err">${I.bad}<span>${esc(PL.erro)}</span></div>` : `<div class="note info">${I.info}<span><b>${PL.total.toLocaleString('pt-BR')} registros</b> · ${Math.round(PL.qtde).toLocaleString('pt-BR')} coletas${PL.qtde?' · Horas Produtivas '+fmtP(wt)+' · utilização '+fmtP(ut):''}${PL.pend&&!PL.linhas.length?' · carregando…':''}</span></div>`}
+    ${dias.map(d=>`<h2 class="dia">${d ? DIAS_L[dateObj(d).getDay()]+', '+fmtD(d) : 'Sem data'}</h2><div class="list">${PL.linhas.filter(r=>r.d===d).map(linha).join('')}</div>`).join('')}
+    ${PL.linhas.length<PL.total ? `<button class="btn o" data-act="plan-mais" ${PL.pend?'disabled':''}>${PL.pend?'Carregando…':'Carregar mais ('+(PL.total-PL.linhas.length).toLocaleString('pt-BR')+' restantes)'}</button>` : ''}
+    <div class="sm muted">Planilha de amostragem de 2026, somente leitura. Mostra os registros mais recentes primeiro.</div>`, {back:'ind', tabs:false});
 }
 /* indicadores por dia (como no painel): dias na referência, melhor, pior e variação; planilha por dia só sem filtro de área/disciplina */
 function diasCampo(G){
@@ -1429,7 +1459,7 @@ function abreLista(id){
 }
 document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-lista]'); if(b) abreLista(b.dataset.lista); });
 function render(){
-  const V = { login:vLogin, inicio:vInicio, ind:vInd, abrir:vAbrir, rotina:vRotina, etapa:vEtapa, equipe:vEquipe, resumo:vResumo, sync:vSync, cadastros:vCadastros, encerrar:vEncerrar, meus:vMeus, hist:vHist, det:vDet, gantt:vGanttTela }[UI.v] || vAbrir;
+  const V = { login:vLogin, inicio:vInicio, ind:vInd, abrir:vAbrir, rotina:vRotina, etapa:vEtapa, equipe:vEquipe, resumo:vResumo, sync:vSync, cadastros:vCadastros, encerrar:vEncerrar, meus:vMeus, hist:vHist, plan:vPlan, det:vDet, gantt:vGanttTela }[UI.v] || vAbrir;
   const sc = $('#main') ? $('#main').scrollTop : 0, v0 = UI._lastV;
   $('#app').innerHTML = V();
   $('#sheet').innerHTML = UI.sheet ? sheetImpacto() : '';
@@ -1457,6 +1487,8 @@ document.addEventListener('click', ev => {
     case 'go': go(D.v); break;
     case 'ap-edit': editarAp(D.id); break;
     case 'hist-ver': UI.det=D.id; UI.detDe = UI.v==='inicio' ? 'inicio' : 'hist'; go('det'); break;
+    case 'plan-abrir': go('plan'); carregaPlan(false); break;
+    case 'plan-mais': carregaPlan(true); break;
     case 'hist-per': UI.H.per=+D.n; render(); break;
     case 'ed-dados': editarDados(); break;
     case 'ap-del': UI.confAp=D.id; render(); break;
@@ -1530,6 +1562,7 @@ window.addEventListener('pagehide', () => { if(SRV.on && SRV.manter===false){ ls
 document.addEventListener('change', ev => {
   const t = ev.target;
   if(t.dataset.t) return setT(t.dataset.t, t.value);
+  if(t.dataset.pl){ PL.f[t.dataset.pl]=t.value; carregaPlan(false); return; }
   if(t.dataset.h){ UI.H[t.dataset.h]=t.value; if(t.dataset.h==='contratoId') ajustaCtx(UI.H); render(); return; }
   if(t.dataset.g){ const G=UI.gper; G[t.dataset.g]=t.value; if(t.dataset.g==='contratoId') ajustaCtx(G); if(t.dataset.g==='mes' && t.value && !G.ano) G.ano=today().slice(0,4); if(t.dataset.g==='ano' && !t.value) G.mes=''; render(); return; }
   if(t.dataset.f){ const k=t.dataset.f; UI.F[k]=t.value;

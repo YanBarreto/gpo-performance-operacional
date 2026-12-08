@@ -18,6 +18,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 import bd
+import cadastros
 import contas
 from autenticacao import _auditar, _ip, exigir_admin, usuario_da_sessao
 from supabase_servico import PERFIS_PAINEL, _conexao, credenciais_leitura
@@ -33,6 +34,8 @@ RPCS = {
     "meu_perfil":  {},
     "resumo_hist": {"p_plantas": "text[]", "p_de": "text", "p_ate": "text",
                     "p_especialidade": "text", "p_amostrador": "text"},
+    "historico_campo": {"p_de": "text", "p_ate": "text", "p_planta": "text", "p_especialidade": "text",
+                        "p_situacao": "text", "p_limite": "int", "p_offset": "int"},   # planilha, página a página (app de campo)
     "resumo_hist_campo": {},     # resumo da planilha para o app de campo (operador também lê)
     "backup_json": {},
 }
@@ -158,6 +161,8 @@ async def rpc(nome: str, request: Request):
         return resposta
 
     # Local: a mesma função SQL, na conexão direta, com a identidade de quem chamou.
+    if nome == "sync_pull":
+        cadastros.sincronizar()   # dados/cadastros.json é a fonte das listas: edição manual entra aqui
     assinatura = RPCS[nome]
     chamada = ", ".join(f"%({p})s::{cast}" for p, cast in assinatura.items())
     with bd.pool.connection() as con:
@@ -172,6 +177,8 @@ async def rpc(nome: str, request: Request):
             valores = {p: (json.dumps(args[p]) if cast == "jsonb" and p in args else args.get(p))
                        for p, cast in assinatura.items()}
             linha = con.execute(f"SELECT public.{nome}({chamada}) AS r", valores).fetchone()
+    if nome == "sync_push" and painel is not None:
+        cadastros.espelhar()      # o que o painel cadastrou/alterou/excluiu vai para o arquivo
     return linha["r"]
 
 
@@ -233,6 +240,7 @@ def tabela(tabela: str, request: Request):
     with bd.pool.connection() as con:
         fonte = _fonte(con)
         if fonte == "postgres":
+            cadastros.sincronizar()
             query = dict(urllib.parse.parse_qsl(str(request.url.query)))
             return _consulta_local(con, tabela, query, faixa)
         parametros = _conexao(con)
