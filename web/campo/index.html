@@ -613,7 +613,7 @@ function aplicaContrato(){
   if(!S.subareas.some(x=>x.id===F.subareaId && x.areaId===F.areaId)) F.subareaId = '';
 }
 /* exclusão: administrador exclui qualquer apontamento; operador, os que criou (o banco confere) */
-const podeExcluir = a => SRV.on && (SRV.papel==='admin' || (!!a.criadoPor && a.criadoPor===SRV.matricula));
+const podeExcluir = a => SRV.on && (SRV.papel==='admin' || (!!a.criadoPor && a.criadoPor===SRV.matricula) || (!!SRV.responsavelId && a.responsavelId===SRV.responsavelId));
 function excluirAp(id){
   const a = by('apontamentos',id); if(!a || !podeExcluir(a)) return;
   removeDoc('apontamentos',id);
