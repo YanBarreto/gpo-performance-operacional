@@ -27,7 +27,6 @@ services:
     ports:
       - "127.0.0.1:${GPO_DB_PORTA:-5441}:5432"   # 5440 é do painel-gestao-recursos
     volumes:
-      - ./supabase/migrations:/migrations:ro
       - ./docker/banco:/docker-entrypoint-initdb.d:ro
       - banco_dados:/var/lib/postgresql/data
     healthcheck:
@@ -35,6 +34,26 @@ services:
       interval: 5s
       timeout: 3s
       retries: 30
+
+  # Migrador (one-shot): aplica as migrações pendentes de supabase/migrations a cada subida e
+  # termina — "Exited (0)" no `docker compose ps` é o normal. O que já foi aplicado fica em
+  # public.migracoes; log em `docker compose logs migracoes`. A API só sobe depois dele.
+  migracoes:
+    image: postgres:16-alpine
+    restart: "no"
+    environment:
+      PGHOST: banco
+      PGUSER: gpo
+      PGDATABASE: gpo
+      PGPASSWORD: ${GPO_DB_SENHA:-gpo-local}
+      TZ: America/Sao_Paulo
+    volumes:
+      - ./supabase/migrations:/migrations:ro
+      - ./docker/migracoes/migrar.sh:/migrar.sh:ro
+    entrypoint: ["sh", "/migrar.sh"]
+    depends_on:
+      banco:
+        condition: service_healthy
 
   web:
     image: nginx:1.27-alpine
@@ -71,6 +90,8 @@ services:
     depends_on:
       banco:
         condition: service_healthy
+      migracoes:
+        condition: service_completed_successfully
       mailpit:
         condition: service_started
 

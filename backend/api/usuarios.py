@@ -110,13 +110,20 @@ def editar_usuario(usuario_id: int, dados: EdicaoUsuario, request: Request):
 
 @router.get("/auditoria")
 def listar_auditoria(request: Request, limite: int = 100):
-    """Últimos eventos de auditoria do sistema (Configurações → Auditoria; só administrador)."""
+    """Últimos eventos de auditoria (Configurações → Auditoria; só administrador): os do sistema
+    (logins, configurações, importações — sistema.auditoria) e os de dados (quem gravou ou
+    excluiu cadastros e apontamentos — public.auditoria, preenchida pelo sync_push)."""
     exigir_admin(request)
     limite = max(1, min(500, limite))
     with bd.pool.connection() as con:
         linhas = con.execute(
-            "SELECT a.id, a.em, a.acao, a.alvo, a.ip::text AS ip, u.email AS usuario "
-            "FROM sistema.auditoria a LEFT JOIN sistema.usuarios u ON u.id = a.usuario_id "
-            "ORDER BY a.em DESC LIMIT %s", (limite,),
+            "SELECT em, acao, alvo, ip, usuario FROM ("
+            "  SELECT a.em, a.acao, a.alvo, a.ip::text AS ip, u.email AS usuario"
+            "    FROM sistema.auditoria a LEFT JOIN sistema.usuarios u ON u.id = a.usuario_id"
+            "  UNION ALL"
+            "  SELECT d.quando, CASE WHEN d.acao = 'put' THEN 'dados.gravou' ELSE 'dados.excluiu' END,"
+            "         d.store || ' · ' || d.doc_id, NULL, d.usuario"
+            "    FROM public.auditoria d"
+            ") t ORDER BY em DESC LIMIT %s", (limite,),
         ).fetchall()
     return [{**l, "em": l["em"].isoformat()} for l in linhas]

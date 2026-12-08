@@ -25,11 +25,12 @@ aos perfis administrador e visualizador; o operador usa o app de campo.
 ## 1. Subir o ambiente
 1. `copy .env.exemplo .env` e defina um `GPO_SEGREDO` forte (cifra os segredos salvos no banco).
 2. `docker compose up -d` → painel em `http://servidor:8095`, e-mails de teste no Mailpit (`http://localhost:8097`), banco no
-   Adminer (`:8096`). O Postgres local aplica as migrações de `supabase/migrations/` na **primeira** subida do volume
-   (a pasta mantém esse nome por compatibilidade; o conteúdo é só SQL do banco do sistema).
-3. **Migrações novas em volume já existente não rodam sozinhas.** Aplique à mão, em ordem:
-   `docker exec -i gpo-performance-banco-1 psql -v ON_ERROR_STOP=1 -U gpo -d gpo < supabase/migrations/<arquivo>.sql`
-   (foi o que causou o erro 500 de `resumo_hist_campo`).
+   Adminer (`:8096`).
+3. **As migrações de `supabase/migrations/` são aplicadas automaticamente** pelo serviço `migracoes` a cada
+   `docker compose up -d` (a pasta mantém esse nome por compatibilidade; o conteúdo é só SQL do banco do sistema).
+   É um container one-shot: roda, aplica o que falta (registro em `public.migracoes`) e termina — **"Exited (0)" no
+   `docker compose ps` é o normal**. A API só sobe depois dele. Log: `docker compose logs migracoes`.
+   Para publicar uma atualização: `git pull && docker compose up -d`.
 4. Entre como `admin` e, em **Configurações**:
    - **Matrículas (PSuite)**: confira a URL, cole o token de login, teste, busque as pessoas no efetivo e **selecione quem terá
      acesso ao /campo/** (a conta de operador é criada/reativada na hora; revogar desativa). Senha padrão do primeiro acesso:

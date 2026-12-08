@@ -4047,7 +4047,7 @@ function migracaoHTML(){
 function auditoriaHTML(){
   const L = CD.aud;
   return `${secHead('Auditoria do sistema', `<button class="btn" data-act="cfg-reload" data-v="auditoria">Atualizar</button>`)}
-    <p class="muted" style="margin:0 0 8px">Últimos eventos de login, configuração e importação registrados pela API (tabela <code>sistema.auditoria</code>).</p>
+    <p class="muted" style="margin:0 0 8px">Eventos do sistema — login, configuração e importação (<code>sistema.auditoria</code>) — e de dados: quem gravou (<code>dados.gravou</code>) ou excluiu (<code>dados.excluiu</code>) cada cadastro e apontamento (<code>auditoria</code>, preenchida pelo <code>sync_push</code>, que também guarda o conteúdo excluído).</p>
     ${L ? `<div class="card" style="overflow:auto"><table class="docs-t"><thead><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Alvo</th><th>IP</th></tr></thead><tbody>
       ${L.map(a=>`<tr><td>${fmtDH(a.em)}</td><td>${esc(a.usuario||'—')}</td><td><code>${esc(a.acao)}</code></td><td>${esc(a.alvo||'')}</td><td>${esc(a.ip||'')}</td></tr>`).join('')||'<tr><td colspan="5">Nada registrado.</td></tr>'}</tbody></table></div>` : '<div class="empty">Carregando…</div>'}`;
 }
@@ -4376,7 +4376,7 @@ function docsDados(){
     ['<code>perfis</code>','Contas do app (matrícula → <code>auth.users</code> <span class="selo fk">FK</span>), papel admin/operador, ativo'],
     ['<code>docs</code>','Armazenamento de sincronização: um documento JSON por cadastro/apontamento, com revisão (<code>rev</code>) e exclusão lógica'],
     ['<code>fato</code>','Uma linha por apontamento × etapa × situação × impacto — é a base dos indicadores do painel'],
-    ['<code>auditoria</code>','Quem salvou/excluiu apontamentos (gravada por <code>sync_push</code>)']])}
+    ['<code>auditoria</code>','Quem gravou/excluiu cada cadastro e apontamento, com o conteúdo (gravada por <code>sync_push</code>)']])}
   ${t('schema sistema — autenticação híbrida (API)', ['Tabela','Conteúdo'], [
     ['<code>sistema.usuarios</code>','Usuários do login corporativo: e-mail, perfil (administrador/operador/visualizador), ativo, <code>senha_hash</code> (só a conta local)'],
     ['<code>sistema.provedores_autenticacao</code>','Os 4 provedores com parâmetros (SMTP, tenant do Entra, LDAP) e segredos cifrados (Fernet com <code>GPO_SEGREDO</code>)'],
