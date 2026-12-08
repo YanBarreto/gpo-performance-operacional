@@ -869,7 +869,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 .dg-tela{position:relative}.dg-svg{position:absolute;left:0;top:0;overflow:visible}.dg-lig path{fill:none;stroke:#7a9a86;stroke-width:2}.dg-fio{fill:none;stroke:#faac3d;stroke-width:2.5;stroke-dasharray:6 4;pointer-events:none}
 .dg-cut{cursor:pointer;opacity:0}.dg-cut circle{fill:#fff;stroke:#b42318;stroke-width:1.5}.dg-cut path{stroke:#b42318;stroke-width:1.8;fill:none}.dg-lig:hover .dg-cut,.dg-cut:focus{opacity:1}
 .dg-col{position:absolute;top:2px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#5d625a;text-align:center}
-.dg-solto{position:absolute;left:0;border-top:2px dashed #b9bdb5;font-size:11px;color:#5d625a}.dg-solto span{background:#f6f7f5;padding:0 8px;position:relative;top:-9px;left:16px}
+.dg-solto{position:absolute;left:0;border-top:2px dashed #b9bdb5;font-size:11px;color:#5d625a}.dg-solto span{background:#f6f7f5;padding:0 8px;position:relative;top:-9px;left:16px}.dg-solto:not(.dg-soltov) span{background:none;top:3px;left:8px;display:inline-block;padding:0 8px 0 0}
 .dg-b{position:absolute;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:0 10px;background:#fff;border:1px solid #9aa398;border-left-width:5px;border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.08);cursor:grab;user-select:none;touch-action:none}
 .dg-b.l0{border-left-color:#1f4d36;background:#e8f1ec;font-weight:700}.dg-b.l1{border-left-color:#276342}.dg-b.l2{border-left-color:#faac3d}
 .dg-b.sel{outline:2px solid #1f4d36;outline-offset:1px}.dg-b.indo{opacity:.55}.dg-b.alvo{outline:3px solid #faac3d;background:#fff6e2}.dg-quadro.arrastando{cursor:grabbing}.dg-quadro.arrastando .dg-b{cursor:grabbing}
@@ -2229,11 +2229,11 @@ function dsLayout(){
     caixas.push({n:'disciplinas',l:0,id:d.id,d,p:vis.length?(u0+u-1)/2:u0,tem:todas.length>0,fe,oc:fe?todas.length:0});
     if(di < ds.length-1){ seps.push(u + .25); u += .5; } });
   const soltas = fs.filter(f=>!did.has(f.disciplinaId||'')); let uLivre = null;
-  if(soltas.length){ uLivre = u; u += .6; soltas.forEach(f => { caixas.push({n:'funcoes',l:1,id:f.id,d:f,p:u}); u++; }); }
+  if(soltas.length){ if(!V) u += .25; uLivre = u; u += V ? .6 : .85; soltas.forEach(f => { caixas.push({n:'funcoes',l:1,id:f.id,d:f,p:u}); u++; }); }
   const ctx = dgLayout._c || (dgLayout._c = document.createElement('canvas').getContext('2d')), fam = getComputedStyle(document.body).fontFamily;
   const cabe = (b, fs_, av) => { ctx.font = '400 '+fs_+'px '+fam; let linhas = 1, w = 0; for(const q of String(b.d.nome).split(/\s+/)){ const pw = ctx.measureText(q).width; if(pw > av) return false; const novo = w ? w + ctx.measureText(' ').width + pw : pw; if(novo > av && w){ linhas++; w = pw; } else w = novo; } return linhas <= 2; };
-  caixas.forEach(b => { b.w = DG.W; b.h = H; let f = 11; while(f > 7.5 && !cabe(b, f, b.w-17)) f -= .5; b.fs = f; });
-  const colW = 128, colX = [DG.PAD, DG.PAD+colW+DG.GX], LH = H+80, passo = V ? DG.W+DG.GY+8+30 : H+DG.GY;
+  caixas.forEach(b => { b.w = V ? DG.W : DG.WC; b.h = H; let f = 11; while(f > 7.5 && !cabe(b, f, b.w-17)) f -= .5; b.fs = f; });   // na horizontal a caixa é mais larga: nomes como “Eletromecânica” cabem sem reduzir a letra
+  const colW = 136, colX = [DG.PAD, DG.PAD+colW+DG.GX], LH = H+80, passo = V ? DG.W+DG.GY+8+30 : H+DG.GY+8;   // folga entre caixas: a barra ✕/+ (que flutua acima da caixa) não encosta na vizinha
   caixas.forEach(b => { if(V){ b.x = DG.PAD + 96 + b.p*passo + (passo-DG.GY-8-b.w)/2; b.y = b.l*LH + (LH-b.h)/2; } else { b.x = colX[b.l]; b.y = TOP + DG.PAD + b.p*passo; } });
   const w = V ? DG.PAD*2 + 96 + Math.max(u,1)*passo : DG.PAD*2 + colW*2 + DG.GX, h = V ? NL*LH : TOP + DG.PAD*2 + Math.max(u,1)*passo;
   const R = { caixas, lig, seps, uLivre, passo, V, LH, NL, colX, colW, w, h };

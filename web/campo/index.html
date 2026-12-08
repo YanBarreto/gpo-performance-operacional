@@ -1097,9 +1097,10 @@ function vEtapa(){
   return shell(e.nome, `
     <h2 class="etp-nome" aria-hidden="true"><b class="letra">${letraEtapa(i)}</b>${esc(e.nome)}</h2>
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">${tagBase(e.base)}<span class="pt"><span class="muted">Planejado ${e.planIni}–${e.planFim}${c.planMin!=null?' ('+fmtH(c.planMin)+')':''}</span>${linhaTendencia(a,i,c)}</span></div>
-    <div class="row2"><div><label class="lbl" for="t-ini">Início real</label><input class="fld" id="t-ini" type="time" data-t="realIni" value="${esc(e.realIni)}"></div>
+    ${e.impactada ? (() => { const im=(e.impactos||[]).find(x=>x.etapa), d=im&&by('impactos',im.impactoId); return `<div class="note warn">${I.warn}<span><b>Etapa impactada: não iniciou.</b><br>${esc(d?d.nome:'')} · ${e.impactos&&im?im.minutos:0} min (todo o tempo da etapa, ${esc(e.realIni)}–${esc(e.realFim)}). Para lançar horários normais, remova o impacto abaixo.</span></div>`; })() : `<div class="row2"><div><label class="lbl" for="t-ini">Início real</label><input class="fld" id="t-ini" type="time" data-t="realIni" value="${esc(e.realIni)}"></div>
     <div><label class="lbl" for="t-fim">Fim real</label><input class="fld" id="t-fim" type="time" data-t="realFim" value="${esc(e.realFim)}"></div></div>
     <div class="row2 vert"><button class="btn o s" data-act="et-plan">${I.tempo}Usar planejado</button><button class="btn o s" data-act="et-agora">${I.play}${!e.realIni?'Iniciar':'Fim'} agora · ${now}</button></div>
+    ${!e.realIni && !(e.impactos||[]).length ? `<button class="btn a" data-act="imp-etapa" data-i="${i}">${I.warn}Etapa impactada (não iniciou)</button>` : ''}`}
     ${avisos}
     ${c.realMin!=null ? `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>${live?'Tempo até agora':'Tempo da etapa'}</b><b style="font-size:20px;font-variant-numeric:tabular-nums">${fmtH(c.realMin)}</b></div>
       <div class="bar-s" style="margin:10px 0 8px">${ord.map(k=>`<div style="width:${pm[k]/totPm*100}%;background:${cor(k)}"></div>`).join('')}</div>
@@ -1125,13 +1126,13 @@ function sheetImpacto(){
   const mins = lista(CP().minutosRapidos).slice(0,6);
   return `<div class="dim" data-act="imp-close-bg"><section class="sheet" role="dialog" aria-modal="true" aria-label="Registrar impacto">
     <div class="grab"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between"><h2 style="margin:0;font-size:20px">${sh.antes?'Impacto da espera':'Registrar impacto'}</h2><button data-act="imp-close" aria-label="Fechar" style="width:48px;height:48px;border:0;background:none">${I.x}</button></div>
+    <div style="display:flex;align-items:center;justify-content:space-between"><h2 style="margin:0;font-size:20px">${sh.etapa?'Etapa impactada':sh.antes?'Impacto da espera':'Registrar impacto'}</h2><button data-act="imp-close" aria-label="Fechar" style="width:48px;height:48px;border:0;background:none">${I.x}</button></div>
     <div style="font-size:14px" class="muted">${esc(e.nome)} · ${esc(nm('areas',a.areaId))}</div>
-    <div><span class="lbl">O que parou o serviço?${mostraTodos?'':' (mais usados)'}</span><div class="list" role="radiogroup" aria-label="Impacto">${opts}</div>
+    <div><span class="lbl">${sh.etapa?'Motivo (obrigatório)':'O que parou o serviço?'}${mostraTodos?'':' (mais usados)'}</span><div class="list" role="radiogroup" aria-label="Impacto">${opts}</div>
       ${semAtalho?'':`<button class="lnk" data-act="imp-all">${sh.all?'Ver só os mais usados':'Ver todos os impactos ('+imps.length+')'}</button>`}</div>
-    ${sh.auto ? `<div><span class="lbl">Quanto tempo? Calculado pelo horário</span><div class="calc"><b>${sh.min} min</b><span>${contaDoHorario(a,sh)}</span></div></div>` : `<div><span class="lbl">Quanto tempo? (minutos)</span><div class="chips" style="flex-wrap:nowrap;gap:6px">${mins.map(m=>`<button class="chip" style="min-width:0;padding:0" data-act="imp-min" data-m="${m}" aria-pressed="${+sh.min===m}">${m}</button>`).join('')}</div>
+    ${sh.etapa ? `<div><span class="lbl">Quanto tempo? Total da etapa</span><div class="calc"><b>${sh.min} min</b><span>${esc('A etapa não iniciou: todo o tempo previsto na rotina ('+e.planIni+'–'+e.planFim+') vira impacto, para as '+a.efetivo+' pessoas.')}</span></div></div>` : sh.auto ? `<div><span class="lbl">Quanto tempo? Calculado pelo horário</span><div class="calc"><b>${sh.min} min</b><span>${contaDoHorario(a,sh)}</span></div></div>` : `<div><span class="lbl">Quanto tempo? (minutos)</span><div class="chips" style="flex-wrap:nowrap;gap:6px">${mins.map(m=>`<button class="chip" style="min-width:0;padding:0" data-act="imp-min" data-m="${m}" aria-pressed="${+sh.min===m}">${m}</button>`).join('')}</div>
       <div style="margin-top:8px"><label class="lbl" for="imp-min-in">Outro valor</label><input class="fld" id="imp-min-in" inputmode="numeric" pattern="[0-9]*" placeholder="minutos" value="${mins.includes(+sh.min)?'':esc(sh.min||'')}"></div></div>`}
-    <div><span class="lbl">Pessoas afetadas (de ${a.efetivo})</span>${stepper('imp-pes', sh.pes)}</div>
+    ${sh.etapa?'':`<div><span class="lbl">Pessoas afetadas (de ${a.efetivo})</span>${stepper('imp-pes', sh.pes)}</div>`}
     <div id="imp-info"></div>
     <button class="btn p" id="imp-save" data-act="imp-save">Salvar impacto</button>
     <button class="btn o" data-act="imp-close">Cancelar</button></section></div>`;
@@ -1146,7 +1147,8 @@ function impInfo(){
   const sh = UI.sheet; if(!sh) return;
   const a = cur(), e = a.etapas[sh.i], d = by('impactos',sh.id), m = +sh.min||0;
   let html='', ok=true;
-  if(!d){ ok=false; html=''; }
+  if(!d){ ok=false; html = sh.etapa ? `<div class="note warn">${I.warn}<span>Escolha o motivo para registrar a etapa impactada.</span></div>` : ''; }
+  else if(sh.etapa){ html = `<div class="note info">${I.info}<span>Entra como <b>${esc(catShort(d.categoria))}</b> (${GRUPOS[grpOf(d.categoria)].toLowerCase()}): os ${sh.min} min da etapa saem de ${esc(e.base==='AUTO'?'a base da etapa':catShort(e.base))}.</span></div>`; }
   else if(sh.antes && !sh.auto){
     const dv = desvios(a,sh.i), falta = Math.max(0, dv.espera-dv.lancado); ok = m>0 && m<=falta;
     html = m>falta ? `<div class="note err">${I.bad}<span>A espera sem impacto é de ${falta} min. Reduza os minutos.</span></div>` : `<div class="note info">${I.info}<span>Entra como <b>${esc(catShort(d.categoria))}</b>: espera entre o término da etapa anterior e o início desta.</span></div>`;
@@ -1441,6 +1443,11 @@ function render(){
 function abreImpacto(a,i,antes){ const d=desvios(a,i), falta=d.espera-d.lancado; UI.sheet = { i, id:'', min: antes&&falta>0 ? falta : (!antes&&d.faltaFim ? d.atraso : ''), pes:+a.efetivo, all:false, antes:!!antes };
   const resto = restoDoHorario(a,i,!!antes,fimAteAgora(a,i)), n = (a.etapas[i].impactos||[]).filter(x=>!!x.antes===!!antes && x.auto).length + 1;
   if(resto>=n){ UI.sheet.auto = true; UI.sheet.min = Math.floor(resto/n); } }
+/* Etapa impactada: a etapa não chegou a começar por causa de um impacto. O tempo total da etapa (o previsto na rotina) vira o total do impacto,
+   com todas as pessoas, e o motivo é obrigatório (lista cadastrada no painel). Os horários da etapa são preenchidos sozinhos. */
+function abreImpactoEtapa(a,i){ const e=a.etapas[i], pl=dur(e.planIni,e.planFim);
+  if(!pl){ toast('Esta etapa não tem duração prevista na rotina.'); return; }
+  UI.sheet = { i, id:'', min:pl, pes:+a.efetivo, all:false, antes:false, etapa:true }; }
 function setT(field, val){ const a=cur(); if(!a||!a.etapas[UI.i]) return; mudaHorario(a,UI.i,e=>e[field]=val); persistAp(a); render(); }
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-act]'); if(!b) return;
@@ -1497,16 +1504,22 @@ document.addEventListener('click', ev => {
       if(!a){ toast('Abra um apontamento primeiro.'); break; }
       if(i<0){ i = a.etapas.findIndex(e=>!calcEtapa(a,e).filled); if(i<0){ toast('Todas as etapas já estão fechadas.'); break; } toast('Nenhuma etapa em andamento. Registrando na próxima etapa.'); }
       abreImpacto(a,i,D.antes==='1'); if(+D.min>0 && !UI.sheet.auto) UI.sheet.min=+D.min; render(); break; }
+    case 'imp-etapa': if(!a){ toast('Abra um apontamento primeiro.'); break; } abreImpactoEtapa(a,+D.i); render(); break;
     case 'imp-close': case 'imp-close-bg': UI.sheet=null; render(); break;
     case 'imp-all': UI.sheet.all=!UI.sheet.all; render(); break;
     case 'imp-pick': UI.sheet.id=D.id; render(); break;
     case 'imp-min': UI.sheet.min=+D.m; render(); break;
     case 'imp-pes': { const ef=+a.efetivo; UI.sheet.pes=Math.max(1,Math.min(ef,UI.sheet.pes+(+D.d))); render(); break; }
     case 'imp-save': { const sh=UI.sheet, e=a.etapas[sh.i]; if(!sh.id||!(+sh.min>0)) break;
+      if(sh.etapa){   // etapa impactada: horários e total saem do previsto na rotina; motivo obrigatório
+        const pl=dur(e.planIni,e.planFim), ant=a.etapas[sh.i-1], ini=ant&&ant.realFim ? ant.realFim : e.planIni;
+        mudaHorario(a,sh.i,x=>{ x.realIni=ini; x.realFim=somaMin(ini,pl); });
+        e.impactada=true; e.impactos=[{impactoId:sh.id,minutos:pl,pessoas:+a.efetivo,obs:'',etapa:true}];
+        persistAp(a); UI.sheet=null; toast('Etapa registrada como impactada'); go('etapa',sh.i); break; }
       e.impactos=(e.impactos||[]).concat([Object.assign({impactoId:sh.id,minutos:+sh.min,pessoas:sh.pes,obs:''}, sh.antes?{antes:true}:{}, sh.auto?{auto:true}:{})]); reparte(a,sh.i,fimAteAgora(a,sh.i)); persistAp(a); UI.sheet=null; toast('Impacto salvo'); if(UI.v==='etapa'&&UI.i===sh.i) render(); else go('etapa',sh.i); break; }
     case 'imp-del': UI.confDel=+D.j; render(); break;
     case 'imp-del-no': UI.confDel=null; render(); break;
-    case 'imp-del-yes': { const e=a.etapas[UI.i]; e.impactos.splice(+D.j,1); reparte(a,UI.i,fimAteAgora(a,UI.i)); UI.confDel=null; persistAp(a); toast('Impacto removido'); render(); break; }
+    case 'imp-del-yes': { const e=a.etapas[UI.i]; const rm=e.impactos.splice(+D.j,1)[0]; if(rm&&rm.etapa){ delete e.impactada; mudaHorario(a,UI.i,x=>{ x.realIni=''; x.realFim=''; }); } reparte(a,UI.i,fimAteAgora(a,UI.i)); UI.confDel=null; persistAp(a); toast('Impacto removido'); render(); break; }
     case 'encerrar-save': { const {over,semFim,desv}=checks(a); if(over.length||semFim.length||desv.length) break; a.status='encerrado'; persistAp(a); const ant=lsGet('kwc_apant',null); lsSet('kwc_apant',null); UI.apId = ant && ant!==a.id && (by('apontamentos',ant)||{}).status==='aberto' ? ant : null; lsSet('kwc_apid',UI.apId); UI.am={}; toast('Apontamento salvo'); go('inicio'); break; }
   }
 });
