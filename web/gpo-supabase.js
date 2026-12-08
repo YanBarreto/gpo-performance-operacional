@@ -7,6 +7,10 @@
 (function () {
   'use strict';
   const C = window.GPO_CONFIG || {};
+  /* No modo API o "servidor" é a própria origem (o nginx faz o proxy de /api/v1). O painel e o app de campo
+     usam C.url (SRV.url) como sinal de "há servidor": sem isso a sincronização nunca liga — o painel fica
+     preso em "Sincronizando…" após o login e o campo não enfileira os apontamentos. */
+  if (C.modoApi && !C.url) C.url = location.origin;
   const KEY = 'gpo_sessao';
   const DOM = C.emailDominio || 'gpo.kwbrasil.com.br';
   const agora = () => Math.floor(Date.now() / 1000);
