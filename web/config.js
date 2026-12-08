@@ -2,5 +2,7 @@
    atrás do nginx/NPM: não há conexão direta com Supabase nem publicação em GitHub Pages.
    (A configuração antiga, com url/anonKey do Supabase, está em obsoleto/.) */
 window.GPO_CONFIG = {
-  modoApi: true
+  modoApi: true,
+  /* o painel e o app de campo só sincronizam quando há um "servidor" configurado: aqui é o próprio site (a API fica em /api/v1) */
+  url: location.origin
 };
