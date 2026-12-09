@@ -140,7 +140,7 @@ async def importar_historico(request: Request,
                              fonte: str = Form("planilha_TD1_2026"),
                              aba: str = Form("ENTRADA DADOS"),
                              cliente: str = Form("ArcelorMittal"),
-                             contrato: str = Form("KW Rotina CE 2026")):
+                             contrato: str = Form("CONORTE Rotina CE 2026")):
     """Executa o ETL da planilha legada para public.historico (só administrador)."""
     admin = exigir_admin(request)
     fonte = (fonte or "").strip()

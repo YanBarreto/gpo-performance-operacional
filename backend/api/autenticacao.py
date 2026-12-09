@@ -46,7 +46,7 @@ class LoginSenha(BaseModel):
 def _email_normalizado(email: str) -> str:
     email = (email or "").strip().lower()
     if not RE_EMAIL.match(email):
-        raise HTTPException(422, "Informe um e-mail válido (nome@kwbrasil.com.br).")
+        raise HTTPException(422, "Informe um e-mail válido (nome@conorte-br.com).")
     return email
 
 
@@ -211,7 +211,7 @@ def gravar_configuracao_email(dados: ConfiguracaoSmtp, request: Request):
         if not 1 <= dados.porta <= 65535:
             raise HTTPException(422, "Porta inválida (1 a 65535; o normal é 587 com STARTTLS).")
         if not RE_EMAIL.match(remetente):
-            raise HTTPException(422, "Informe o e-mail remetente (ex.: gpo@kwbrasil.com.br).")
+            raise HTTPException(422, "Informe o e-mail remetente (ex.: gpo@conorte-br.com).")
 
     with bd.pool.connection() as con:
         atual = con.execute(
@@ -272,7 +272,7 @@ def enviar_codigo(pedido: PedidoCodigo, request: Request):
 
         dominios = bd.configuracao(con, "dominios_permitidos") or []
         if email.split("@")[1] not in dominios:
-            raise HTTPException(403, f"Use o seu e-mail corporativo (@{dominios[0]})." if dominios
+            raise HTTPException(403, f"Use o seu e-mail corporativo (@{' ou @'.join(dominios)})." if dominios
                                 else "Nenhum domínio de e-mail está liberado. Fale com um administrador.")
 
         usuario = con.execute(
@@ -322,7 +322,7 @@ def enviar_codigo(pedido: PedidoCodigo, request: Request):
             correio.enviar_codigo(email, codigo, validade_min, smtp)
         except Exception as erro:  # o INSERT acima é desfeito junto (transação)
             raise HTTPException(502, "Não foi possível enviar o e-mail com o código. Tente de novo "
-                                     "em instantes; se continuar, avise suporte@kwbrasil.com.br.") from erro
+                                     "em instantes; se continuar, avise a equipe de TI.") from erro
         _auditar(con, "login.codigo_enviado", usuario["id"] if usuario else None, email, ip)
 
     return {

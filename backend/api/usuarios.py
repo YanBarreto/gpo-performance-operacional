@@ -48,14 +48,14 @@ def criar_usuario(dados: NovoUsuario, request: Request):
     admin = exigir_admin(request)
     email = (dados.email or "").strip().lower()
     if not RE_EMAIL.match(email):
-        raise HTTPException(422, "Informe um e-mail válido (nome@kwbrasil.com.br).")
+        raise HTTPException(422, "Informe um e-mail válido (nome@conorte-br.com).")
     if dados.perfil not in PERFIS:
         raise HTTPException(422, "Perfil inválido. Use administrador, operador ou visualizador.")
 
     with bd.pool.connection() as con:
         dominios = bd.configuracao(con, "dominios_permitidos") or []
         if dominios and email.split("@")[1] not in dominios:
-            raise HTTPException(422, f"Só e-mails @{dominios[0]} podem entrar no sistema.")
+            raise HTTPException(422, f"Só e-mails @{' ou @'.join(dominios)} podem entrar no sistema.")
         existente = con.execute("SELECT id FROM sistema.usuarios WHERE lower(email) = %s", (email,)).fetchone()
         if existente:
             raise HTTPException(409, "Este e-mail já está cadastrado.")

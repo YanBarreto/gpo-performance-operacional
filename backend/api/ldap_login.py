@@ -196,7 +196,7 @@ def entrar_ldap(dados: LoginLdap, request: Request, response: Response):
         dominios = bd.configuracao(con, "dominios_permitidos") or []
         if dominios and email.split("@")[1] not in dominios:
             _auditar(con, "login.ldap_recusado", None, email, ip)
-            raise HTTPException(403, f"A conta {email} não é @{dominios[0]}.")
+            raise HTTPException(403, f"A conta {email} não é @{' ou @'.join(dominios)}.")
 
         usuario = con.execute(
             "SELECT id, nome, email, perfil, ativo FROM sistema.usuarios WHERE lower(email) = %s", (email,)
@@ -256,7 +256,7 @@ def gravar_configuracao_ldap(dados: ConfiguracaoLdap, request: Request):
     if not re.match(r"^ldaps?://\S+$", url, re.I):
         raise HTTPException(422, "Endereço inválido: use ldap://servidor:389 ou ldaps://servidor:636.")
     if not dados.base_dn.strip():
-        raise HTTPException(422, "Informe o Base DN (ex.: DC=kwbrasil,DC=com,DC=br).")
+        raise HTTPException(422, "Informe o Base DN (ex.: DC=conorte-br,DC=com).")
     if "{usuario}" not in dados.filtro_usuario and "{email}" not in dados.filtro_usuario:
         raise HTTPException(422, "O filtro precisa conter {usuario} (ou {email}), que é trocado "
                                  "pelo que a pessoa digitar.")
