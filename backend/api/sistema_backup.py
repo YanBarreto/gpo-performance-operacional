@@ -24,6 +24,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel
 
 import bd
+import cadastros
 import segredos
 from autenticacao import _auditar, _ip, exigir_admin
 
@@ -301,6 +302,11 @@ def restaurar_backup(dados: PedidoRestauracao, request: Request):
         _auditar(con, "sistema.restaurado", usuario["id"],
                  f"backup de {backup.get('gerado_em', '?')} por {backup.get('gerado_por', '?')} ({escopo})",
                  _ip(request))
+
+    if dados.incluir_dados:
+        # dados/cadastros.json prevalece sobre o banco quando a API sobe: sem espelhar, os
+        # cadastros restaurados seriam marcados como excluídos na próxima inicialização
+        cadastros.espelhar()
 
     partes = []
     if dados.incluir_config:
