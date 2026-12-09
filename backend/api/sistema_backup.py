@@ -30,17 +30,29 @@ from autenticacao import _auditar, _ip, exigir_admin
 router = APIRouter(prefix="/api/v1")
 
 FORMATO = "gpo-kw-backup"
-VERSAO = 1
+VERSAO = 2          # v2: seção opcional "dados" (public.docs / fato / historico)
 ITERACOES = 600_000
+
+# colunas exportadas/restauradas dos dados (historico sem o id, que é identity)
+COLS_FATO = ("apontamento_id", "data", "data_iso", "mes", "dia_semana", "semana", "responsavel", "cliente",
+             "contrato", "area", "subarea", "disciplina", "efetivo", "ordem_etapa", "etapa", "ini_plan",
+             "fim_plan", "h_plan", "ini_real", "fim_real", "h_real", "situacao", "grupo", "impacto",
+             "origem", "minutos", "pessoas", "pessoa_horas", "na_base", "observacao")
+COLS_HISTORICO = ("fonte", "data_iso", "data", "dia_semana", "mes", "periodo", "semana", "unidade", "hora",
+                  "planta_total", "planta_parcial", "un", "status", "campo_oficina", "especialidade",
+                  "empresa", "amostrador", "cliente", "contrato", "situacao_cod", "situacao", "grupo", "qtde")
 
 
 class PedidoBackup(BaseModel):
     senha: str
+    incluir_dados: bool = False   # além das configurações, leva cadastros/apontamentos (docs), fato e historico
 
 
 class PedidoRestauracao(BaseModel):
     senha: str
     conteudo: str   # o texto do arquivo .gpobak (a tela lê com FileReader)
+    incluir_dados: bool = False    # grava os dados do arquivo (docs/fato/historico)
+    incluir_config: bool = True    # False = só os dados: não toca em configurações, provedores e usuários
 
 
 def _fernet_da_senha(senha: str, salt: bytes) -> Fernet:
@@ -126,7 +138,20 @@ def gerar_backup(dados: PedidoBackup, request: Request):
             raise HTTPException(503, "Um segredo salvo não pôde ser decifrado (o GPO_SEGREDO do servidor "
                                      "mudou desde o cadastro). Cadastre de novo os segredos em Configurações "
                                      "e gere o backup outra vez.")
-        _auditar(con, "sistema.backup_gerado", usuario["id"], None, _ip(request))
+        if dados.incluir_dados:
+            conteudo["dados"] = {
+                "docs": con.execute(
+                    "SELECT store, id, data, usuario FROM public.docs WHERE NOT deleted ORDER BY store, id"
+                ).fetchall(),
+                "fato": con.execute(
+                    f"SELECT {', '.join(COLS_FATO)} FROM public.fato ORDER BY apontamento_id, ordem_etapa"
+                ).fetchall(),
+                "historico": con.execute(
+                    f"SELECT {', '.join(COLS_HISTORICO)} FROM public.historico ORDER BY id"
+                ).fetchall(),
+            }
+        _auditar(con, "sistema.backup_gerado", usuario["id"],
+                 "com dados" if dados.incluir_dados else None, _ip(request))
 
     salt = secrets.token_bytes(16)
     envelope = {
@@ -138,7 +163,8 @@ def gerar_backup(dados: PedidoBackup, request: Request):
         "dados": _fernet_da_senha(dados.senha, salt).encrypt(
             json.dumps(conteudo, ensure_ascii=False, default=str).encode()).decode(),
     }
-    nome = "gpo-backup-" + datetime.datetime.now().strftime("%Y%m%d-%H%M") + ".gpobak"
+    nome = ("gpo-backup-" + datetime.datetime.now().strftime("%Y%m%d-%H%M")
+            + ("-com-dados" if dados.incluir_dados else "") + ".gpobak")
     return Response(content=json.dumps(envelope), media_type="application/octet-stream",
                     headers={"Content-Disposition": f'attachment; filename="{nome}"'})
 
@@ -166,70 +192,126 @@ def restaurar_backup(dados: PedidoRestauracao, request: Request):
     if backup.get("formato") != FORMATO:
         raise HTTPException(422, "O conteúdo do backup não tem o formato esperado.")
 
-    contagens = {"configuracoes": 0, "provedores": 0, "conexoes": 0, "usuarios": 0}
+    if not dados.incluir_config and not dados.incluir_dados:
+        raise HTTPException(422, "Escolha o que restaurar: as configurações, os dados, ou os dois.")
+    contagens = {}
     with bd.pool.connection() as con:
-        for item in backup.get("configuracoes", []):
-            con.execute(
-                "INSERT INTO sistema.configuracoes (chave, valor, descricao, atualizado_por) "
-                "VALUES (%s, %s, %s, %s) ON CONFLICT (chave) DO UPDATE SET valor = EXCLUDED.valor, "
-                "atualizado_por = EXCLUDED.atualizado_por, atualizado_em = now()",
-                (item["chave"], json.dumps(item["valor"]), item.get("descricao") or item["chave"],
-                 usuario["id"]),
-            )
-            contagens["configuracoes"] += 1
-
-        for item in backup.get("provedores", []):
-            segredo = item.get("segredo_aberto")
-            atualizado = con.execute(
-                "UPDATE sistema.provedores_autenticacao SET habilitado = %s, ordem = %s, "
-                "parametros = %s, segredos_cifrados = %s, atualizado_por = %s WHERE tipo = %s",
-                (item["habilitado"], item["ordem"], json.dumps(_fechar_cifrados(item["parametros"])),
-                 segredos.cifrar(segredo).encode() if segredo else None, usuario["id"], item["tipo"]),
-            ).rowcount
-            contagens["provedores"] += atualizado   # tipo desconhecido neste servidor: ignorado
-
-        for item in backup.get("conexoes", []):
-            segredo = item.get("segredo_aberto")
-            con.execute(
-                "INSERT INTO sistema.conexoes (tipo, nome, parametros, ativa, segredos_cifrados, atualizado_por) "
-                "VALUES (%s, %s, %s, %s, %s, %s) "
-                "ON CONFLICT (nome) DO UPDATE SET tipo = EXCLUDED.tipo, parametros = EXCLUDED.parametros, "
-                "ativa = EXCLUDED.ativa, segredos_cifrados = EXCLUDED.segredos_cifrados, "
-                "atualizado_por = EXCLUDED.atualizado_por, atualizado_em = now()",
-                (item["tipo"], item["nome"], json.dumps(_fechar_cifrados(item["parametros"])),
-                 item.get("ativa", True),
-                 segredos.cifrar(segredo).encode() if segredo else None, usuario["id"]),
-            )
-            contagens["conexoes"] += 1
-
-        for item in backup.get("usuarios", []):
-            email = (item.get("email") or "").strip().lower()
-            if not email:
-                continue
-            if email == usuario["email"].lower():   # quem restaura nunca se tranca para fora
+        if dados.incluir_config:
+            contagens.update({"configuracoes": 0, "provedores": 0, "conexoes": 0, "usuarios": 0})
+            for item in backup.get("configuracoes", []):
                 con.execute(
-                    "UPDATE sistema.usuarios SET nome = coalesce(%s, nome), "
-                    "senha_hash = coalesce(%s, senha_hash) WHERE id = %s",
-                    (item.get("nome"), item.get("senha_hash"), usuario["id"]),
+                    "INSERT INTO sistema.configuracoes (chave, valor, descricao, atualizado_por) "
+                    "VALUES (%s, %s, %s, %s) ON CONFLICT (chave) DO UPDATE SET valor = EXCLUDED.valor, "
+                    "atualizado_por = EXCLUDED.atualizado_por, atualizado_em = now()",
+                    (item["chave"], json.dumps(item["valor"]), item.get("descricao") or item["chave"],
+                     usuario["id"]),
                 )
-            else:
-                con.execute(
-                    "INSERT INTO sistema.usuarios (email, nome, perfil, ativo, senha_hash) "
-                    "VALUES (%s, %s, %s, %s, %s) "
-                    "ON CONFLICT ((lower(email))) DO UPDATE SET nome = coalesce(EXCLUDED.nome, sistema.usuarios.nome), "
-                    "perfil = EXCLUDED.perfil, ativo = EXCLUDED.ativo, "
-                    "senha_hash = coalesce(EXCLUDED.senha_hash, sistema.usuarios.senha_hash), "
-                    "atualizado_em = now()",
-                    (email, item.get("nome"), item.get("perfil") or "visualizador",
-                     item.get("ativo", True), item.get("senha_hash")),
-                )
-            contagens["usuarios"] += 1
+                contagens["configuracoes"] += 1
 
+            for item in backup.get("provedores", []):
+                segredo = item.get("segredo_aberto")
+                atualizado = con.execute(
+                    "UPDATE sistema.provedores_autenticacao SET habilitado = %s, ordem = %s, "
+                    "parametros = %s, segredos_cifrados = %s, atualizado_por = %s WHERE tipo = %s",
+                    (item["habilitado"], item["ordem"], json.dumps(_fechar_cifrados(item["parametros"])),
+                     segredos.cifrar(segredo).encode() if segredo else None, usuario["id"], item["tipo"]),
+                ).rowcount
+                contagens["provedores"] += atualizado   # tipo desconhecido neste servidor: ignorado
+
+            for item in backup.get("conexoes", []):
+                segredo = item.get("segredo_aberto")
+                con.execute(
+                    "INSERT INTO sistema.conexoes (tipo, nome, parametros, ativa, segredos_cifrados, atualizado_por) "
+                    "VALUES (%s, %s, %s, %s, %s, %s) "
+                    "ON CONFLICT (nome) DO UPDATE SET tipo = EXCLUDED.tipo, parametros = EXCLUDED.parametros, "
+                    "ativa = EXCLUDED.ativa, segredos_cifrados = EXCLUDED.segredos_cifrados, "
+                    "atualizado_por = EXCLUDED.atualizado_por, atualizado_em = now()",
+                    (item["tipo"], item["nome"], json.dumps(_fechar_cifrados(item["parametros"])),
+                     item.get("ativa", True),
+                     segredos.cifrar(segredo).encode() if segredo else None, usuario["id"]),
+                )
+                contagens["conexoes"] += 1
+
+            for item in backup.get("usuarios", []):
+                email = (item.get("email") or "").strip().lower()
+                if not email:
+                    continue
+                if email == usuario["email"].lower():   # quem restaura nunca se tranca para fora
+                    con.execute(
+                        "UPDATE sistema.usuarios SET nome = coalesce(%s, nome), "
+                        "senha_hash = coalesce(%s, senha_hash) WHERE id = %s",
+                        (item.get("nome"), item.get("senha_hash"), usuario["id"]),
+                    )
+                else:
+                    con.execute(
+                        "INSERT INTO sistema.usuarios (email, nome, perfil, ativo, senha_hash) "
+                        "VALUES (%s, %s, %s, %s, %s) "
+                        "ON CONFLICT ((lower(email))) DO UPDATE SET nome = coalesce(EXCLUDED.nome, sistema.usuarios.nome), "
+                        "perfil = EXCLUDED.perfil, ativo = EXCLUDED.ativo, "
+                        "senha_hash = coalesce(EXCLUDED.senha_hash, sistema.usuarios.senha_hash), "
+                        "atualizado_em = now()",
+                        (email, item.get("nome"), item.get("perfil") or "visualizador",
+                         item.get("ativo", True), item.get("senha_hash")),
+                    )
+                contagens["usuarios"] += 1
+
+        dados_backup = backup.get("dados") or {}
+        if dados.incluir_dados:
+            if not dados_backup:
+                raise HTTPException(422, "Este arquivo não traz dados (foi gerado sem a opção "
+                                         "\"incluir os dados\"). Restaure só as configurações ou gere "
+                                         "um backup novo com dados.")
+            contagens.update({"docs": 0, "fato": 0, "historico": 0})
+            # cadastros e apontamentos: mesclados por (store, id); rev nova para os painéis sincronizarem
+            for item in dados_backup.get("docs", []):
+                con.execute(
+                    "INSERT INTO public.docs (store, id, data, rev, deleted, atualizado, usuario) "
+                    "VALUES (%s, %s, %s, nextval('public.docs_rev_seq'), false, now(), %s) "
+                    "ON CONFLICT (store, id) DO UPDATE SET data = EXCLUDED.data, rev = EXCLUDED.rev, "
+                    "deleted = false, atualizado = now(), usuario = EXCLUDED.usuario",
+                    (item["store"], item["id"], json.dumps(item.get("data")), item.get("usuario")),
+                )
+                contagens["docs"] += 1
+            # fato: substituído por apontamento presente no arquivo
+            aps = sorted({item.get("apontamento_id") for item in dados_backup.get("fato", [])
+                          if item.get("apontamento_id")})
+            if aps:
+                con.execute("DELETE FROM public.fato WHERE apontamento_id = ANY(%s)", (aps,))
+            for item in dados_backup.get("fato", []):
+                con.execute(
+                    f"INSERT INTO public.fato ({', '.join(COLS_FATO)}) "
+                    f"VALUES ({', '.join(['%s'] * len(COLS_FATO))})",
+                    tuple(item.get(c) for c in COLS_FATO),
+                )
+                contagens["fato"] += 1
+            # historico: substituído por fonte presente no arquivo (idempotente, como a importação)
+            fontes = sorted({item.get("fonte") for item in dados_backup.get("historico", []) if item.get("fonte")})
+            if fontes:
+                con.execute("DELETE FROM public.historico WHERE fonte = ANY(%s)", (fontes,))
+            for item in dados_backup.get("historico", []):
+                con.execute(
+                    f"INSERT INTO public.historico ({', '.join(COLS_HISTORICO)}) "
+                    f"VALUES ({', '.join(['%s'] * len(COLS_HISTORICO))})",
+                    tuple(item.get(c) for c in COLS_HISTORICO),
+                )
+                contagens["historico"] += 1
+
+        escopo = ("configurações e dados" if dados.incluir_config and dados.incluir_dados
+                  else "somente dados" if dados.incluir_dados else "somente configurações")
         _auditar(con, "sistema.restaurado", usuario["id"],
-                 f"backup de {backup.get('gerado_em', '?')} por {backup.get('gerado_por', '?')}", _ip(request))
+                 f"backup de {backup.get('gerado_em', '?')} por {backup.get('gerado_por', '?')} ({escopo})",
+                 _ip(request))
 
-    return {"mensagem": ("Backup restaurado: os segredos foram recifrados com o segredo deste servidor. "
-                         "Confira os testes de cada seção (Supabase, SMTP, Entra ID, LDAP, PSuite) e, se o "
-                         "endereço do servidor mudou, ajuste a URL de retorno do Entra ID."),
+    partes = []
+    if dados.incluir_config:
+        partes.append("Backup restaurado: os segredos foram recifrados com o segredo deste servidor. "
+                      "Confira os testes de cada seção (Supabase, SMTP, Entra ID, LDAP, PSuite) e, se o "
+                      "endereço do servidor mudou, ajuste a URL de retorno do Entra ID.")
+    if dados.incluir_dados:
+        partes.append(("Os dados também foram gravados" if dados.incluir_config else
+                       "Dados do backup gravados (as configurações deste servidor não foram alteradas)")
+                      + " — os painéis abertos recebem tudo na próxima sincronização (ou recarregue a página).")
+    msg = " ".join(partes)
+    return {"mensagem": msg,
             "contagens": contagens,
             "gerado_em": backup.get("gerado_em"), "gerado_por": backup.get("gerado_por")}

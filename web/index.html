@@ -621,6 +621,10 @@ table.cad.categorias td{vertical-align:top;min-width:90px}
 .mapcli-n{order:1;flex:1 1 80px;min-width:0;font:var(--text-label);color:var(--green-800);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mapcli{min-height:30px;max-width:46%;padding:0 6px;font:var(--text-label);border:1px solid var(--neutral-500);border-radius:var(--radius-sm);background:var(--surface)}
 .plantaslot{position:relative;overflow:hidden;background:#fff}
+.pv-abas{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 var(--space-2)}
+.pv-abas .btn[aria-selected="true"]{background:var(--primary);border-color:var(--primary);color:var(--on-primary,#fff)}
+.planta-lista{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.planta-lista li{display:flex;align-items:center;gap:8px;padding:4px 8px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface)}
 .pv{position:absolute;inset:0;overflow:hidden;cursor:grab;touch-action:none}
 .pv:active{cursor:grabbing}
 .pv img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;user-select:none;-webkit-user-drag:none}
@@ -1269,10 +1273,11 @@ function mostrarGate(msg){
       <button class="btn p" type="submit">Entrar</button></form>`
   };
   g.innerHTML = `<div style="background:#fff;border-radius:8px;border-top:4px solid #faac3d;padding:24px;width:100%;max-width:400px;display:flex;flex-direction:column;gap:12px">
-    <img src="logo_kw.png" alt="KW Brasil" style="height:34px;background:#1f5036;padding:6px 10px;border-radius:4px;align-self:flex-start">
-    <h2 style="margin:0;font-size:20px">GPO · Painel</h2>
+    <img class="kw-logo-login" src="logo_kw.png" alt="KW Brasil" style="height:34px;background:#1f5036;padding:6px 10px;border-radius:4px;align-self:flex-start">
+    <h2 id="gate-tit" style="margin:0;font-size:20px">GPO · Painel</h2>
     ${(F[GATE.passo]||F.op)()}
     <div id="gate-msg" class="bad" style="min-height:18px">${esc(msg||'')}</div></div>`;
+  aplicarMarca();
   const gmsg = t => { const m = $('#gate-msg'); if(m) m.textContent = t; };
   const ocupado = (sim, rotulo) => { const b = $('#gate-form button[type=submit]'); if(b){ b.disabled = sim; if(rotulo) b.textContent = rotulo; } };
   g.querySelectorAll('[data-prov]').forEach(b => b.onclick = () => {
@@ -1490,7 +1495,7 @@ function apSlices(ap){ const out=[]; (ap.etapas||[]).forEach(et => calcEtapa(ap,
    ESTADO DE INTERFACE
    ===================================================================== */
 const UI = { view:'painel', draft:null, cadTab:'clientes', crudEdit:{}, f:{ de:'', ate:'', ano:'', mes:'', unidade:'', clienteId:'', contratoId:'', areaId:'', disciplinaId:'' },
-             rotArea:'', apF:{ de:'', ate:'', ano:'', mes:'', contratoId:'', areaId:'', disciplinaId:'' }, tree:{ node:'q1', path:[] }, hf:{ de:'', ate:'', ano:'', mes:'', planta:'', especialidade:'', amostrador:'' },
+             rotArea:'', plantaIdx:{}, apF:{ de:'', ate:'', ano:'', mes:'', contratoId:'', areaId:'', disciplinaId:'' }, tree:{ node:'q1', path:[] }, hf:{ de:'', ate:'', ano:'', mes:'', planta:'', especialidade:'', amostrador:'' },
              mapSel:[], mapOpen:true, map:{ src:'app', metric:'wt', nivel:'area', de:'', ate:'', ano:'', mes:'' } };
 /* a área Sistema (Configurações e Docs) saiu do menu lateral: vive no menu do usuário (canto
    superior direito), visível só para administradores */
@@ -1629,6 +1634,7 @@ function ajustaGraficos(){   // refaz cada gráfico na largura real do cartão: 
   });
 }
 function render(){
+  aplicarMarca();
   queueMicrotask(() => document.querySelectorAll('[data-lista]').forEach(el => filtrarLista(el.dataset.lista)));
   if(UI.view==='historico') UI.view = 'painel';   // histórico e mapa de calor fazem parte da mesma página do painel
   if(UI.view==='mapa'){ UI.view = 'painel'; UI.mapOpen = true; UI.mapGrande = true; }
@@ -1664,7 +1670,7 @@ const impVale = (i, areaId, disId) => { const ok = (L,id) => !Array.isArray(L) |
 const ligNomes = (n, ids) => { const L = (Array.isArray(ids)?ids:[]).map(id => nm(n,id)).filter(Boolean); return L.length ? L.join(', ') : 'Todas'; };
 const UNIDADES_NEG = ['Manut. Rotina','Manut. Spot','Manut. Parada','CAPEX'];
 const CRUD = {
-  clientes:    { titulo:'Clientes', cols:[{k:'nome',l:'Cliente',req:1},{k:'logo',l:'Logotipo do cliente',t:'logo'},{k:'planta',l:'Planta / mapa',t:'planta',show:r => r.planta ? 'Imagem cadastrada' : (cliAmp(r) ? 'Mapa padrão (Pecém)' : '— sem planta —')}] },
+  clientes:    { titulo:'Clientes', cols:[{k:'nome',l:'Cliente',req:1},{k:'logo',l:'Logotipo do cliente',t:'logo'},{k:'planta',l:'Planta / mapa',t:'planta',show:r => { const n = plantasDe(r).length + (cliAmp(r)?1:0); return n>1 ? n+' mapas cadastrados' : r.planta ? 'Imagem cadastrada' : (cliAmp(r) ? 'Mapa padrão (Pecém)' : '— sem planta —'); }}] },
   contratos:   { titulo:'Contratos', cols:[{k:'clienteId',l:'Cliente',t:'sel',o:()=>optStore('clientes'),req:1,show:r=>nm('clientes',r.clienteId)},{k:'numero',l:'Contrato (nº / identificação)',req:1},{k:'unidade',l:'Unidade de negócio',t:'sel',o:()=>opts(UNIDADES_NEG.map(x=>({v:x,t:x}))),req:1,show:r=>r.unidade||'— definir —'},{k:'gestor',l:'Gestor CR KW'},{k:'descricao',l:'Descrição'},
     {k:'areaIds',l:'Áreas do contrato',t:'multi',dica:'Nenhuma marcada = todas as áreas.',o:()=>S.areas.slice().sort((a,b)=>cmp(a.nome,b.nome)),show:r=>ligNomes('areas',r.areaIds)},
     {k:'disciplinaIds',l:'Disciplinas do contrato',t:'multi',dica:'Nenhuma marcada = todas as disciplinas.',o:()=>S.disciplinas.slice().sort((a,b)=>cmp(a.nome,b.nome)),show:r=>ligNomes('disciplinas',r.disciplinaIds)}] },
@@ -1766,13 +1772,17 @@ function campoCrud(n, c, ed){
   if(c.t==='foto'){ const atual = UI.crudFoto!==undefined ? UI.crudFoto : (ed && ed.foto || '');
     return `<div class="f larga bloco"><span class="rot">${esc(c.l)}</span><div class="muted">Aparece na coluna Responsável do Gantt. A imagem é recortada no centro.</div>
       <div class="tools" style="margin-top:6px;align-items:center"><span id="fotoPrev" class="av-g">${avatar(ed||{}, atual)}</span><label class="btn" style="margin:0">Escolher foto…<input type="file" accept="image/jpeg,image/png,image/webp" data-foto hidden></label><button type="button" class="btn d" id="fotoRem" data-act="foto-rem" ${temFoto(atual)?'':'hidden'}>Remover foto</button></div></div>`; }
-  if(c.t==='planta'){ const atual = UI.crudPlanta!==undefined ? UI.crudPlanta : (ed && ed.planta || ''), amp = ed && cliAmp(ed);
+  if(c.t==='planta'){ const atual = UI.crudPlanta!==undefined ? UI.crudPlanta : (ed && ed.planta || ''), amp = ed && cliAmp(ed), extras = plantaExtras(ed);
     return `<div class="f larga bloco"><span class="rot">Planta / mapa do cliente (arquivo SVG ou HTML padronizado)</span>
       <div class="muted">${amp?'Este cliente usa o mapa padrão da planta (ArcelorMittal Pecém); enviar um arquivo o substitui. ':''}Envie um SVG (ou HTML com um SVG) em que cada área tenha <code>data-area</code> igual ao nome cadastrado. Imagens PNG/JPG não são aceitas.</div>
       <details class="plantahelp"><summary>Como preparar o arquivo</summary><ul><li>O <code>&lt;svg&gt;</code> precisa de <code>viewBox</code>, por exemplo <code>viewBox="0 0 1000 700"</code>.</li><li>Cada área é um elemento (<code>path</code>, <code>polygon</code>, <code>rect</code>…) com <code>data-area="NOME DA ÁREA"</code>, igual ao de Cadastros › Clientes e planta.</li><li>Não use scripts. Baixe o modelo para começar já com as áreas cadastradas.</li></ul></details>
       <div class="tools" style="margin-top:6px"><label class="btn" style="margin:0">Escolher arquivo SVG/HTML…<input type="file" accept=".svg,.html,.htm,image/svg+xml,text/html" data-planta hidden></label><button type="button" class="btn" data-act="planta-modelo">Baixar modelo de planta</button>${atual?'<button type="button" class="btn d" data-act="planta-rem">Remover planta</button>':''}</div>
       <div id="plantaMsg" class="plantamsg">${UI.plantaMsg||''}</div>
-      ${atual && atual.startsWith('<svg') ? `<div class="plantaprev" id="plantaPrev">${atual}</div>` : (atual ? `<img id="plantaPrev" class="plantaprev" alt="Planta" src="${atual}">` : '<div id="plantaPrev" hidden></div>')}</div>`; }
+      ${atual && atual.startsWith('<svg') ? `<div class="plantaprev" id="plantaPrev">${atual}</div>` : (atual ? `<img id="plantaPrev" class="plantaprev" alt="Planta" src="${atual}">` : '<div id="plantaPrev" hidden></div>')}
+      <span class="rot" style="margin-top:12px">Mapas adicionais (outros mapas de calor 2D anexados)</span>
+      <div class="muted">Anexe quantos mapas quiser, no mesmo padrão (SVG com <code>data-area</code>). Eles aparecem como abas no cartão do mapa e recebem o mesmo mapa de calor.</div>
+      <div id="plantaExtras">${plantaExtrasHTML(extras)}</div>
+      <div class="tools" style="margin-top:6px"><label class="btn" style="margin:0">Anexar outro mapa (SVG/HTML)…<input type="file" accept=".svg,.html,.htm,image/svg+xml,text/html" data-planta2 hidden></label></div></div>`; }
   if(c.t==='multi'){ const sel = new Set(Array.isArray(ed&&ed[c.k]) ? ed[c.k] : []), itens = c.o();
     return `<fieldset class="larga bloco pk"><legend class="rot"><span class="pk-t">${esc(c.l)}</span><span class="pk-n" data-pkn aria-live="polite">${pickResumo(sel.size, itens.length)}</span>${itens.length>1?`<span class="pk-ac"><button type="button" class="pk-b" data-act="pick-all">Marcar todas</button><button type="button" class="pk-b" data-act="pick-none">Limpar</button></span>`:''}</legend><div class="muted pk-d">${esc(c.dica||'')}</div>
       <div data-k="${c.k}" data-multi="1" class="picks">${itens.length ? itens.map(o=>`<label class="pick"><input type="checkbox" value="${esc(o.id)}" ${sel.has(o.id)?'checked':''}><span>${esc(o.nome)}</span></label>`).join('') : vazio('Nada cadastrado.')}</div></fieldset>`; }
@@ -2387,10 +2397,16 @@ function featsAmp(){
 }
 function situacaoNaPlanta(c, nome){
   if(!c) return 'Sem planta';
-  if(c.planta){
-    if(!c.planta.startsWith('<svg')) return 'Planta em imagem';
-    const k = String(nome).trim().toLowerCase(), d = new DOMParser().parseFromString(c.planta, 'image/svg+xml');
-    return [...d.querySelectorAll('[data-area]')].some(e => e.getAttribute('data-area').trim().toLowerCase()===k) ? 'No mapa' : 'Fora do mapa';
+  const plantas = plantasDe(c);
+  if(plantas.length){
+    const k = String(nome).trim().toLowerCase(); let soImagem = true;
+    for(const p of plantas){
+      if(!p.svg.startsWith('<svg')) continue;
+      soImagem = false;
+      const d = new DOMParser().parseFromString(p.svg, 'image/svg+xml');
+      if([...d.querySelectorAll('[data-area]')].some(e => e.getAttribute('data-area').trim().toLowerCase()===k)) return 'No mapa';
+    }
+    if(!cliAmp(c)) return soImagem ? 'Planta em imagem' : 'Fora do mapa';
   }
   if(!cliAmp(c)) return 'Sem planta';
   const L = featsAmp(); if(!L) return 'Verificando';
@@ -2404,7 +2420,7 @@ const ponteCadastro = {
   },
   clienteDaArea,
   novaRotina: areaId => ({ id:'rot:'+areaId, areaId, etapas:ROTINA_MODELO.map((e,i)=>({id:areaId+'#'+i,nome:e[0],ini:e[1],fim:e[2],tipo:tipoDeBase(e[3]),base:e[3],remunerado:e[4]})) }),
-  planta: c => !c ? '' : c.planta ? 'Planta enviada' : cliAmp(c) ? 'Mapa padrão (Pecém)' : '',
+  planta: c => { if(!c) return ''; const n = plantasDe(c).length + (cliAmp(c)?1:0); return n>1 ? n+' mapas' : c.planta ? 'Planta enviada' : cliAmp(c) ? 'Mapa padrão (Pecém)' : ''; },
   plantaArea: (c, nome) => situacaoNaPlanta(c, nome),
   abrirFicha(id){ fecharForms(); UI.crudEdit.clientes=id; render(); $('[data-crudform]')?.scrollIntoView({block:'nearest'}); },
   abrirRotina(id){ fecharForms(); UI.rotArea=id; go('rotinas'); },
@@ -2419,7 +2435,8 @@ function crudSave(n, mais){
     o[c.k] = el.value.trim(); if(c.req && !o[c.k]){ erroCampo(el, 'Preencha este campo para salvar.'); return; } }
   if(n==='clientes' && UI.crudLogo!==undefined) o.logo = UI.crudLogo;
   if(n==='clientes' && UI.crudPlanta!==undefined) o.planta = UI.crudPlanta;   // planta/mapa do cliente (imagem)
-  UI.crudPlanta = undefined; UI.crudFoto = undefined; UI.crudLogo = undefined;
+  if(n==='clientes' && UI.crudPlantas!==undefined) o.plantas = UI.crudPlantas;   // mapas adicionais anexados
+  UI.crudPlanta = undefined; UI.crudPlantas = undefined; UI.crudFoto = undefined; UI.crudLogo = undefined;
   if(!UI.crudEdit[n]){ o.id = mkId(n,o); if(by(n,o.id)){ toast('Já existe um cadastro com este nome.'); return; } }
   /* ao entrar o segundo cliente, grava nas áreas antigas o primeiro, para não ficarem sem dono */
   if(n==='clientes' && !UI.crudEdit[n] && S.clientes.length===1) S.areas.filter(a=>!a.clienteId).forEach(a=>persist('areas',{...a, clienteId:S.clientes[0].id}));
@@ -3457,21 +3474,31 @@ function blocoResultados(){
    ===================================================================== */
 /* mapa atrelado ao cliente: ArcelorMittal Pecém usa o mapa padrão; outros clientes usam a planta/imagem cadastrada */
 const cliAmp = c => !!c && (c.mapa==='amp' || (!c.planta && /arcelor/i.test(c.nome||'')));
+/* todas as plantas anexadas do cliente: a principal (c.planta) + os mapas adicionais (c.plantas) */
+const plantasDe = c => { const L = []; if(c && c.planta) L.push({ nome:'Planta principal', svg:c.planta }); if(c && Array.isArray(c.plantas)) c.plantas.forEach(p => { if(p && p.svg) L.push({ nome:p.nome || ('Mapa '+(L.length+1)), svg:p.svg }); }); return L; };
 function clienteMapaId(){
   const ok = id => id && S.clientes.some(c => c.id===id);
   if(ok(UI.f.clienteId)) return UI.f.clienteId;   // o mapa acompanha o cliente do filtro (planta cadastrada em Cadastros › Clientes e planta)
   const ct = S.contratos.find(c => c.id===UI.f.contratoId); if(ct && ok(ct.clienteId)) return ct.clienteId;
   const a = S.clientes.find(cliAmp); return a ? a.id : ((S.clientes[0]||{}).id || '');
 }
-function mapaDoCliente(){ const c = S.clientes.find(x => x.id===clienteMapaId()); return { c, amp: !c || cliAmp(c), planta: (c && c.planta) || '' }; }
+function mapaDoCliente(){
+  const c = S.clientes.find(x => x.id===clienteMapaId()), lista = c ? plantasDe(c) : [], padrao = !c || cliAmp(c);
+  let idx = padrao ? -1 : 0;   // -1 = mapa padrão (ECharts); 0… = planta anexada
+  const sel = c ? UI.plantaIdx[c.id] : undefined;
+  if(sel!==undefined && (sel===-1 ? padrao : sel>=0 && sel<lista.length)) idx = sel;
+  return { c, amp: idx<0, planta: (idx>=0 && lista[idx]) ? lista[idx].svg : '', lista, idx, padrao, abas: lista.length + (padrao?1:0) > 1 };
+}
 function mapaSeletorCliente(){   // sem seletor: o mapa é escolhido automaticamente pelo cliente dos filtros
   const c = mapaDoCliente().c; return `<span class="mapcli-n" title="Planta do cliente selecionado nos filtros">${esc(c ? c.nome : '')}</span>`;
 }
 function mapaSlotHTML(){
-  const m = mapaDoCliente(); if(m.amp) return '<div id="mapslot"></div>';
+  const m = mapaDoCliente();
+  const abas = m.abas ? `<div class="pv-abas" role="tablist" aria-label="Mapas do cliente">${m.padrao?`<button type="button" class="btn s" role="tab" aria-selected="${m.idx===-1}" data-act="pv-mapa" data-i="-1">Mapa padrão</button>`:''}${m.lista.map((p,i)=>`<button type="button" class="btn s" role="tab" aria-selected="${m.idx===i}" data-act="pv-mapa" data-i="${i}">${esc(p.nome)}</button>`).join('')}</div>` : '';
+  if(m.amp) return abas+'<div id="mapslot"></div>';
   const corpo = m.planta ? `<div class="pv" id="pv">${m.planta.startsWith('<svg') ? `<div id="pvimg" class="pvsvg">${m.planta}</div>` : `<img id="pvimg" alt="Planta de ${esc(m.c.nome)}" src="${m.planta}" draggable="false">`}</div><div class="pvtb"><button type="button" class="btn s" data-act="pv-z" data-d="1.3" aria-label="Aproximar">+</button><button type="button" class="btn s" data-act="pv-z" data-d="0.77" aria-label="Afastar">−</button><button type="button" class="btn s" data-act="pv-fit" aria-label="Ajustar">⤢</button></div>`
     : `<div class="pv-empty"><div><b>${esc((m.c||{}).nome||'Cliente')}</b> ainda não tem planta cadastrada.<br>Inclua a imagem em <b>Cadastros › Clientes e planta</b>.</div></div>`;
-  return `<div id="mapslot" class="plantaslot">${corpo}</div>`;
+  return abas+`<div id="mapslot" class="plantaslot">${corpo}</div>`;
 }
 /* visualizador simples da planta cadastrada (arrastar e zoom) */
 const PV = { s:1, x:0, y:0, src:'', drag:null };
@@ -3541,13 +3568,25 @@ function plantaStatus(html, svg){   // atualiza só a mensagem/prévia (não ref
   UI.plantaMsg = html; const m = $('#plantaMsg'); if(m) m.innerHTML = html;
   if(svg){ const p = $('#plantaPrev'); if(p){ const d = document.createElement('div'); d.className = 'plantaprev'; d.id = 'plantaPrev'; d.innerHTML = svg; p.replaceWith(d); } }
 }
-function plantaLer(file){   // lê o SVG/HTML escolhido, valida o padrão e só então aceita
+/* mapas adicionais do formulário de cliente: UI.crudPlantas (= cópia em edição) ou o que está salvo */
+const plantaExtras = ed => UI.crudPlantas!==undefined ? UI.crudPlantas : ((ed && Array.isArray(ed.plantas) ? ed.plantas : []).map(p => ({...p})));
+const plantaExtrasHTML = L => L.length ? '<ul class="planta-lista">'+L.map((p,i) => `<li><b>${esc(p.nome||'Mapa '+(i+1))}</b><span class="muted" style="flex:1">${Math.round(String(p.svg||'').length/1024)} kB</span><button type="button" class="btn s" data-act="planta2-nome" data-i="${i}">Renomear</button><button type="button" class="btn s d" data-act="planta2-rem" data-i="${i}">Remover</button></li>`).join('')+'</ul>' : '<div class="muted" style="margin-top:6px">Nenhum mapa adicional.</div>';
+function plantaExtrasAtualiza(L){ UI.crudPlantas = L; const el = $('#plantaExtras'); if(el) el.innerHTML = plantaExtrasHTML(L); }
+function plantaLer(file, extra){   // lê o SVG/HTML escolhido, valida o padrão e só então aceita; extra = mapa adicional
   if(!file) return;
   if(/^image\/(png|jpe?g|gif|webp|bmp)/i.test(file.type) || /\.(png|jpe?g|gif|webp|bmp)$/i.test(file.name)){ plantaStatus('<div class="banner"><b>Arquivo recusado:</b> imagens (PNG/JPG) não são aceitas. Envie um SVG ou HTML padronizado (baixe o modelo).</div>'); return; }
   const r = new FileReader();
   r.onload = () => { const v = plantaValidar(String(r.result), file.name);
-    if(!v.ok){ UI.crudPlanta = undefined; plantaStatus('<div class="banner"><b>Arquivo recusado:</b><ul>'+v.erros.map(e => '<li>'+esc(e)+'</li>').join('')+'</ul></div>'); return; }
-    UI.crudPlanta = new XMLSerializer().serializeToString(v.svg);
+    if(!v.ok){ if(!extra) UI.crudPlanta = undefined; plantaStatus('<div class="banner"><b>Arquivo recusado:</b><ul>'+v.erros.map(e => '<li>'+esc(e)+'</li>').join('')+'</ul></div>'); return; }
+    const svg = new XMLSerializer().serializeToString(v.svg);
+    if(extra){
+      const ed = UI.crudEdit.clientes ? by('clientes', UI.crudEdit.clientes) : null, L = plantaExtras(ed);
+      L.push({ nome: String(file.name||'Mapa').replace(/\.[^.]+$/,'').trim() || ('Mapa '+(L.length+1)), svg });
+      plantaExtrasAtualiza(L);
+      plantaStatus('<div class="okmsg"><b>Mapa adicional aceito:</b> '+v.usadas+' área(s) reconhecida(s) no banco.'+(v.avisos.length?'<br>'+esc(v.avisos.join(' ')):'')+' Clique em Salvar para gravar.</div>');
+      return;
+    }
+    UI.crudPlanta = svg;
     plantaStatus('<div class="okmsg"><b>Arquivo aceito:</b> '+v.usadas+' área(s) reconhecida(s) no banco.'+(v.avisos.length?'<br>'+esc(v.avisos.join(' ')):'')+' Clique em Salvar para gravar.</div>', UI.crudPlanta); };
   r.onerror = () => plantaStatus('<div class="banner">Não foi possível ler o arquivo.</div>');
   r.readAsText(file);
@@ -3806,7 +3845,7 @@ function importJSON(file){
 const CFG_MENU = [
   ['Acesso', [['autenticacao','Autenticação']]],
   ['Integração e dados', [['conexao','Conexão Supabase'],['copia','Cópia local e fonte'],['psuite','Matrículas (efetivo)'],['migracao','Migração legada']]],
-  ['Sistema', [['backup','Backup do sistema'],['auditoria','Auditoria']]]
+  ['Sistema', [['marca','Marca e aparência'],['backup','Backup do sistema'],['auditoria','Auditoria']]]
 ];
 const CD = { ok:{}, prov:null, smtp:null, entra:null, ldap:null, usu:null, chave:null, cop:null, copDet:null, copEv:null, ps:null, psPrev:null, imp:null, aud:null, erro:'' };
 const okmsg = t => `<div class="okmsg">${esc(t)}</div>`;
@@ -4017,17 +4056,23 @@ function psuiteHTML(){
 }
 /* ---------- backup e restauração do sistema ---------- */
 function backupHTML(){
-  return `${secHead('Backup do sistema (configurações e segredos)')}
+  return `${secHead('Backup do sistema (configurações, segredos e dados)')}
     <div class="card"><h4>Gerar backup (.gpobak)</h4>
-    <p class="muted" style="margin:0 0 6px">Leva o ambiente a outro servidor: configurações, provedores de login (com os segredos), conexões (chave do Supabase, token do PSuite) e usuários do sistema. <b>Não</b> inclui os dados copiados (docs/fato/historico) — uma cópia nova refaz. O arquivo inteiro é cifrado com a senha escolhida (PBKDF2 + Fernet); sem ela, não abre.</p>
+    <p class="muted" style="margin:0 0 6px">Leva o ambiente a outro servidor: configurações, provedores de login (com os segredos), conexões (chave do Supabase, token do PSuite) e usuários do sistema. Marcando a opção abaixo, o arquivo também leva <b>os dados</b>: cadastros e apontamentos (docs), as linhas analíticas (fato) e o histórico da planilha. O arquivo inteiro é cifrado com a senha escolhida (PBKDF2 + Fernet); sem ela, não abre.</p>
     <div class="cfgrade"><label>Senha do arquivo (mín. 8)<input id="bk-senha" type="password" autocomplete="new-password"></label></div>
+    <label class="pick" style="margin-top:6px"><input type="checkbox" id="bk-dados" checked><span>Incluir os dados (cadastros, apontamentos, fato e histórico)</span></label>
     <div class="tools"><button class="btn p" data-act="bkp-gerar">Gerar e baixar</button></div>
     <div id="bk-msg" class="cfgmsg"></div></div>
     <div class="card"><h4>Restaurar backup</h4>
-    <p class="muted" style="margin:0 0 6px">Configurações e provedores são substituídos; conexões e usuários são mesclados. Os segredos são recifrados com o segredo (GPO_SEGREDO) deste servidor. Quem restaura nunca perde o próprio acesso.</p>
+    <p class="muted" style="margin:0 0 6px">Configurações e provedores são substituídos; conexões e usuários são mesclados. Os segredos são recifrados com o segredo (GPO_SEGREDO) deste servidor. Quem restaura nunca perde o próprio acesso. Escolha abaixo o que sobe: só as configurações; configurações <b>e</b> dados; ou <b>somente os dados</b> — para importar os dados de outro servidor sem mexer nas configurações deste (cadastros/apontamentos mesclados por id; fato e histórico substituídos pelo que vier no arquivo).</p>
     <div class="cfgrade">
       <label class="larga">Arquivo .gpobak<input id="rs-arq" type="file" accept=".gpobak,application/octet-stream"></label>
       <label>Senha do arquivo<input id="rs-senha" type="password" autocomplete="new-password"></label>
+    </div>
+    <div class="tools" style="gap:16px;margin-top:6px">
+      <label class="pick"><input type="radio" name="rs-escopo" value="config" checked><span>Somente as configurações</span></label>
+      <label class="pick"><input type="radio" name="rs-escopo" value="tudo"><span>Configurações <b>e</b> dados</span></label>
+      <label class="pick"><input type="radio" name="rs-escopo" value="dados"><span>Somente os dados</span></label>
     </div>
     <div class="tools"><button class="btn p" data-act="bkp-restaurar">Restaurar neste servidor</button></div>
     <div id="rs-msg" class="cfgmsg"></div></div>`;
@@ -4059,6 +4104,98 @@ function auditoriaHTML(){
     ${L ? `<div class="card" style="overflow:auto"><table class="docs-t"><thead><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Alvo</th><th>IP</th></tr></thead><tbody>
       ${L.map(a=>`<tr><td>${fmtDH(a.em)}</td><td>${esc(a.usuario||'—')}</td><td><code>${esc(a.acao)}</code></td><td>${esc(a.alvo||'')}</td><td>${esc(a.ip||'')}</td></tr>`).join('')||'<tr><td colspan="5">Nada registrado.</td></tr>'}</tbody></table></div>` : '<div class="empty">Carregando…</div>'}`;
 }
+/* ---------- Marca e aparência: nobrand em tempo de execução (logotipo, nome e cor em cfg().marca) ---------- */
+const MK = { sig:'', tit0:'' };
+const MARCA_TONS = ['50','100','200','300','400','500','600','700','800','900'];
+const MARCA_DERIVADOS = { primary:'600', 'primary-hover':'700', 'primary-subtle':'50', info:'600', band:'800',
+  'surface-brand':'700', 'panel-brand':'50', 'on-surface-brand':'50', 'chart-text':'800', 'chart-avg':'600',
+  'chart-1':'600', 'chart-3':'300', 'chart-4':'800', 'chart-7':'600', 'chart-10':'200',
+  'status-done-bg':'100', 'status-done-fg':'900', 'gantt-done':'600', 'gantt-run':'600', 'pdca-plan':'600', 'pdca-do':'800' };
+function marcaPaleta(cor){   // 10 tonalidades a partir da cor principal (mesma receita de scripts/nobrand.py)
+  const rgb = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16));
+  const hex = c => '#'+c.map(v => Math.round(v).toString(16).padStart(2,'0')).join('');
+  const mix = (a,b,t) => a.map((x,i) => x+(b[i]-x)*t);
+  const base = rgb(cor), B = [255,255,255], P = [0,0,0];
+  const claras = { 50:.08, 100:.19, 200:.37, 300:.58, 400:.81, 500:.96 }, escuras = { 700:.2, 800:.38, 900:.56 };
+  const p = {}; for(const k in claras) p[k] = hex(mix(B, base, claras[k]));
+  p['600'] = cor; for(const k in escuras) p[k] = hex(mix(base, P, escuras[k]));
+  return p;
+}
+function aplicarMarca(){   // chamado a cada render e no gate; sem cfg().marca, vale o padrão da instalação
+  const m = ((S.config.find(x => x.id==='cfg')||{}).marca) || {};
+  const r = document.documentElement.style, sig = JSON.stringify([m.cor||'', m.nome||'', (m.logo||'').length]);
+  if(sig !== MK.sig){
+    MK.sig = sig;
+    MARCA_TONS.forEach(t => r.removeProperty('--green-'+t));
+    Object.keys(MARCA_DERIVADOS).forEach(k => r.removeProperty('--'+k));
+    ['gradient-header','gradient-header-deep','gradient-header-light'].forEach(k => r.removeProperty('--'+k));
+    if(/^#[0-9a-fA-F]{6}$/.test(m.cor||'')){
+      const p = marcaPaleta(m.cor.toLowerCase());
+      MARCA_TONS.forEach(t => r.setProperty('--green-'+t, p[t]));
+      for(const k in MARCA_DERIVADOS) r.setProperty('--'+k, p[MARCA_DERIVADOS[k]]);
+      r.setProperty('--gradient-header', `linear-gradient(100deg, ${p['700']} 0%, ${p['600']} 100%)`);
+      r.setProperty('--gradient-header-deep', `linear-gradient(100deg, ${p['800']} 0%, ${p['700']} 60%, ${p['600']} 100%)`);
+      r.setProperty('--gradient-header-light', `linear-gradient(100deg, ${p['700']} 0%, ${p['600']} 55%, ${p['500']} 100%)`);
+    }
+    if(!MK.tit0) MK.tit0 = document.title;
+    document.title = m.nome ? MK.tit0+' — '+m.nome : MK.tit0;
+  }
+  document.querySelectorAll('img.kw-logo, img.kw-logo-login').forEach(i => {   // o gate e o painel renderizam em momentos diferentes
+    if(!i.dataset.src0) i.dataset.src0 = i.getAttribute('src');
+    const alvo = m.logo || i.dataset.src0;
+    if(i.getAttribute('src') !== alvo) i.setAttribute('src', alvo);
+    if(m.nome) i.alt = m.nome;
+  });
+  const tit = $('#gate-tit'); if(tit && m.nome) tit.textContent = 'GPO · '+m.nome;
+}
+function marcaLogoLer(file){
+  if(!file) return;
+  if(file.size > 300*1024){ toast('Logotipo muito grande (máximo 300 kB).'); return; }
+  const r = new FileReader();
+  r.onload = () => { UI.mkLogo = String(r.result); const p = $('#mk-logo-prev'); if(p) p.innerHTML = `<img src="${UI.mkLogo}" alt="Logotipo">`; const b = $('[data-act="mk-logo-rem"]'); if(b) b.hidden = false; };
+  r.readAsDataURL(file);
+}
+function marcaMapaLer(file){   // substitui a planta principal do cliente escolhido (mesmo padrão de Cadastros)
+  if(!file) return;
+  const alvo = () => $('#mk-mapa-msg');
+  if(/^image\/(png|jpe?g|gif|webp|bmp)/i.test(file.type) || /\.(png|jpe?g|gif|webp|bmp)$/i.test(file.name)){ const a = alvo(); if(a) a.innerHTML = '<div class="banner"><b>Arquivo recusado:</b> imagens (PNG/JPG) não são aceitas. Envie um SVG padronizado (baixe o modelo).</div>'; return; }
+  const r = new FileReader();
+  r.onload = () => {
+    const v = plantaValidar(String(r.result), file.name), a = alvo();
+    if(!v.ok){ if(a) a.innerHTML = '<div class="banner"><b>Arquivo recusado:</b><ul>'+v.erros.map(e => '<li>'+esc(e)+'</li>').join('')+'</ul></div>'; return; }
+    const id = $('#mk-mapa-cli') ? $('#mk-mapa-cli').value : '', c = S.clientes.find(x => x.id===id);
+    if(!c){ toast('Escolha o cliente que recebe o mapa.'); return; }
+    persist('clientes', {...c, planta: new XMLSerializer().serializeToString(v.svg)});
+    if(a) a.innerHTML = '<div class="okmsg"><b>Mapa 2D gravado</b> para '+esc(c.nome)+': '+v.usadas+' área(s) reconhecida(s) no banco.'+(v.avisos.length?' '+esc(v.avisos.join(' ')):'')+'</div>';
+    toast('Mapa 2D substituído'); UI.mapSel = []; syncMap();
+  };
+  r.onerror = () => { const a = alvo(); if(a) a.innerHTML = '<div class="banner">Não foi possível ler o arquivo.</div>'; };
+  r.readAsText(file);
+}
+function marcaHTML(){
+  const m = cfg().marca || {}, logo = UI.mkLogo!==undefined ? UI.mkLogo : (m.logo||'');
+  const cid = UI.mkMapaCli || clienteMapaId(), c = S.clientes.find(x => x.id===cid);
+  return `<div class="card"><h4>Marca e aparência</h4>
+    <p class="muted" style="margin-top:0">Logotipo, nome da empresa e cor valem para <b>todos os usuários do painel</b> (ficam gravados na configuração sincronizada). Campos vazios usam o padrão desta instalação (branding.json / scripts/nobrand.py). O app de campo e o e-mail seguem o padrão da instalação.</p>
+    <label class="f">Nome da empresa<input id="mk-nome" value="${esc(m.nome||'')}" placeholder="nome exibido no título e nos logotipos"></label>
+    <label class="f" style="margin-top:8px">Cor principal do sistema<span class="tools" style="align-items:center;margin-top:4px"><input type="color" id="mk-cor" value="${/^#[0-9a-fA-F]{6}$/.test(m.cor||'')?m.cor:'#276342'}" style="width:48px;height:32px;padding:2px"><code id="mk-cor-hex">${m.cor||'(padrão)'}</code></span>
+    <span class="muted">As demais tonalidades (fundos, gráficos, cabeçalho) são derivadas automaticamente desta cor.</span></label>
+    <div class="f larga bloco"><span class="rot">Logotipo</span>
+      <div class="tools" style="margin-top:6px;align-items:center"><span id="mk-logo-prev" class="logo-prev">${logo?`<img src="${esc(logo)}" alt="Logotipo">`:'<span class="muted">Padrão da instalação</span>'}</span>
+      <label class="btn" style="margin:0">Escolher logotipo…<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-mklogo hidden></label>
+      <button type="button" class="btn d" data-act="mk-logo-rem" ${logo?'':'hidden'}>Remover</button></div>
+      <div class="muted">PNG/JPG/WEBP/SVG até 300 kB. Fundo transparente fica melhor sobre o cabeçalho escuro.</div></div>
+    <div class="tools" style="margin-top:10px"><button type="button" class="btn p" data-act="mk-save">Salvar marca</button><button type="button" class="btn" data-act="mk-reset">Restaurar padrão</button></div></div>
+  <div class="card"><h4>Mapa 2D (planta do mapa de calor)</h4>
+    <p class="muted" style="margin-top:0">Envia a planta que <b>substitui o mapa 2D</b> do cliente escolhido no painel. O arquivo é um SVG com <code>viewBox</code> em que cada área tem <code>data-area="NOME DA ÁREA"</code> (igual a Cadastros › Clientes e planta — baixe o modelo para começar). Para <b>vários mapas no mesmo cliente</b> (abas no cartão do mapa), use Cadastros › Clientes e planta › Mapas adicionais.</p>
+    <div class="tools" style="align-items:flex-end">
+      <label class="f" style="margin:0">Cliente<select id="mk-mapa-cli">${opts(S.clientes.map(o=>({v:o.id,t:o.nome})), cid)}</select></label>
+      <label class="btn" style="margin:0">Enviar mapa 2D…<input type="file" accept=".svg,.html,.htm,image/svg+xml,text/html" data-mkmapa hidden></label>
+      <button type="button" class="btn" data-act="planta-modelo">Baixar modelo</button>
+      ${c && c.planta ? '<button type="button" class="btn d" data-act="mk-mapa-rem">Remover (volta ao padrão)</button>' : ''}</div>
+    <div class="muted" style="margin-top:6px">Situação do cliente: <b>${c ? (c.planta ? 'planta própria cadastrada' : (cliAmp(c) ? 'mapa padrão (Pecém)' : 'sem planta')) : '—'}</b>${c && plantasDe(c).length>1 ? ' · '+plantasDe(c).length+' mapas no total' : ''}</div>
+    <div id="mk-mapa-msg" class="plantamsg"></div></div>`;
+}
 function vConfiguracoes(){
   if(!CFG_MENU.some(g => g[1].some(i => i[0]===UI.cfgTab))) UI.cfgTab = 'autenticacao';
   const crumb = `<div class="crumb">Sistema › Configurações</div><h2>Configurações do sistema</h2>`;
@@ -4076,7 +4213,7 @@ function vConfiguracoes(){
   const item = ([t,r]) => `<button type="button" data-act="cfgtab" data-v="${t}" ${UI.cfgTab===t?'aria-current="page"':''}><span class="mi">${r}</span></button>`;
   const corpo = { autenticacao: () => CD.erro?errmsg(CD.erro):(provedoresHTML()+smtpHTML()+entraHTML()+ldapHTML()),
                   conexao: conexaoHTML, copia: copiaHTML, psuite: psuiteHTML,
-                  backup: backupHTML, migracao: migracaoHTML, auditoria: auditoriaHTML }[UI.cfgTab];
+                  backup: backupHTML, migracao: migracaoHTML, auditoria: auditoriaHTML, marca: marcaHTML }[UI.cfgTab];
   return `${crumb}
   <p class="muted" style="margin:-6px 0 0">Conectado como <b>${esc(API.user.nome||API.user.email)}</b> (${esc(API.user.perfil)}) · sessão até ${fmtDH(API.user.sessao_expira_em)}</p>
   <div class="cfg"><nav class="cfg-menu" aria-label="Configurações">${CFG_MENU.map(g => `<div><p>${g[0]}</p>${g[1].map(item).join('')}</div>`).join('')}</nav>
@@ -4241,11 +4378,11 @@ function psMarcarTodos(){
 }
 /* ---------- backup / restauração ---------- */
 async function backupGerar(){
-  const senha = $('#bk-senha').value;
+  const senha = $('#bk-senha').value, incluir_dados = !!($('#bk-dados') && $('#bk-dados').checked);
   cfgMsg('bk-msg','');
   try{
     const r = await fetch('/api/v1/sistema/backup', { method:'POST', credentials:'same-origin',
-      headers:{'Content-Type':'application/json'}, body:JSON.stringify({senha}) });
+      headers:{'Content-Type':'application/json'}, body:JSON.stringify({senha, incluir_dados}) });
     if(!r.ok){ let j=null; try{ j=await r.json(); }catch(e){} throw new Error((j&&j.detail)||('HTTP '+r.status)); }
     const nome = ((r.headers.get('Content-Disposition')||'').match(/filename="([^"]+)"/)||[])[1] || 'gpo-backup.gpobak';
     const url = URL.createObjectURL(await r.blob());
@@ -4257,10 +4394,14 @@ async function backupGerar(){
 async function backupRestaurar(){
   const f = $('#rs-arq') && $('#rs-arq').files[0];
   if(!f){ cfgMsg('rs-msg', errmsg('Escolha o arquivo .gpobak.')); return; }
-  if(!confirm('Restaurar o backup "'+f.name+'" neste servidor? Configurações e provedores serão substituídos.')) return;
+  const escopo = (document.querySelector('input[name="rs-escopo"]:checked')||{}).value || 'config';
+  const incluir_dados = escopo!=='config', incluir_config = escopo!=='dados';
+  const aviso = escopo==='dados' ? 'Os DADOS do arquivo serão gravados (cadastros mesclados; fato e histórico substituídos); as configurações deste servidor não mudam.'
+    : 'Configurações e provedores serão substituídos'+(incluir_dados?' e os DADOS do arquivo serão gravados (cadastros mesclados; fato e histórico substituídos)':'')+'.';
+  if(!confirm('Restaurar o backup "'+f.name+'" neste servidor? '+aviso)) return;
   try{
     const conteudo = await f.text();
-    const r = await apiFetch('/sistema/restaurar', { senha:$('#rs-senha').value, conteudo });
+    const r = await apiFetch('/sistema/restaurar', { senha:$('#rs-senha').value, conteudo, incluir_dados, incluir_config });
     cfgMsg('rs-msg', okmsg(r.mensagem+' ('+Object.entries(r.contagens).map(([k,v])=>v+' '+k).join(', ')+')'));
     Object.keys(CD.ok).forEach(k=>CD.ok[k]=false);   // tudo recarrega da próxima vez
   }catch(e){ cfgMsg('rs-msg', errmsg(e.message)); }
@@ -4451,7 +4592,7 @@ function vDocs(){
    ===================================================================== */
 const main = $('#main');
 const $$ = q => document.querySelectorAll(q);
-function fecharForms(){ UI.crudNew=''; UI.crudEdit={}; UI.crudPlanta=undefined; UI.crudFoto=undefined; UI.crudLogo=undefined; UI.plantaMsg=''; UI.usuNew=false; UI.usuEdit=''; }
+function fecharForms(){ UI.crudNew=''; UI.crudEdit={}; UI.crudPlanta=undefined; UI.crudPlantas=undefined; UI.crudFoto=undefined; UI.crudLogo=undefined; UI.plantaMsg=''; UI.usuNew=false; UI.usuEdit=''; }
 /* busca nas listas e teclado nos formulários */
 document.addEventListener('input', e => {
   const t = e.target; if(t.dataset && t.dataset.busca){ (UI.busca ||= {})[t.dataset.busca] = t.value; filtrarLista(t.dataset.busca); return; }
@@ -4482,11 +4623,11 @@ document.addEventListener('click', e => {
     case 'fun-del': { const f=funcoes().find(x=>x.id===b.dataset.id); if(f && confirm('Excluir a função “'+f.nome+'”? Apontamentos já salvos não mudam.')){ cfg().funcoes=funcoes().filter(x=>x.id!==f.id); saveCfg(); render(); } break; }
     case 'crud-save': crudSave(b.dataset.n, !!b.dataset.mais); break;
     case 'pick-all': case 'pick-none': { const fs = b.closest('fieldset'); fs.querySelectorAll('.picks input').forEach(i => i.checked = b.dataset.act==='pick-all'); pickAtualiza(fs); break; }
-    case 'crud-new': UI.crudNew=b.dataset.n; UI.crudEdit[b.dataset.n]=null; UI.crudPlanta=undefined; UI.crudFoto=undefined; UI.crudLogo=undefined; UI.plantaMsg=''; render(); $('[data-crudform] input:not([readonly]), [data-crudform] select')?.focus(); break;
+    case 'crud-new': UI.crudNew=b.dataset.n; UI.crudEdit[b.dataset.n]=null; UI.crudPlanta=undefined; UI.crudPlantas=undefined; UI.crudFoto=undefined; UI.crudLogo=undefined; UI.plantaMsg=''; render(); $('[data-crudform] input:not([readonly]), [data-crudform] select')?.focus(); break;
     case 'imp-grupo': UI.impG=b.dataset.v; $$('[data-act=imp-grupo]').forEach(x=>x.setAttribute('aria-pressed', x.dataset.v===UI.impG)); filtrarLista('impactos'); break;
     case 'ir-crit': fecharForms(); UI.critTab=b.dataset.v; go('criterios'); break;
     case 'tree-ir': { const k=+b.dataset.k; UI.tree={node:UI.tree.path[k], path:UI.tree.path.slice(0,k)}; render(); break; }
-    case 'crud-cancel': UI.crudEdit[b.dataset.n]=null; UI.crudNew=''; UI.crudPlanta=undefined; UI.crudFoto=undefined; UI.crudLogo=undefined; UI.plantaMsg=''; render(); break;
+    case 'crud-cancel': UI.crudEdit[b.dataset.n]=null; UI.crudNew=''; UI.crudPlanta=undefined; UI.crudPlantas=undefined; UI.crudFoto=undefined; UI.crudLogo=undefined; UI.plantaMsg=''; render(); break;
     case 'planta-modelo': plantaModelo(); break;
     case 'mes-todos': { const st = b.dataset.attr==='apf' ? UI.apF : UI.f; st.mes = ''; UI.mesOpen = true; calcPeriodo(st,'mes'); render(); break; }
     case 'map-fclear': UI.map.ano=''; UI.map.mes=''; UI.map.de=''; UI.map.ate=''; UI.mapSel=[]; UI._ms='[]'; render(); break;
@@ -4535,7 +4676,14 @@ document.addEventListener('click', e => {
     case 'dg-ficha': { const cx = b.closest('.dg-b'); fecharForms(); UI.crudEdit[cx.dataset.n] = cx.dataset.id; } render(); $('[data-crudform]')?.scrollIntoView({block:'center'}); break;
     case 'foto-rem': UI.crudFoto=''; fotoPrevia(); break;
     case 'planta-rem': UI.crudPlanta=''; UI.plantaMsg=''; render(); break;
-    case 'crud-edit': UI.crudNew=''; UI.plantaMsg=''; UI.crudEdit[b.dataset.n]=b.dataset.id; UI.crudPlanta=undefined; UI.crudFoto=undefined; UI.crudLogo=undefined; render(); $('[data-crudform]')?.scrollIntoView({block:'center'}); break;
+    case 'planta2-rem': { const ed = UI.crudEdit.clientes ? by('clientes', UI.crudEdit.clientes) : null, L = plantaExtras(ed); L.splice(+b.dataset.i, 1); plantaExtrasAtualiza(L); break; }
+    case 'planta2-nome': { const ed = UI.crudEdit.clientes ? by('clientes', UI.crudEdit.clientes) : null, L = plantaExtras(ed), p = L[+b.dataset.i]; if(!p) break; const nv = prompt('Nome do mapa (aparece na aba):', p.nome||''); if(nv && nv.trim()){ p.nome = nv.trim(); plantaExtrasAtualiza(L); } break; }
+    case 'pv-mapa': { const m = mapaDoCliente(); if(m.c){ UI.plantaIdx[m.c.id] = +b.dataset.i; PV.src=''; render(); } break; }
+    case 'mk-save': { const c = cfg(); c.marca = { nome: ($('#mk-nome')?.value||'').trim(), cor: UI.mkCor!==undefined ? UI.mkCor : ((c.marca||{}).cor||''), logo: UI.mkLogo!==undefined ? UI.mkLogo : ((c.marca||{}).logo||'') }; saveCfg(); UI.mkLogo=undefined; UI.mkCor=undefined; aplicarMarca(); toast('Marca salva para todos os usuários'); render(); break; }
+    case 'mk-reset': { const c = cfg(); delete c.marca; saveCfg(); UI.mkLogo=undefined; UI.mkCor=undefined; aplicarMarca(); toast('Marca padrão da instalação restaurada'); render(); break; }
+    case 'mk-logo-rem': { UI.mkLogo=''; const p = $('#mk-logo-prev'); if(p) p.innerHTML = '<span class="muted">Padrão da instalação</span>'; b.hidden = true; break; }
+    case 'mk-mapa-rem': { const c = S.clientes.find(x => x.id===($('#mk-mapa-cli')?.value||'')); if(c){ persist('clientes', {...c, planta:''}); toast('Planta removida — o cliente volta ao mapa padrão'); render(); } break; }
+    case 'crud-edit': UI.crudNew=''; UI.plantaMsg=''; UI.crudEdit[b.dataset.n]=b.dataset.id; UI.crudPlanta=undefined; UI.crudPlantas=undefined; UI.crudFoto=undefined; UI.crudLogo=undefined; render(); $('[data-crudform]')?.scrollIntoView({block:'center'}); break;
     case 'dg-emp': UI.dgEmp = !(UI.dgOri==='v' && UI.dgEmp); UI.dgOri = 'v'; dgRedesenha(); { const q = $('#dg-quadro'); if(q) q.scrollLeft = 0; } break;
     case 'dg-ori': UI.dgOri = b.dataset.v; dgRedesenha(); { const q = $('#dg-quadro'), c0 = $('.dg-b.l0'); if(q && c0) q.scrollLeft = Math.max(0, c0.offsetLeft + c0.offsetWidth/2 - q.clientWidth/2); } break;
     case 'dg-rec': case 'dg-exp-tudo': case 'dg-rec-tudo': case 'dg-z': case 'dg-z1': case 'dg-fit': case 'dg-tela': case 'dg-novo': case 'dg-add': case 'dg-del': case 'dg-tipo': dgAcao(a, b); break;
@@ -4638,6 +4786,11 @@ document.addEventListener('change', e => {
   if(t.dataset && t.dataset.prov !== undefined && t.type==='checkbox'){ provToggle(t.dataset.prov, t.checked, t); return; }
   if(t.dataset && t.dataset.usuperfil){ usuApiPatch(t.dataset.usuperfil, {perfil:t.value}); return; }
   if(t.dataset && t.dataset.planta!==undefined){ plantaLer(t.files[0]); t.value=''; return; }
+  if(t.dataset && t.dataset.planta2!==undefined){ plantaLer(t.files[0], true); t.value=''; return; }
+  if(t.dataset && t.dataset.mklogo!==undefined){ marcaLogoLer(t.files[0]); t.value=''; return; }
+  if(t.dataset && t.dataset.mkmapa!==undefined){ marcaMapaLer(t.files[0]); t.value=''; return; }
+  if(t.id==='mk-cor'){ UI.mkCor = t.value; const el = $('#mk-cor-hex'); if(el) el.textContent = t.value; return; }
+  if(t.id==='mk-mapa-cli'){ UI.mkMapaCli = t.value; render(); return; }
   if(t.dataset && t.dataset.logo!==undefined){ logoLer(t.files[0]); t.value=''; return; }
   if(t.dataset && t.dataset.foto!==undefined){ fotoLer(t.files[0]); t.value=''; return; }
   if(t.dataset.actChange==='rot-area'){ UI.rotArea=t.value; render(); return; }
