@@ -1,4 +1,4 @@
-"""Envio do e-mail com o código de acesso, com o nome da CONORTE.
+"""Envio do e-mail com o código de acesso, na identidade visual da KW Brasil.
 
 O SMTP salvo na tela (Configurações → Autenticação, parâmetros do provedor email_codigo)
 tem precedência; sem host salvo, valem as variáveis SMTP_* do ambiente (no Docker, o
@@ -24,10 +24,10 @@ _HTML = """\
 <table role="presentation" width="644" cellpadding="0" cellspacing="0" style="width:644px;max-width:96%;background:#ffffff;font-family:'Segoe UI',Arial,sans-serif;color:#333333;">
   <tr><td style="background:__VERDE__;padding:18px 24px;">
     <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-      <td style="background:#ffffff;border-radius:6px;padding:6px 12px;font:700 16px 'Segoe UI',Arial,sans-serif;color:#111111;">CONORTE</td>
+      <td style="background:#ffffff;border-radius:6px;padding:6px 12px;font:700 16px 'Segoe UI',Arial,sans-serif;color:#111111;">KW <span style="color:__LARANJA__;">BRASIL</span></td>
       <td style="padding-left:16px;">
         <div style="font:700 22px 'Segoe UI',Arial,sans-serif;color:#ffffff;">C&oacute;digo de acesso</div>
-        <div style="font:13px 'Segoe UI',Arial,sans-serif;color:#CFE3DA;">GPO &bull; Performance Operacional &bull; CONORTE</div>
+        <div style="font:13px 'Segoe UI',Arial,sans-serif;color:#CFE3DA;">GPO &bull; Performance Operacional &bull; KW Brasil</div>
       </td>
     </tr></table>
   </td></tr>
@@ -41,10 +41,10 @@ _HTML = """\
     </table>
     <p style="margin:14px 0 0;font-size:14px;line-height:1.5;">O c&oacute;digo vale por <b style="color:__VERDE__;">__VALIDADE__ minutos</b> e s&oacute; funciona uma vez.</p>
     <p style="margin:10px 0 0;font-size:13px;line-height:1.5;color:#5F6B64;">Se voc&ecirc; n&atilde;o pediu este c&oacute;digo, ignore este e-mail: ningu&eacute;m entra sem ele.</p>
-    <p style="margin:22px 0 0;font:700 14px 'Segoe UI',Arial,sans-serif;color:__VERDE__;">Equipe de TI | CONORTE</p>
+    <p style="margin:22px 0 0;font:700 14px 'Segoe UI',Arial,sans-serif;color:__VERDE__;">Equipe de TI | KW Brasil</p>
   </td></tr>
   <tr><td style="background:__LARANJA__;height:3px;font-size:0;line-height:0;">&nbsp;</td></tr>
-  <tr><td style="background:__VERDE__;padding:12px 24px;font-size:12px;color:#ffffff;">D&uacute;vidas? Procure a equipe de TI da CONORTE.</td></tr>
+  <tr><td style="background:__VERDE__;padding:12px 24px;font-size:12px;color:#ffffff;">D&uacute;vidas? <a href="mailto:suporte@kwbrasil.com.br" style="color:#ffffff;">suporte@kwbrasil.com.br</a></td></tr>
 </table>
 </td></tr>
 </table>
@@ -53,14 +53,14 @@ _HTML = """\
 """
 
 _TEXTO = """\
-GPO · Performance Operacional — CONORTE
+GPO · Performance Operacional — KW Brasil
 
 Seu código de acesso: __CODIGO__
 
 Ele vale por __VALIDADE__ minutos e só funciona uma vez.
 Se você não pediu este código, ignore este e-mail.
 
-Equipe de TI | CONORTE
+Equipe de TI | KW Brasil — suporte@kwbrasil.com.br
 """
 
 
@@ -122,5 +122,5 @@ def enviar_teste(destinatario: str, smtp: dict) -> None:
     msg["Subject"] = "Teste do servidor de e-mail — GPO · Performance Operacional"
     msg.set_content("Este é um teste do servidor de e-mail configurado no GPO · Performance Operacional "
                     f"(servidor {smtp['host']}:{smtp['porta']}). Se você recebeu esta mensagem, o envio "
-                    "do código de acesso vai funcionar.\n\nEquipe de TI | CONORTE")
+                    "do código de acesso vai funcionar.\n\nEquipe de TI | KW Brasil")
     _entregar(msg, smtp)

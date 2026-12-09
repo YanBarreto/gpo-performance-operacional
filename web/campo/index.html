@@ -582,7 +582,7 @@ function shell(title, body, o={}){
   const G_ = '<div class="grow"></div>', p_ = body.lastIndexOf(G_); let fixo = '';
   if(p_>=0 && body.slice(p_).includes('<button')){ fixo = `<div class="acoes${o.tabs===false?' fim':''}">${body.slice(p_+G_.length)}</div>`; body = body.slice(0,p_); }
   // o logotipo KW aparece em todas as telas; nas internas, a seta de voltar vem antes dele
-  const l = (o.back ? `<button class="back" data-act="go" data-v="${o.back}" aria-label="Voltar">${I.back}</button>` : '') + '<img class="lg" src="logo_kw.png" alt="CONORTE"><span class="dv"></span>';
+  const l = (o.back ? `<button class="back" data-act="go" data-v="${o.back}" aria-label="Voltar">${I.back}</button>` : '') + '<img class="lg" src="logo_kw.png" alt="KW Brasil"><span class="dv"></span>';
   return `<div class="ph"><header class="bar${o.back?' volta':''}">${l}<div class="marca">${MARCA}<span>Gestão de Performance<br>Operacional</span></div><h1 class="vh">${esc(title)}</h1></header>${netStrip()}<main class="body" id="main">${body}</main>${fixo}${o.tabs===false?'':tabs(o.tab)}</div>`;
 }
 const pess = n => n+(+n===1?' pessoa':' pessoas');
@@ -594,7 +594,7 @@ const stepper = (act, val, extra='') => `<div class="stp"><button data-act="${ac
 function cartaoContrato(c){
   const campo = (t,v) => `<div><dt>${t}</dt><dd${v?'':' class="falta"'}>${v?esc(v):'Não informado'}</dd></div>`;
   const ajuste = /^\s*ajustar\s*:?\s*/i.test(c.descricao||''), pend = [ajuste ? c.descricao.replace(/^\s*ajustar\s*:?\s*/i,'') : '', c.unidade ? '' : 'definir a unidade de negócio'].filter(Boolean);
-  return `<section class="ctr" aria-label="Dados do contrato"><dl>${campo('Cliente',nm('clientes',c.clienteId))}${campo('Unidade de negócio',c.unidade)}${campo('Gestor CR CONORTE',c.gestor)}</dl>
+  return `<section class="ctr" aria-label="Dados do contrato"><dl>${campo('Cliente',nm('clientes',c.clienteId))}${campo('Unidade de negócio',c.unidade)}${campo('Gestor CR KW',c.gestor)}</dl>
     ${!ajuste && c.descricao ? `<p>${esc(c.descricao)}</p>` : ''}${pend.length ? `<div class="ctr-p">${I.warn}<span><b>Ajustar no painel, em Cadastros › Contratos:</b> ${esc(pend.join('; '))}.</span></div>` : ''}</section>`;
 }
 /* o contrato vem primeiro: as listas mostram só o que ele permite (nada marcado no painel = tudo) */
@@ -830,7 +830,7 @@ function vLogin(){
         <circle cx="259" cy="50" r="6" fill="#ffffff"/>
       </g><text x="195" y="303" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="12" letter-spacing="2.64" fill="#d3e9db">GESTÃO DE PERFORMANCE OPERACIONAL</text></svg></div>
   <form id="f-login" aria-label="Entrar no app"><h2>Entrar</h2>
-    <div><label class="lbl" for="l-mat">Matrícula</label><input class="fld" id="l-mat" inputmode="numeric" autocomplete="username" autocapitalize="off" placeholder="Sua matrícula CONORTE" value="${esc(SRV.matricula||'')}"></div>
+    <div><label class="lbl" for="l-mat">Matrícula</label><input class="fld" id="l-mat" inputmode="numeric" autocomplete="username" autocapitalize="off" placeholder="Sua matrícula KW" value="${esc(SRV.matricula||'')}"></div>
     <div><label class="lbl" for="l-pwd">Senha</label><div class="pw"><input class="fld" id="l-pwd" type="password" autocomplete="current-password" placeholder="Sua senha"><button type="button" data-act="eye" aria-label="Mostrar senha">${sv('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',24)}</button></div></div>
     <label class="rem"><input type="checkbox" id="l-man" ${SRV.manter===false?'':'checked'}> Manter conectado neste aparelho</label>
     <button class="btn p" type="submit" ${UI.busy?'disabled':''}>${UI.busy?'Entrando…':'Entrar'}</button>
@@ -1346,7 +1346,7 @@ function vCadastros(){
   const pl = (x,um,v) => n(x)+' '+(n(x)===1?um:v);
   const li = (t,d) => `<div class="row"><span class="col"><span class="rn" style="display:block">${t}</span><span class="rs" style="display:block">${d}</span></span><span class="tag P">${sv('<path d="M5 12.5l4.5 4.5L19 7"/>',12,'currentColor',3.5)}No aparelho</span></div>`;
   return shell('Cadastros do painel', `
-    <div class="note info">${I.info}<span>Todas as listas do app vêm do painel CONORTE. <b>Nada se cadastra pelo celular</b>: o que muda lá chega aqui sozinho.</span></div>
+    <div class="note info">${I.info}<span>Todas as listas do app vêm do painel KW. <b>Nada se cadastra pelo celular</b>: o que muda lá chega aqui sozinho.</span></div>
     ${SRV.on?`<button class="btn p" data-act="syncnow">${I.sync}Atualizar cadastros agora</button>`:'<button class="btn p" data-act="go" data-v="login">Entrar</button>'}
     <span class="lbl" style="margin:4px 0 0">No aparelho${SY.ultimo?' · última sincronização às '+esc(SY.ultimo):''}</span>
     <div class="list">${li('Clientes',pl('clientes','cadastrado','cadastrados'))}${li('Contratos',pl('contratos','cadastrado','cadastrados')+' · cada um ligado a um cliente')}${li('Áreas e ativos',pl('areas','área','áreas')+' · '+pl('subareas','subárea ou ativo','subáreas e ativos'))}${li('Disciplinas',pl('disciplinas','cadastrada','cadastradas'))}${li('Situações e impactos',cats().length+' situações · '+n('impactos')+' impactos')}${li('Rotinas por área',pl('rotinas','rotina','rotinas'))}</div>

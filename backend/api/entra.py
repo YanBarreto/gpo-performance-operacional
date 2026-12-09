@@ -226,7 +226,7 @@ def retorno(request: Request, code: str | None = None, state: str | None = None,
         dominios = bd.configuracao(con, "dominios_permitidos") or []
         if dominios and email.split("@")[1] not in dominios:
             _auditar(con, "login.entra_recusado", None, email, ip)
-            return _para_entrar(f"A conta {email} não é @{' ou @'.join(dominios)}. Entre com a conta corporativa.",
+            return _para_entrar(f"A conta {email} não é @{dominios[0]}. Entre com a conta corporativa.",
                                 destino)
 
         if destino == "campo":   # app de campo: e-mail → matrícula (efetivo) → sessão de operador
