@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import * as echarts from 'echarts/core';
 import { CustomChart } from 'echarts/charts';
-import { GeoComponent, TooltipComponent } from 'echarts/components';
+import { GeoComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import { assinar, estado } from './mapaStore.js';
-echarts.use([CustomChart, GeoComponent, TooltipComponent, CanvasRenderer]);
+echarts.use([CustomChart, GeoComponent, CanvasRenderer]);
 
 const VERDE = '#3f9468', FAMILIA = '"Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif';
 let carga = null;
@@ -49,10 +49,16 @@ function enquadra(d, c) {
   return { left: W / 2 - (h.x + h.w / 2) * k, top: H / 2 - (h.y + h.h / 2) * k, width: d.w * k, height: d.h * k };
 }
 
+/* cor do preenchimento de uma área (setor) ou subárea: é a mesma usada no contorno, um pouco mais opaca */
+function corFundo(d, sid, f) {
+  const g = estado.groups, i = sid ? (g?.secs || []).indexOf(sid) : -1, p = f && estado.paint[f.id];
+  if (p && p.fill.toLowerCase() !== '#ffffff') return p.fill;   // subárea com cor própria
+  return (i >= 0 && g.fills?.[i]) || d.sec[sid]?.col || d.cat[f.c].col;
+}
 const rgba = (cor, a) => { const n = parseInt(cor.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
 
 function opcao(d, c, v) {
-  const { paint, tips, picked, groups } = estado, temPintura = Object.keys(paint).length > 0, sel = new Set(picked);
+  const { paint, picked, groups } = estado, temPintura = Object.keys(paint).length > 0, sel = new Set(picked);
   const regioes = d.feats.map(f => {
     const p = paint[f.id], cor = p ? p.fill : temPintura ? '#bcc0b9' : d.cat[f.c].col;
     let op = sel.has(f.id) ? 1 : p ? (p.op ?? .8) : temPintura ? .18 : .22, borda = '#ffffff';
@@ -65,12 +71,13 @@ function opcao(d, c, v) {
   (groups?.groups || []).forEach((ids, i) => { const sid = groups.secs?.[i]; if (sid && d.sectors[sid]) porSetor[sid] = { fill: groups.fills?.[i], destaque: groups.destaque }; });
   const aneis = Object.keys(d.sectors).flatMap(sid => d.sectors[sid].map(r => ({ sid, r })))
     .filter(a => v.setores || porSetor[a.sid]?.fill || porSetor[a.sid]?.destaque);
+  /* vetores das subáreas por cima do preenchimento das áreas (com o botão de contornos desligado, só os selecionados) */
+  const vetores = d.feats.filter(f => v.cont || sel.has(f.id));
   return {
     animation: false,
     textStyle: { fontFamily: FAMILIA },
-    tooltip: { renderMode: 'richText', confine: true },
     geo: { map: 'amp', roam: true, scaleLimit: { min: .4, max: 20 }, selectedMode: false, regions: regioes, ...enquadra(d, c),
-      tooltip: { show: true, formatter: p => { const f = d.porId[+String(p.name).slice(1)]; return f ? f.n + '  ·  ' + (tips[f.id] || d.cat[f.c].n) : ''; } } },
+      },
     series: [
       { id: 'contornos', type: 'custom', coordinateSystem: 'geo', geoIndex: 0, silent: true, z: 3, data: aneis.map((_, i) => i),
         renderItem: (params, api) => {
@@ -80,8 +87,16 @@ function opcao(d, c, v) {
             /* o preenchimento existe sempre (invisível sem cor): o ECharts reaproveita os elementos pela posição */
             { type: 'polygon', shape: { points }, style: { fill: s.fill || '#ffffff', opacity: s.fill ? .8 : 0, stroke: 'none' } },
             /* traço recortado pelo próprio polígono: fica só do lado de dentro e não invade a área vizinha */
-            { type: 'polygon', shape: { points }, style: { fill: 'none', stroke: d.sec[a.sid].col, lineWidth: s.destaque ? 5.6 : 2.8, opacity: .95, lineJoin: 'round' }, clipPath: { type: 'polygon', shape: { points } } }
+            { type: 'polygon', shape: { points }, style: { fill: 'none', stroke: s.fill || d.sec[a.sid].col, lineWidth: s.destaque ? 5.6 : 2.8, opacity: 1, lineJoin: 'round' }, clipPath: { type: 'polygon', shape: { points } } }
           ] };
+        } },
+      serieDestaque(d, null),
+      { id: 'vetores', type: 'custom', coordinateSystem: 'geo', geoIndex: 0, silent: true, z: 4, data: vetores.map((_, i) => i),
+        renderItem: (params, api) => {
+          const f = vetores[params.dataIndex]; if (!f) return null;
+          const p = paint[f.id], marcado = sel.has(f.id);
+          return { type: 'polygon', shape: { points: f.p.map(x => api.coord(x)) },
+            style: { fill: p ? rgba(p.fill, p.op ?? .8) : 'rgba(255,255,255,.4)', stroke: corFundo(d, f.s, f), lineWidth: marcado ? 2.6 : 1.4, lineJoin: 'round' } };
         } }
     ]
   };
@@ -100,8 +115,8 @@ function arruma(d, c, v) {
     const L = [];
     (g?.groups || []).forEach((ids, i) => {
       const sid = g.secs?.[i], nome = g.names?.[i]; if (!nome) return;
-      if (sid && d.sectors[sid]) L.push({ nome, ...pontoRotulo(d.sectors[sid]) });
-      else { const f = ids.map(id => d.porId[id]).filter(Boolean).sort((a, b) => b.ar - a.ar)[0]; if (f) L.push({ nome, xy: [Math.max(...f.p.map(p => p[0])), f.pt[1]], ar: f.ar }); }
+      if (sid && d.sectors[sid]) L.push({ nome, sid, ...pontoRotulo(d.sectors[sid]) });
+      else { const f = ids.map(id => d.porId[id]).filter(Boolean).sort((a, b) => b.ar - a.ar)[0]; if (f) L.push({ nome, ids, xy: [Math.max(...f.p.map(p => p[0])), f.pt[1]], ar: f.ar }); }
     });
     L.sort((a, b) => b.ar - a.ar).forEach(r => {
       const q = px(r.xy); if (!q) return;
@@ -109,14 +124,14 @@ function arruma(d, c, v) {
       const dy = [0, 18, -18, 36, -36].find(dy => { const x = q[0] + w + 18 > W - 4 ? q[0] - w - 18 : q[0], y = q[1] + dy; return !bate([x, y - 8, x + w + 18, y + 8]); }) || 0;
       const y = q[1] + dy, flip = q[0] + 28 + w > W - 4, b = flip ? [q[0] - 28 - w, y - 8, q[0] - 2, y + 8] : [q[0] + 2, y - 8, q[0] + 28 + w, y + 8];
       if (b[2] < 0 || b[3] < 0 || b[0] > W || b[1] > H || bate(b)) return;
-      usados.push(b); itens.push({ tipo: 'area', nome: r.nome, xy: r.xy, dy, w: tw, flip });
+      usados.push(b); itens.push({ tipo: 'area', nome: r.nome, xy: r.xy, dy, w: tw, flip, caixa: b, sid: r.sid, ids: r.ids });
     });
   }
   if (v.nomes) d.feats.slice().sort((a, b) => sel.has(b.id) - sel.has(a.id) || b.ar - a.ar).forEach(f => {
     const q = px(f.ax); if (!q) return;
     const b = [q[0] - 3, q[1] - 5.5, q[0] + 9 + f.n.length * 4.48 + 6, q[1] + 5.5];
     if (b[2] < 0 || b[3] < 0 || b[0] > W || b[1] > H || bate(b)) return;
-    usados.push(b); itens.push({ tipo: 'sub', nome: f.n, xy: f.ax, fraco: sel.size > 0 && !sel.has(f.id) });
+    usados.push(b); itens.push({ tipo: 'sub', nome: f.n, xy: f.ax, fraco: sel.size > 0 && !sel.has(f.id), caixa: b, id: f.id });
   });
   return itens;
 }
@@ -140,7 +155,47 @@ function serieRotulos(itens) {
       ] };
     } };
 }
-const rotula = (d, c, v) => c.setOption({ series: [serieRotulos(arruma(d, c, v))] });
+const rotula = (d, c, v) => { c.rotulos = arruma(d, c, v); c.setOption({ series: [serieRotulos(c.rotulos)] }); };
+
+/* ----- o que está sob o ponteiro: rótulo, subárea (com folga para as pequenas) ou área ----- */
+const FOLGA = 6;   // pixels
+function dentro(P, x, y) {
+  let in_ = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) in_ = !in_; }
+  return in_;
+}
+function distancia(P, x, y) {
+  let m = Infinity;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, ay] = P[j], [bx, by] = P[i], dx = bx - ax, dy = by - ay;
+    const u = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))); m = Math.min(m, Math.hypot(x - ax - u * dx, y - ay - u * dy)); }
+  return m;
+}
+const alvoSub = f => ({ chave: 'f' + f.id, ids: [f.id], subs: [f], titulo: f.n });
+function alvoArea(d, sid, ids) {
+  const subs = sid ? d.feats.filter(f => f.s === sid) : ids.map(id => d.porId[id]).filter(Boolean);
+  const g = estado.groups, i = (g?.secs || []).indexOf(sid);
+  return { chave: 'a' + (sid || ids.join()), ids: subs.map(f => f.id), sid, subs: sid ? [] : subs, titulo: g?.names?.[i] || d.sec[sid]?.n || subs[0]?.n || 'Área' };
+}
+function alvoEm(d, c, x, y) {
+  const r = (c.rotulos || []).find(it => it.caixa && x >= it.caixa[0] && x <= it.caixa[2] && y >= it.caixa[1] && y <= it.caixa[3]);
+  if (r) return r.tipo === 'sub' ? alvoSub(d.porId[r.id]) : alvoArea(d, r.sid, r.ids);
+  const px = P => P.map(p => c.convertToPixel({ geoIndex: 0 }, p));
+  const sobre = d.feats.map(f => ({ f, P: px(f.p) }));
+  const dentroDe = sobre.filter(o => dentro(o.P, x, y)).sort((a, b) => a.f.ar - b.f.ar)[0];   // a menor vence quando há sobreposição
+  if (dentroDe) return alvoSub(dentroDe.f);
+  const perto = sobre.map(o => ({ f: o.f, m: distancia(o.P, x, y) })).filter(o => o.m <= FOLGA).sort((a, b) => a.m - b.m)[0];
+  if (perto) return alvoSub(perto.f);
+  const sid = Object.keys(d.sectors).reverse().find(s => d.sectors[s].some(anel => dentro(px(anel), x, y)));   // o desenhado por cima vence
+  return sid ? alvoArea(d, sid) : null;
+}
+function serieDestaque(d, alvo) {
+  const aneis = alvo ? (alvo.sid ? d.sectors[alvo.sid] : alvo.subs.map(f => f.p)) : [];
+  const cor = !alvo ? '#000000' : alvo.sid ? corFundo(d, alvo.sid) : corFundo(d, alvo.subs[0].s, alvo.subs[0]);
+  return { id: 'destaque', type: 'custom', coordinateSystem: 'geo', geoIndex: 0, silent: true, z: 5, data: aneis.map((_, i) => i),
+    renderItem: (params, api) => { const a = aneis[params.dataIndex]; if (!a) return null;
+      return { type: 'polygon', shape: { points: a.map(p => api.coord(p)) }, style: { fill: rgba(cor, .28), stroke: cor, lineWidth: 3.2, lineJoin: 'round' } }; } };
+}
 function desenha(d, c, v) { c.setOption(opcao(d, c, v), { replaceMerge: ['series'] }); rotula(d, c, v); }
 
 /* botões ÁREA, SUB, SET e contornos: a escolha fica guardada no aparelho */
@@ -150,6 +205,7 @@ const lePref = () => Object.fromEntries(Object.entries(CHAVES).map(([k, c]) => {
 export default function Mapa({ acoes }) {
   const el = useRef(null), chart = useRef(null), dados = useRef(null), ac = useRef(acoes), ver = useRef(null), mexeu = useRef(false), vigia = useRef(false), ajuste = useRef(estado.fit);
   ac.current = acoes;
+  const [dica, setDica] = useState(null);
   const [pronto, setPronto] = useState(false), [erro, setErro] = useState(''), [v, setV] = useState(lePref);
   ver.current = v;
   const versao = useRef(0);
@@ -170,8 +226,15 @@ export default function Mapa({ acoes }) {
       const c = echarts.init(el.current); chart.current = c; el.current.grafico = c;
       const longe = e => inicio && Math.hypot(e.offsetX - inicio[0], e.offsetY - inicio[1]) > 4;   // arrastar não é clicar
       c.getZr().on('mousedown', e => { inicio = [e.offsetX, e.offsetY]; });
-      c.on('click', p => { if (p.componentType === 'geo' && !longe(p.event)) ac.current.pick(+String(p.name).slice(1)); });
-      c.getZr().on('click', e => { if (!e.target && !longe(e)) ac.current.pick(null); });
+      let sob = null;
+      const aponta = (alvo, e) => {
+        if ((alvo?.chave || '') !== (sob?.chave || '')) { sob = alvo; c.setOption({ series: [serieDestaque(d, alvo)] }); }
+        if (alvo) c.getZr().setCursorStyle('pointer');
+        setDica(alvo ? { x: e.offsetX, y: e.offsetY, titulo: alvo.titulo, info: alvo.sid ? '' : estado.tips[alvo.ids[0]] || d.cat[alvo.subs[0].c].n } : null);
+      };
+      c.getZr().on('mousemove', e => aponta(inicio && e.event.buttons ? null : alvoEm(d, c, e.offsetX, e.offsetY), e));
+      c.getZr().on('globalout', () => aponta(null));
+      c.getZr().on('click', e => { if (longe(e)) return; const alvo = alvoEm(d, c, e.offsetX, e.offsetY); ac.current.pick(alvo ? alvo.ids : null); });
       c.on('georoam', () => { mexeu.current = true; clearTimeout(relogio); relogio = setTimeout(() => { rotula(d, c, ver.current); relata(); }, 120); });
       desenha(d, c, ver.current);
       ro = new ResizeObserver(() => { if (el.current?.clientWidth && el.current.clientHeight) { c.resize(); desenha(d, c, ver.current); } }); ro.observe(el.current);
@@ -195,6 +258,7 @@ export default function Mapa({ acoes }) {
   const icone = d => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d={d} /></svg>;
   return <div className="mp">
     <div className="mp-g" ref={el} role="img" aria-label="Mapa geral da planta" />
+    {dica && <div className="mp-dica" role="status" style={{ left: dica.x, top: dica.y }}><b>{dica.titulo}</b>{dica.info && <span>{dica.info}</span>}<small>Clique para filtrar</small></div>}
     {!pronto && <div className="mp-aviso">{erro || 'Carregando o mapa…'}</div>}
     <svg className="mp-rosa" viewBox="0 0 100 108" aria-hidden="true"><g fill="none" stroke="#6b6b6b" strokeWidth=".9"><circle cx="50" cy="54" r="31" /><circle cx="50" cy="54" r="29" /><circle cx="50" cy="54" r="22" /></g><polygon points="50,20 54.5,49.5 84,54 54.5,58.5 50,88 45.5,58.5 16,54 45.5,49.5" fill="#4a4a4a" /><polygon transform="rotate(45 50 54)" points="50,31 53,51 73,54 53,57 50,77 47,57 27,54 47,51" fill="#9a9a9a" /><g><text x="50" y="12">N</text><text x="50" y="106">S</text><text x="8" y="57.5">W</text><text x="92" y="57.5">E</text></g></svg>
     <div className="mp-tb">
