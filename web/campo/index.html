@@ -123,6 +123,7 @@ button:not([disabled]):active{filter:brightness(.92)}
 .opt .rd{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--n500);background:#fff}
 .opt[aria-checked=true]{background:var(--green-50);box-shadow:inset 4px 0 0 var(--green-600)}
 .opt[aria-checked=true] .rd{border:7px solid var(--green-600)}
+.chips.cinco{gap:6px}.chips.cinco .chip{flex:1 1 0;min-width:0;padding-left:2px;padding-right:2px;white-space:nowrap}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);max-width:440px;width:calc(100% - 32px);background:var(--n900);color:#fff;padding:14px 16px;border-radius:4px;font-weight:700;z-index:40;text-align:center}
 #toast[hidden]{display:none}
 .lnk{display:flex;align-items:center;min-height:44px;font-size:16px;font-weight:700;color:var(--green-700);text-decoration:underline;background:none;border:0;padding:0}
@@ -806,11 +807,11 @@ function periodo(){
   const nome = G.ano ? (G.mes ? MESES_L[+G.mes-1]+' de '+G.ano : 'Ano de '+G.ano) : G.p==='ontem' ? 'Ontem, '+fmtD(ini) : G.p==='1' ? 'Hoje, '+fmtD(hj) : 'Últimos '+G.p+' dias';
   return { G, dias, ini, fim, aps, nome, anoInteiro: !!G.ano && !G.mes };
 }
-function filtroPeriodo(P){
+function filtroPeriodo(P, tudo){
   const { G, dias } = P;
   const anos = [...new Set([today(), ...S.apontamentos.map(x=>x.data||'')].map(d=>d.slice(0,4)).filter(Boolean))].sort().reverse();
   const sel = (k,rot,itens) => `<div style="flex:1;min-width:0"><label class="lbl" for="g-${k}">${rot}</label><select class="fld" id="g-${k}" data-g="${k}">${itens.map(([v,t])=>`<option value="${v}" ${G[k]===v?'selected':''}>${t}</option>`).join('')}</select></div>`;
-  return `<div class="chips" role="group" aria-label="Período" style="flex-wrap:nowrap">${[['1','Hoje'],['ontem','Ontem'],...dias.map(n=>[String(n),n+' dias'])].map(([v,t])=>`<button class="chip" data-act="gt-per" data-v="${v}" aria-pressed="${!G.ano&&G.p===v}">${t}</button>`).join('')}</div>
+  return `<div class="chips${tudo===undefined?'':' cinco'}" role="group" aria-label="Período" style="flex-wrap:nowrap">${tudo===undefined?'':`<button class="chip" data-act="ind-tudo" aria-pressed="${tudo}">Tudo</button>`}${[['1','Hoje'],['ontem','Ontem'],...dias.map(n=>[String(n),n+' dias'])].map(([v,t])=>`<button class="chip" data-act="gt-per" data-v="${v}" aria-pressed="${!tudo && !G.ano&&G.p===v}">${t}</button>`).join('')}</div>
     <div class="row2">${sel('ano','Ano',[['','Selecione'],...anos.map(y=>[y,y])])}${sel('mes','Mês',[['','Todos'],...MESES_L.map((m,i)=>[pad(i+1),m])])}</div>${filtroCtx(G,'g')}`;
 }
 const semDados = P => P.G.ano||P.G.p==='ontem' ? ' O aparelho guarda os últimos '+(+CP().diasHistorico||45)+' dias.' : '';
@@ -1109,7 +1110,7 @@ function vEtapa(){
     ${e.impactada ? (() => { const im=(e.impactos||[]).find(x=>x.etapa), d=im&&by('impactos',im.impactoId); return `<div class="note warn">${I.warn}<span><b>Etapa impactada: não iniciou.</b><br>${esc(d?d.nome:'')} · ${e.impactos&&im?im.minutos:0} min (todo o tempo da etapa, ${esc(e.realIni)}–${esc(e.realFim)}). Para lançar horários normais, remova o impacto abaixo.</span></div>`; })() : `<div class="row2"><div><label class="lbl" for="t-ini">Início real</label><input class="fld" id="t-ini" type="time" data-t="realIni" value="${esc(e.realIni)}"></div>
     <div><label class="lbl" for="t-fim">Fim real</label><input class="fld" id="t-fim" type="time" data-t="realFim" value="${esc(e.realFim)}"></div></div>
     <div class="row2 vert"><button class="btn o s" data-act="et-plan">${I.tempo}Usar planejado</button><button class="btn o s" data-act="et-agora">${I.play}${!e.realIni?'Iniciar':'Fim'} agora · ${now}</button></div>
-    ${!e.realIni && !(e.impactos||[]).length && !(e.atividades||[]).length ? `<button class="btn a" data-act="imp-etapa" data-i="${i}">${I.warn}Etapa impactada (não iniciou)</button>` : ''}`}
+    ${(!e.realIni || (e.iniAuto && !e.realFim)) && !(e.impactos||[]).length && !(e.atividades||[]).length ? `<button class="btn a" data-act="imp-etapa" data-i="${i}">${I.warn}Etapa impactada (não iniciou)</button>` : ''}`}
     ${avisos}
     ${c.realMin!=null ? `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>${live?'Tempo até agora':'Tempo da etapa'}</b><b style="font-size:20px;font-variant-numeric:tabular-nums">${fmtH(c.realMin)}</b></div>
       <div class="bar-s" style="margin:10px 0 8px">${ord.map(k=>`<div style="width:${pm[k]/totPm*100}%;background:${cor(k)}"></div>`).join('')}</div>
@@ -1134,7 +1135,7 @@ function atividadesHTML(a,e){
       <div class="row2">${campo(j,'ini','Início real','time',x.ini)}${campo(j,'fim','Término real','time',x.fim)}</div>
       <div class="row2">${campo(j,'qtd','Produção executada ('+esc(x.unidade)+')','number',x.qtd,'min="0" step="any" inputmode="decimal"')}${campo(j,'pessoas','Pessoas','number',x.pessoas,'min="1" step="1" inputmode="numeric"')}</div>
       <div class="sm muted">${pm?fmtH(pm)+' (Hh)':'Informe os horários para calcular o Hh'}${p?' · produtividade '+esc(p):''}</div></div>`; }).join('');
-  const add = cat.length ? `<select class="fld" data-atv-add aria-label="Adicionar atividade"><option value="">+ Adicionar atividade</option>${cat.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)} (${esc(c.unidade)})</option>`).join('')}</select>`
+  const add = cat.length ? `<select class="fld" id="atv-add" data-atv-add aria-label="Adicionar atividade"><option value="">+ Adicionar atividade</option>${cat.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)} (${esc(c.unidade)})</option>`).join('')}</select>`
     : `<div class="muted sm">Sem atividades para ${esc(nm('disciplinas',a.disciplinaId))}. Cadastre no painel (Cadastros › Disciplinas, quadro Atividades da execução).</div>`;
   const pend = Producao.pendencias(a,{...e, realFim:e.realFim||(e.realIni?nowHM():'')});
   return `<div><span class="lbl">Atividades da execução (${L.length})</span>${cards}${add}${pend.map(t=>`<div class="note err">${I.bad}<span>${esc(t)}</span></div>`).join('')}</div>`;
@@ -1248,11 +1249,11 @@ const COR_SIT = { P:'var(--green-600)', S:'var(--amber-400)', N:'var(--danger)' 
 const regua = (wt, cor) => `<span class="regua" aria-hidden="true"><i style="width:${Math.min(100,(wt||0)*100)}%;background:${cor}"></i><u style="left:${Math.min(100,metaWT()*100)}%"></u></span>`;
 /* Precisão Amostral (RN-GPO-001) sobre os apontamentos filtrados deste aparelho, em coletas equivalentes */
 function precisaoCampo(sl){
-  const min = +cfgDoc().minPorColeta > 0 ? +cfgDoc().minPorColeta : 60, q = {};
+  const min = minColeta(), q = {};
   sl.forEach(x => { if(!x.fora) q[x.cod] = (q[x.cod]||0) + x.pm/min; });
   const r = PrecisaoAmostral.analisar(q);
   return PrecisaoAmostral.card(r, { nomes:Object.fromEntries(cats().map(c => [c[0], c[3]||c[2]])),
-    origem:'Só os apontamentos do aplicativo neste período; a planilha de amostragem entra apenas no painel.',
+    origem:'Lançamentos do aplicativo e planilha de amostragem no período e nos filtros escolhidos.',
     curto:r.n ? 'Tempo cronometrado convertido em coletas. A margem real pode ser maior.' : '',
     aviso:'Cada coleta equivale a '+min+' min de uma pessoa; não são observações instantâneas.' });
 }
@@ -1260,7 +1261,7 @@ function precisaoCampo(sl){
 const HC = { d: lsGet('kwc_hist', null), pend:false, erro:'', tentou:0 };
 async function carregaHistCampo(forca){
   if(HC.pend || !SRV.on || !navigator.onLine) return;
-  if(!forca && HC.d && Date.now()-HC.d.t < 6*36e5) return;
+  if(!forca && HC.d && HC.d.fatos && Date.now()-HC.d.t < 6*36e5) return;
   if(!forca && HC.tentou && Date.now()-HC.tentou < 3*60e3) return;   // falhou há pouco: não insiste a cada desenho da tela
   HC.pend = true; HC.tentou = Date.now();
   try { const d = await GPO.rpc('resumo_hist_campo'); if(d && Array.isArray(d.itens)){ HC.d = Object.assign({t:Date.now()}, d); lsSet('kwc_hist', HC.d); HC.erro = ''; } }
@@ -1285,6 +1286,21 @@ function placarHist(G){
     <div class="pl-meta">${Math.abs(dw).toFixed(1).replace('.',',')} p.p. ${dw>=0?'acima':'abaixo'} da meta de ${fmtP(mw)}</div>
     <div class="pl-nums">${num('Utilização',fmtP(k.util),'situações 01 e 02')}${num('Suplementar',fmtP1(k.g.S/k.base),'situações 03 a 10')}${num('Coletas',Math.round(k.base).toLocaleString('pt-BR'),'na planilha')}</div>
     <button class="btn o s" data-act="plan-abrir" style="margin-top:12px">${I.tempo}Ver os registros da planilha</button></section>`;
+}
+/* um painel só: a planilha entra como fatias de tempo (1 coleta = N min de uma pessoa), com os filtros de período, área e disciplina.
+   Não traz contrato; com um contrato escolhido valem só os lançamentos. pronto = o servidor já manda os dados por data. */
+const minColeta = () => +cfgDoc().minPorColeta > 0 ? +cfgDoc().minPorColeta : 60;
+function histCampo(P){
+  carregaHistCampo();
+  const f = HC.d && HC.d.fatos, G = P.G, out = { pronto:!!f, sl:[], coletas:0 };
+  if(!f || G.contratoId) return out;
+  const min = minColeta(), ar = G.areaId ? semAcento(nm('areas',G.areaId)) : '', di = G.disciplinaId ? semAcento(nm('disciplinas',G.disciplinaId)) : '';
+  for(const [d,p,esp,cod,q] of f){
+    if(!P.tudo && !(d && d>=P.ini && d<=P.fim)) continue;
+    if((ar && semAcento(p||'')!==ar) || (di && semAcento(esp||'')!==di)) continue;
+    out.coletas += +q; out.sl.push({ cod, pm:q*min, dia:d, area:p||'' });
+  }
+  return out;
 }
 /* ===== Planilha de amostragem (histórico) no celular: consulta ao servidor, página a página, só leitura ===== */
 const PL = { f:{mes:'',planta:'',esp:'',sit:''}, linhas:[], total:0, qtde:0, sit:[], op:null, pend:false, erro:'' };
@@ -1316,11 +1332,10 @@ function vPlan(){
     <div class="sm muted">Planilha de amostragem de 2026, somente leitura. Mostra os registros mais recentes primeiro.</div>`, {back:'ind', tabs:false});
 }
 /* indicadores por dia (como no painel): dias na referência, melhor, pior e variação; planilha por dia só sem filtro de área/disciplina */
-function diasCampo(G){
-  const D = new Map(), soma = (dia, cod, q) => { const o = D.get(dia) || { t:0, p:0 }; o.t += q; if(cod==='01') o.p += q; D.set(dia, o); };
-  const semFiltro = !G.areaId && !G.disciplinaId && !G.contratoId;
-  if(semFiltro && HC.d && Array.isArray(HC.d.dias)) HC.d.dias.forEach(x => soma(x.d, x.c, +x.q));
-  S.apontamentos.filter(a => a.data && passaCtx(a,G)).forEach(a => apSlices(a).forEach(x => { if(!x.fora) soma(a.data, x.cod, x.pm/(+(cfgDoc().minPorColeta)>0 ? +cfgDoc().minPorColeta : 60)); }));
+function diasCampo(aps, hist){
+  const D = new Map(), nc = minColeta(), soma = (dia, cod, pm) => { const o = D.get(dia) || { t:0, p:0 }; o.t += pm/nc; if(cod==='01') o.p += pm/nc; D.set(dia, o); };
+  hist.forEach(x => { if(x.dia) soma(x.dia, x.cod, x.pm); });
+  aps.forEach(a => apSlices(a).forEach(x => { if(!x.fora) soma(a.data, x.cod, x.pm); }));
   const L = [...D].filter(([, o]) => o.t > 0).map(([dia, o]) => ({ dia, w:o.p/o.t, q:o.t }));
   if(L.length < 3) return '';
   const ref = metaWT(), med = L.reduce((a,x)=>a+x.w,0)/L.length, dp = Math.sqrt(L.reduce((a,x)=>a+(x.w-med)**2,0)/(L.length-1));
@@ -1332,17 +1347,22 @@ function diasCampo(G){
     ${c('Melhor dia', fmtP1(max.w), dt(max)+' · '+n0(max.q)+' coletas')}
     ${c('Pior dia', fmtP1(min.w), dt(min)+' · '+n0(min.q)+' coletas')}
     ${c('Variação entre dias', '± '+(dp*100).toFixed(1).replace('.',',')+' p.p.', 'desvio-padrão diário'+(med?' · '+pc(dp/med)+' da média':''))}
-  </section>${semFiltro ? '' : `<div class="sm muted" style="margin:-4px 0 8px">Com filtro, só entram os apontamentos do aplicativo.</div>`}`;
+  </section>`;
 }
 function corpoIndicadores(){
-  const P = periodo(), aps = P.aps, sl = []; aps.forEach(x => apSlices(x).forEach(s=>sl.push(s)));
-  const k = sumSlices(sl), filtro = filtroPeriodo(P) + placarHist(P.G) + diasCampo(P.G);
-  if(!k.base) return filtro+`<div class="note info">${I.info}<span><b>${P.nome}:</b> nenhum apontamento com etapas concluídas. Escolha outro período.${semDados(P)}${SRV.on?'':' Conecte ao servidor para ver os dados da equipe.'}</span></div>`+precisaoCampo(sl);
+  const P = periodo();
+  if(UI.indTudo !== false){ Object.assign(P, { tudo:true, nome:'Todo o período', aps:S.apontamentos.filter(a => a.data && passaCtx(a,P.G)) }); }
+  const aps = P.aps, sl = []; aps.forEach(x => apSlices(x).forEach(s=>sl.push(s)));
+  const H = histCampo(P), tudoSl = sl.concat(H.sl), nCol = Math.round(H.coletas).toLocaleString('pt-BR');
+  const k = sumSlices(tudoSl), filtro = filtroPeriodo(P, !!P.tudo) + (H.pronto ? '' : placarHist(P.G)) + diasCampo(aps, H.sl);
+  const soApp = txt => H.coletas ? `<div class="sm muted">${txt}</div>` : '';
+  const btPlanilha = H.pronto ? `<button class="btn o s" data-act="plan-abrir">${I.tempo}Ver os registros da planilha</button>` : '';
+  if(!k.base) return filtro+`<div class="note info">${I.info}<span><b>${P.nome}:</b> sem lançamentos nem coletas. Escolha outro período.${semDados(P)}${SRV.on?'':' Conecte ao servidor para ver os dados da equipe.'}</span></div>`+precisaoCampo(tudoSl)+btPlanilha;
   const mw = metaWT(), mu = metaUtil(), sm = semaforo(k.wt), dw = (k.wt-mw)*100;
   const impP = ['03','04','05','06','07','08'].reduce((t,c)=>t+(k.byCod[c]||0),0)/k.base;
   const num = (rot,v,nota) => `<div><span>${rot}</span><b>${v}</b><small>${nota}</small></div>`;
   const resumo = `<section class="placar" aria-label="Resultado do período">
-    <div class="pl-top"><span>${P.nome}</span><span>${aps.length} ${aps.length===1?'apontamento':'apontamentos'}</span></div>
+    <div class="pl-top"><span>${P.nome}</span><span>${aps.length} ${aps.length===1?'apontamento':'apontamentos'}${H.coletas?' + '+nCol+' coletas':''}</span></div>
     <div class="pl-main"><b>${fmtP(k.wt)}</b><div><strong>Hora Específica</strong><span class="tag ${sm.c}">${sm.t}</span></div></div>
     ${regua(k.wt,'var(--green-300)')}
     <div class="pl-meta">${Math.abs(dw).toFixed(1).replace('.',',')} p.p. ${dw>=0?'acima':'abaixo'} da meta de ${fmtP(mw)}</div>
@@ -1354,20 +1374,23 @@ function corpoIndicadores(){
     const G = [['P','Produtivo'],['S','Suplementar'],['N','Não produtivo'],['X','Não classificado']].filter(g=>g[0]!=='X'||k.g.X>0);
     painel = `<div class="card semleg">${roscaHTML(k)}</div><div class="list">${G.map(([g,t])=>`<div class="row" style="min-height:44px"><span class="ponto" style="background:${COR_SIT[g]||'var(--n500)'}"></span><span class="col">${t}</span><span class="muted" style="font-variant-numeric:tabular-nums">${fmtH(k.g[g])}</span><b class="pct">${fmtP(k.g[g]/k.base)}</b></div>`).join('')}</div>`;
   } else if(aba==='hh'){
-    painel = horasKpi(k) + hhHTML(aps);
+    painel = horasKpi(k) + soApp('Abaixo, produção e Hh por função, etapa, área e líder: só dos lançamentos do aplicativo (a planilha não traz esses dados).') + hhHTML(aps);
   } else if(aba==='rank'){
     const [dk,dn] = UI.dim==='ctr' ? ['contratoId','contratos'] : UI.dim==='lider' ? ['liderId','responsaveis'] : ['areaId','areas'];
-    const ar = {}; aps.forEach(x => (ar[x[dk]||'']=ar[x[dk]||'']||[]).push(x));
-    const rank = Object.keys(ar).map(id => { const f=[]; ar[id].forEach(x=>f.push(...apSlices(x))); return { nome:nm(dn,id)||'Sem cadastro', k:sumSlices(f), n:ar[id].length, u:UI.dim==='ctr'?((by('contratos',id)||{}).unidade||''):'' }; }).filter(r=>r.k.base).sort((x,y)=>y.k.wt-x.k.wt);
+    const porArea = dk==='areaId', R = new Map();
+    const grupo = (chave, nome, u) => { if(!R.has(chave)) R.set(chave, { nome, u, sl:[], n:0, q:0 }); return R.get(chave); };
+    aps.forEach(x => { const id = x[dk]||'', nome = nm(dn,id)||'Sem cadastro', g = grupo(porArea ? semAcento(nome) : id, nome, UI.dim==='ctr'?((by('contratos',id)||{}).unidade||''):''); g.sl.push(...apSlices(x)); g.n++; });
+    if(porArea) H.sl.forEach(s => { const g = grupo(semAcento(s.area||'Sem cadastro'), s.area||'Sem cadastro', ''); g.sl.push(s); g.q += s.pm/minColeta(); });
+    const rank = [...R.values()].map(r => ({ ...r, k:sumSlices(r.sl) })).filter(r=>r.k.base).sort((x,y)=>y.k.wt-x.k.wt);
     painel = `<div class="chips" role="group" aria-label="Agrupar por" style="flex-wrap:nowrap">${[['area','Área'],['ctr','Contrato'],['lider','Líder']].map(d=>`<button class="chip" data-act="dim" data-v="${d[0]}" aria-pressed="${(UI.dim||'area')===d[0]}">${d[1]}</button>`).join('')}</div>
-      <div class="list">${rank.map(r=>{ const m=semaforo(r.k.wt); return `<div class="item"><div class="it-l"><span class="rn">${esc(r.nome)}</span><b class="pct">${fmtP(r.k.wt)}</b></div>${regua(r.k.wt,COR_SIT[m.c])}<div class="it-l"><span class="rs">${r.u?esc(r.u)+', ':''}${r.n} ${r.n===1?'apontamento':'apontamentos'}, utilização ${fmtP(r.k.util)}</span><span class="tag ${m.c}">${m.t}</span></div></div>`; }).join('')}</div>
-      <div class="sm muted">Hora Específica, do melhor para o pior. O traço marca a meta.</div>`;
+      <div class="list">${rank.map(r=>{ const m=semaforo(r.k.wt); return `<div class="item"><div class="it-l"><span class="rn">${esc(r.nome)}</span><b class="pct">${fmtP(r.k.wt)}</b></div>${regua(r.k.wt,COR_SIT[m.c])}<div class="it-l"><span class="rs">${r.u?esc(r.u)+', ':''}${[r.n?r.n+(r.n===1?' apontamento':' apontamentos'):'', r.q?Math.round(r.q).toLocaleString('pt-BR')+' coletas':''].filter(Boolean).join(' + ')}, utilização ${fmtP(r.k.util)}</span><span class="tag ${m.c}">${m.t}</span></div></div>`; }).join('')}</div>
+      <div class="sm muted">Hora Específica, do melhor para o pior. O traço marca a meta.</div>${porArea ? '' : soApp('Por contrato e por líder entram só os lançamentos do aplicativo.')}`;
   } else {
     const top = perdas(sl,10), max = top.length ? top[0].min : 0;
     painel = top.length ? `<div class="list">${top.map(t=>`<div class="item"><div class="it-l"><span class="tag ${grpOf(t.cod)}">${esc(t.cod)}</span><span class="rn" style="flex:1">${esc(t.nome)}</span><b class="pct">${fmtH(t.min)}</b></div><span class="regua" aria-hidden="true"><i style="width:${t.min/max*100}%;background:${COR_SIT[grpOf(t.cod)]||'var(--n500)'}"></i></span></div>`).join('')}</div>
-      <div class="sm muted">Impactos que mais tiraram tempo produtivo, com o número da situação.</div>` : `<div class="note info">${I.info}<span>Nenhum impacto registrado neste período.</span></div>`;
+      <div class="sm muted">Impactos que mais tiraram tempo produtivo, com o número da situação.</div>${soApp('Só os impactos lançados no aplicativo; a planilha não registra impactos.')}` : `<div class="note info">${I.info}<span>Nenhum impacto lançado no aplicativo neste período.</span></div>`;
   }
-  return filtro+resumo+abas+painel+precisaoCampo(sl)+`<div class="sm muted">Atualizado às ${SY.ultimo||nowHM()}. Metas e faixas definidas no painel.</div>`;
+  return filtro+resumo+abas+painel+precisaoCampo(tudoSl)+btPlanilha+`<div class="sm muted">Atualizado às ${SY.ultimo||nowHM()}. Metas e faixas definidas no painel.</div>`;
 }
 function vPainel(modo){
   const a = cur(), per = lista(CP().periodosDash).slice(0,4); if(!per.length) per.push(1);
@@ -1485,7 +1508,7 @@ addEventListener('resize', () => posicionaLista());
 if(window.visualViewport) visualViewport.addEventListener('resize', () => posicionaLista());
 function abreLista(id){
   const sel = document.getElementById(id); if(!sel) return; fechaLista();
-  const lab = document.getElementById(id+'-l'), titulo = lab ? lab.textContent : 'Escolha';
+  const lab = document.getElementById(id+'-l'), titulo = lab ? lab.textContent : sel.getAttribute('aria-label') || 'Escolha';
   const itens = [...sel.options].map(o => ({ v:o.value, ...partesOpcao(sel, o.textContent), busca:semAcento(o.textContent), on:o.value===sel.value }));
   const d = document.createElement('div'); d.id = 'lista'; d.dataset.de = id;
   d.innerHTML = `<div class="ls-p" role="dialog" aria-modal="true" aria-label="${esc(titulo)}">${itens.length>8?'<input class="fld ls-q" type="search" placeholder="Buscar" aria-label="Buscar na lista" autocomplete="off">':''}
@@ -1557,15 +1580,16 @@ document.addEventListener('click', ev => {
     case 'dash': UI.dash=D.v; render(); break;
     case 'dim': UI.dim=D.v; render(); break;
     case 'ind-aba': UI.indAba=D.v; render(); break;
-    case 'ind-hoje': UI.gper={p:'1', ano:'', mes:''}; go('ind'); break;
+    case 'ind-hoje': UI.indTudo=false; UI.gper={p:'1', ano:'', mes:''}; go('ind'); break;
     case 'tempo': go('gantt'); break;
-    case 'semana': UI.dim='area'; UI.indAba='rank'; UI.gper={p:String(lista(CP().periodosDash).filter(n=>n>=7)[0]||7), ano:'', mes:''}; go('ind'); break;
+    case 'semana': UI.indTudo=false; UI.dim='area'; UI.indAba='rank'; UI.gper={p:String(lista(CP().periodosDash).filter(n=>n>=7)[0]||7), ano:'', mes:''}; go('ind'); break;
     case 'sair': desconectar(); go('login'); break;
     case 'ms-login': location.href = '/api/v1/auth/entra/iniciar?destino=campo'; break;
     case 'esqueci': toast('A senha é redefinida pelo Planejamento, no painel (Cadastros › Usuários).'); break;
     case 'eye': { const i=$('#l-pwd'); if(i){ i.type = i.type==='password'?'text':'password'; b.setAttribute('aria-label', i.type==='password'?'Mostrar senha':'Ocultar senha'); } break; }
     case 'per': UI.per=+D.n; render(); break;
-    case 'gt-per': UI.gper={p:D.v, ano:'', mes:''}; render(); break;
+    case 'gt-per': if(UI.v==='ind') UI.indTudo=false; UI.gper={p:D.v, ano:'', mes:''}; render(); break;
+    case 'ind-tudo': UI.indTudo=true; Object.assign(UI.gper, {ano:'', mes:''}); render(); break;
     case 'gt-esc': UI.ge=D.v; render(); break;
     case 'gt-col': UI.gcol=!UI.gcol; render(); break;
     case 'etapa': go('etapa', +D.i); break;
@@ -1616,7 +1640,7 @@ document.addEventListener('change', ev => {
     if(c) e.atividades.push({ id:uid(), atividadeId:c.id, nome:c.nome, unidade:c.unidade, ini:(ant&&ant.fim)||e.realIni||'', fim:'', pessoas:+a.efetivo, qtd:'' }); }); }
   if(t.dataset.pl){ PL.f[t.dataset.pl]=t.value; carregaPlan(false); return; }
   if(t.dataset.h){ UI.H[t.dataset.h]=t.value; if(t.dataset.h==='contratoId') ajustaCtx(UI.H); render(); return; }
-  if(t.dataset.g){ const G=UI.gper; G[t.dataset.g]=t.value; if(t.dataset.g==='contratoId') ajustaCtx(G); if(t.dataset.g==='mes' && t.value && !G.ano) G.ano=today().slice(0,4); if(t.dataset.g==='ano' && !t.value) G.mes=''; render(); return; }
+  if(t.dataset.g){ const G=UI.gper; if(UI.v==='ind' && (t.dataset.g==='ano'||t.dataset.g==='mes') && t.value) UI.indTudo=false; G[t.dataset.g]=t.value; if(t.dataset.g==='contratoId') ajustaCtx(G); if(t.dataset.g==='mes' && t.value && !G.ano) G.ano=today().slice(0,4); if(t.dataset.g==='ano' && !t.value) G.mes=''; render(); return; }
   if(t.dataset.f){ const k=t.dataset.f; UI.F[k]=t.value;
     if(k==='areaId') UI.F.subareaId='';
     if(k==='contratoId'){ if(!t.value) UI.F.clienteId=''; else { aplicaContrato(); } }
