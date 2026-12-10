@@ -35,11 +35,6 @@
 .lc-b[aria-pressed=false]{background:#f4f5f2;color:#7b8079;border-style:dashed}.lc-b[aria-pressed=false] i{opacity:.35}
 .lc-b i{flex:none;display:inline-block;width:16px;height:0;border-top:2px solid #276342}
 
-.lc-b i.lg-m{width:auto;height:auto;border:0;background:none}.lc-b i.lg-m::before{content:'%';font-weight:700;font-size:12px;line-height:1;color:var(--amber-600,#c47f0a)}
-.hr-res{display:grid;grid-template-columns:repeat(4,1fr);margin:0 0 10px;border:1px solid #e3e6e0;border-radius:6px;background:#fafbf9}
-.hr-res>div{display:flex;flex-direction:column;gap:1px;padding:8px 12px;min-width:0}.hr-res>div+div{border-left:1px solid #e3e6e0}
-.hr-res span{font-size:11.5px;line-height:16px;color:#5a5f58}.hr-res b{font-size:20px;line-height:26px;font-weight:700;color:#1f231f;font-variant-numeric:tabular-nums}.hr-res small{font-size:11.5px;line-height:16px;color:#6b7069;font-variant-numeric:tabular-nums}
-@media(max-width:760px){.hr-res{grid-template-columns:repeat(2,1fr)}.hr-res>div:nth-child(3){border-left:0}.hr-res>div:nth-child(n+3){border-top:1px solid #e3e6e0}}
 
 .rk-nota{margin:6px 0 0;font-size:11px;line-height:16px;color:#5a5f58}.rk-qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 12px;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid #eceee9}.rk-qs span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .rk-r.c-q{grid-template-columns:34px 40px minmax(70px,150px) 1fr 64px}.rk-qt{justify-content:center}
@@ -52,3 +47,20 @@
 @container (min-width:760px){.pa-p .pa-corpo{grid-template-columns:minmax(220px,1fr) minmax(250px,1.2fr) minmax(200px,.8fr)}}
 .pa-junta{margin:10px -12px -4px}.pa-junta .pa{margin:0;border:0;border-top:1px solid #d3d8d0;border-radius:0}
 .pa-exp{margin-top:8px}.pa-exp .btn{min-height:28px;padding:0 11px;font-size:12px}
+.hr .hr-dica{margin:4px 0 0;padding:0;font-size:11px;color:#6b7069}
+.hr .lchart .hr-nivel{margin-right:66px}.hr .lchart .hr-nivel>div{position:relative;display:block;height:20px}.hr .lchart .hr-nivel i{position:absolute;top:0;height:20px;box-sizing:border-box;border-right-color:#c9cdc4}.hr .lchart .hr-nivel:nth-child(2) i{border-right-color:#9aa196}.hr .lchart .hr-nivel:nth-child(n+3) i{border-right-color:#6b7069}
+.hr .lchart .hr-niveis .hr-nivel>div{border-left:1.2px solid #4f534d;border-right:1.2px solid #4f534d;overflow:hidden}.hr .lchart .hr-niveis .hr-nivel:last-child>div{border-bottom:1.2px solid #4f534d;height:21px}
+/* barra do gráfico de evolução: só o período */
+.hr .hr-barra{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;padding:6px 12px;background:#f6f7f5;border:1px solid #e3e6df;border-radius:6px;font-size:11px;color:#6b7069}
+.hr .hr-per{display:flex;align-items:center;gap:6px;margin:0;font-size:11px;font-weight:600}
+.hr .hr-sel{box-sizing:border-box;height:24px;min-height:0;margin:0;border:1px solid #cfd3cb;border-radius:4px;background-color:#fff;color:#4f534d;font:inherit;font-weight:600;line-height:1;cursor:pointer}
+.hr .hr-sel{width:104px;padding:0 6px}
+.hr .hr-sel:hover{border-color:#276342}
+.hr .hr-sel:focus-visible{outline:2px solid #276342;outline-offset:1px}
+/* gráfico usando a largura toda: coluna dos níveis do eixo com a mesma margem do gráfico */
+.hr .lchart .hr-nivel{margin-right:8px}.hr .lchart .hr-nivel>span{flex-basis:48px;padding-left:0}
+.hr .card:has(.lchart){padding:10px}
+.hr .lchart .grid.k.faixa.hr-res{grid-template-columns:1.15fr repeat(3,minmax(0,1fr));margin:0 0 8px;font-family:var(--font-sans,inherit)}
+@media(max-width:700px){.hr .lchart .grid.k.faixa.hr-res{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* dica do mapa: segue o ponteiro, sem atrapalhar o clique */
+.hm .mp{position:relative}.hm .mp-dica{position:absolute;z-index:5;transform:translate(12px,12px);max-width:230px;padding:6px 8px;background:#fff;border:1px solid #bcc0b9;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.14);font-size:11.5px;line-height:15px;color:#1f231f;pointer-events:none;display:flex;flex-direction:column}.hm .mp-dica small{color:#6b7069;font-size:10.5px}

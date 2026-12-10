@@ -1,6 +1,6 @@
 /* Opções do ECharts que reproduzem os modelos do Histórico (mesmas cores e traços do design system). */
 import { pct, num } from './opcoes.js';
-const VERDE = '#276342', AMBAR = '#c07412', AZUL = '#0000FF', TEXTO = '#183e2a', TINTA = '#201e1e', GRADE = '#d9dcd6', EIXO = '#4f534d';
+const VERDE = '#276342', TEXTO = '#183e2a', TINTA = '#201e1e', GRADE = '#d9dcd6', EIXO = '#4f534d';
 
 export function roscaItem(d, item) {
   const g = ['P', 'S', 'N', 'X'].filter(k => item.g[k] > 0);
@@ -114,63 +114,101 @@ function tendencia(itens) {
   return { b, a0: my - b * mx, r2: syy > 0 ? sxy * sxy / (sxx * syy) : 0, i0: P[0][0], i1: P[n - 1][0] };
 }
 
-/* vis: quais séries aparecem (botões da legenda); a grade, os meses e a referência ficam sempre */
-export function evolucaoHist(d, vis = { dia: true, mes: true, tend: true, todos: true }) {
-  const L = d.itens, n = L.length, tend = tendencia(L);
-  const vals = (d.dias.length > 1 ? d.dias.map(x => x.w).concat((d.diasTodos || []).map(x => x.w)) : L.flatMap(i => [i.w, i.mv])).filter(v => v != null);   // com série diária, a escala vertical acompanha os dias
-  let min = 0, max = Math.max(0.01, d.ref, ...vals, ...d.dias.map(x => x.w));
-  if (d.dias.length > 1 && vals.length > 1) {   // eixo vertical ajustado aos dados
-    min = 0;   // o eixo vertical sempre parte do zero, com ou sem filtro
-    max = Math.min(1, Math.ceil((Math.max(...vals, d.ref) + 0.04) * 20) / 20);
-    if (max - min < 0.1) max = min + 0.1;
+/* ---------- evolução: um só gráfico no tempo, do ano ao minuto ---------- */
+const COR_TEND = '#1d5fa8';
+const DIA = 86400000, MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+const dd = v => String(v).padStart(2, '0');
+export const instanteDia = (iso, minutos = 720) => Date.parse(iso + 'T00:00:00Z') + minutos * 60000;   // datas em UTC, para o eixo não depender do fuso
+const quando = v => { const x = new Date(v); return dd(x.getUTCDate()) + '/' + dd(x.getUTCMonth() + 1) + '/' + x.getUTCFullYear(); };
+
+/* semana ISO de um instante */
+const semanaISO = v => { const x = new Date(v); x.setUTCDate(x.getUTCDate() + 3 - (x.getUTCDay() + 6) % 7);
+  return 1 + Math.round(((x - Date.UTC(x.getUTCFullYear(), 0, 4)) / DIA - 3 + (new Date(Date.UTC(x.getUTCFullYear(), 0, 4)).getUTCDay() + 6) % 7) / 7); };
+const HORA = 3600000, MIN = 60000;
+const passoFixo = (ms, base = 0) => ({ ini: v => Math.floor((v - base) / ms) * ms + base, prox: v => v + ms });
+const UNIDADES = {
+  Ano: { ini: v => Date.UTC(new Date(v).getUTCFullYear(), 0, 1), prox: v => Date.UTC(new Date(v).getUTCFullYear() + 1, 0, 1), rot: v => String(new Date(v).getUTCFullYear()) },
+  Mês: { ini: v => Date.UTC(new Date(v).getUTCFullYear(), new Date(v).getUTCMonth(), 1), prox: v => Date.UTC(new Date(v).getUTCFullYear(), new Date(v).getUTCMonth() + 1, 1), rot: v => MESES[new Date(v).getUTCMonth()] },
+  Semana: { ...passoFixo(7 * DIA, 4 * DIA), rot: v => String(semanaISO(v)) },   // 05/01/1970 foi uma segunda-feira
+  Dia: { ...passoFixo(DIA), rot: v => dd(new Date(v).getUTCDate()) }
+};
+/* do mais fino ao mais amplo, conforme o tamanho do trecho visível */
+export function niveisTempo(a, b) {
+  const trecho = b - a;
+  const hora = n => ({ nome: 'Hora', ...passoFixo(n * HORA), rot: v => dd(new Date(v).getUTCHours()) + 'h' });
+  const minuto = n => ({ nome: 'Minuto', ...passoFixo(n * MIN), rot: v => dd(new Date(v).getUTCMinutes()) });
+  const u = nome => ({ nome, ...UNIDADES[nome] });
+  const L = trecho > 45 * DIA ? [u('Semana'), u('Mês'), u('Ano')]
+    : trecho > 4 * DIA ? [u('Dia'), u('Semana'), u('Mês'), u('Ano')]
+    : trecho > 1.5 * DIA ? [hora(6), u('Dia'), u('Mês'), u('Ano')]
+    : trecho > 3 * HORA ? [hora(1), u('Dia'), u('Mês'), u('Ano')]
+    : [minuto(trecho > HORA ? 15 : trecho > 20 * MIN ? 5 : 1), hora(1), u('Dia'), u('Mês')];
+  return L.map(n => { const cels = []; for (let x = n.ini(a); x < b; x = n.prox(x)) cels.push({ ini: x, fim: n.prox(x), t: n.rot(x) }); return { nome: n.nome, cels }; });
+}
+/* linhas verticais: quanto mais alto o nível que começa ali, mais forte */
+function gradeVertical(a, b, min, max) {
+  const forca = { 3: [.22, .5, .95], 4: [.16, .34, .6, .95] }, linhas = new Map();
+  const folga = b - a, niveis = niveisTempo(Math.max(min, a - folga), Math.min(max, b + folga)), atuais = niveisTempo(a, b);
+  atuais.forEach((n, i) => { const todos = niveis.find(x => x.nome === n.nome) || n; todos.cels.forEach(c => { if (c.ini > min && c.ini < max) linhas.set(c.ini, forca[atuais.length][i]); }); });
+  return [...linhas].map(([x, op]) => ({ xAxis: x, label: { show: false }, lineStyle: { color: '#4f534d', type: 'solid', width: op > .8 ? 1.3 : 1, opacity: op } }));
+}
+
+/* ponta da linha pulsando: o último dado, como leitura em andamento */
+const pontaViva = (valor, cor) => ({ id: 'ponta', type: 'effectScatter', silent: true, z: 8, symbolSize: 5, showEffectOn: 'render', clip: false,
+  label: { show: true, position: 'right', distance: 16, color: cor, fontSize: 13, fontWeight: 700, textBorderColor: '#fff', textBorderWidth: 4, formatter: p => pct(p.value[1]) },
+  rippleEffect: { brushType: 'stroke', color: '#c62828', scale: 8, period: 1.8, number: 3 }, itemStyle: { color: VERDE, opacity: 1, borderColor: VERDE, borderWidth: 1 }, data: [valor] });
+
+/* cor do rótulo pela relação com a meta: até 50% dela vermelho; abaixo de 90% laranja; daí para cima, o verde da linha */
+export const corMeta = (v, ref) => v <= ref * .5 + 1e-9 ? '#c62828' : v < ref * .9 - 1e-9 ? '#e8710a' : VERDE;
+
+/* vis: séries ligadas na legenda; janela: trecho visível; detalhe: { dia: pontos de 30 em 30 min } quando o zoom está perto (senão null) */
+export function evolucaoOpc(d, vis, janela, detalhe) {
+  const L = d.itens, tend = tendencia(L), dias = d.dias || [], todos = d.diasTodos || [], fino = !!detalhe;
+  const pontoDia = x => ({ value: [instanteDia(x.dia), x.w], dia: x.dia, q: x.q, label: { color: corMeta(x.w, d.ref) } });
+  const comLacunas = lista => lista.flatMap((x, i) => i && instanteDia(x.dia) - instanteDia(lista[i - 1].dia) > 3.5 * DIA ? [{ value: [instanteDia(x.dia) - DIA / 2, null] }, pontoDia(x)] : [pontoDia(x)]);
+  const finos = fino ? Object.keys(detalhe).sort().filter(k => detalhe[k].length) : [];
+  const medidos = finos.flatMap(k => detalhe[k].map(p => ({ value: [instanteDia(k, p.m), p.w], dia: k, m: p.m, q: p.q, label: { color: corMeta(p.w, d.ref) } })));
+  const pontos = medidos.flatMap((p, i) => i && p.value[0] - medidos[i - 1].value[0] > 60 * 60000 ? [{ value: [p.value[0] - 60000, null] }, p] : [p]);   // sem registro: a linha cheia quebra
+const max = 1;   // eixo Y sempre de 0 a 100%
+  const series = [{ id: 'grade', type: 'line', symbol: 'none', silent: true, z: 0, data: [[janela.min, null]], markLine: { silent: true, symbol: 'none', animation: false, data: gradeVertical(janela.a, janela.b, janela.min, janela.max) } }];
+  if (!fino) {
+    if (vis.todos && todos.length > 1) series.push({ id: 'todos', type: 'line', showSymbol: false, z: 2, lineStyle: { color: '#aab1a8', width: 1.2 }, itemStyle: { color: '#aab1a8' }, data: comLacunas(todos).map(p => ({ ...p, todos: true })) });
+    if (vis.dia) series.push(
+      { id: 'dia-lig', type: 'line', showSymbol: false, silent: true, z: 2.5, lineStyle: { color: VERDE, width: 1.2, type: [2, 3], opacity: .8 }, data: dias.map(x => [instanteDia(x.dia), x.w]) },
+      { id: 'dia', type: 'line', symbol: 'circle', z: 3, showSymbol: true, symbolSize: v => janela.b - janela.a <= 100 * DIA ? 4 : v[1] != null && v[1] >= d.ref - 1e-9 ? 5 : 0, lineStyle: { color: VERDE, width: 1.5 }, itemStyle: { color: VERDE }, labelLayout: { hideOverlap: true },
+        label: { show: true, position: 'top', fontSize: 10, color: '#1f231f', textBorderColor: '#fff', textBorderWidth: 3, formatter: p => p.value[1] == null || p.value[0] === instanteDia(dias[dias.length - 1].dia) || (janela.b - janela.a > 300 * DIA && p.value[1] < d.ref - 1e-9) ? '' : num(p.value[1] * 100, 0) + '%' }, data: comLacunas(dias) });
+    if (tend && vis.tend) {
+      const jan4 = Date.UTC(+d.anoRef, 0, 4), seg1 = jan4 - ((new Date(jan4).getUTCDay() + 6) % 7) * DIA;
+      const ponto = i => [seg1 + (i * 7 + 3) * DIA, Math.min(max, Math.max(0, tend.a0 + tend.b * i))];
+      const rotuloTend = { show: true, position: 'top', align: 'right', distance: 6, color: COR_TEND, fontSize: 11, fontWeight: 700, backgroundColor: '#fff', borderColor: COR_TEND, borderWidth: 1, borderRadius: 4, padding: [3, 6], formatter: (tend.b >= 0 ? '▲ +' : '▼ ') + num(tend.b * 100, 2) + ' p.p./sem' };
+      series.push({ id: 'tend', type: 'line', symbol: 'circle', symbolSize: 0, silent: true, z: 4, lineStyle: { color: COR_TEND, width: 2, type: [10, 5] }, data: [ponto(tend.i0), { value: ponto(tend.i1), symbolSize: 1, label: rotuloTend }] });
+    }
+  } else if (pontos.length) {
+    series.push({ id: 'min-lig', type: 'line', showSymbol: false, silent: true, z: 2.5, lineStyle: { color: VERDE, width: 1.2, type: [2, 3], opacity: .8 }, data: medidos.map(p => p.value) });
+    series.push({ id: 'min', type: 'line', symbol: 'circle', symbolSize: 6, showSymbol: true, z: 3, lineStyle: { color: VERDE, width: 2 }, itemStyle: { color: VERDE }, areaStyle: { color: VERDE, opacity: .07 },
+      labelLayout: { hideOverlap: true }, label: { show: true, position: 'top', fontSize: 11, color: '#1f231f', textBorderColor: '#fff', textBorderWidth: 3, formatter: p => p.value[1] == null || p.data === medidos[medidos.length - 1] || p.value[0] === medidos[medidos.length - 1].value[0] ? '' : num(p.value[1] * 100, 0) + '%' }, data: pontos });
   }
-  const naLinha = i => { let a = i - 1, b = i + 1; while (a >= 0 && L[a].w == null) a--; while (b < n && L[b].w == null) b++;
-    if (a < 0 && b >= n) return min; if (a < 0) return L[b].w; if (b >= n) return L[a].w; return L[a].w + (L[b].w - L[a].w) * (i - a) / (b - a); };
-  const mensal = Array(n).fill(null);
-  for (let i = 0; i < n;) { let j = i; while (j + 1 < n && L[j + 1].mk === L[i].mk) j++; if (L[i].mv != null) mensal[Math.round((i + j) / 2)] = L[i].mv; i = j + 1; }
-  const primeira = L.findIndex(i => i.w != null);   // semanas anteriores ao primeiro dado não são lacuna
-  const prender = v => Math.min(max, Math.max(min, v));
+  const fim = fino ? pontos[pontos.length - 1] : vis.dia && dias.length ? pontoDia(dias[dias.length - 1]) : null;
+  /* a ponta só aparece se o último dado está no trecho visível; colada na borda direita, o valor sobe para cima do ponto */
+  const folgaPonta = fim ? (janela.b - fim.value[0]) / (janela.b - janela.a) : -1;
+  if (fim && fim.value[0] >= janela.a && folgaPonta >= .008) {
+    const ponta = pontaViva(fim.value, corMeta(fim.value[1], d.ref));
+    if (folgaPonta < .065) ponta.label = { ...ponta.label, position: 'top', distance: 14 };
+    series.push(ponta);
+  }
 
-  const series = [
-    /* com filtro: a série sem filtro fica esmaecida ao fundo (nada some), e a filtrada em destaque por cima */
-    ...(vis.todos && d.dias.length > 1 && d.diasTodos && d.diasTodos.length > 1 ? [{ id: 'todos', type: 'line', xAxisIndex: 1, symbol: 'circle', symbolSize: 3, showSymbol: false, clip: true, z: 2, lineStyle: { color: '#aab1a8', width: 1.2, opacity: .7 }, itemStyle: { color: '#aab1a8' },
-      data: d.diasTodos.map(x => ({ value: [x.pos, x.w], t: x.t, dia: x.dia, q: x.q, todos: true })) }] : []),
-    /* só a linha por dia (e a tendência); sem dados diários, cai para a linha semanal para o gráfico não ficar vazio */
-    ...(d.dias.length > 1 ? [{ id: 'dia-lig', type: 'line', xAxisIndex: 1, showSymbol: false, silent: true, clip: true, z: 2.5, lineStyle: { color: VERDE, width: vis.dia ? 1.2 : 0, type: [2, 3], opacity: .8 }, tooltip: { show: false },
-      data: d.dias.map(x => [x.pos, x.w]) }] : []),   // pontilhada por baixo: liga os dias com dados por cima das lacunas, onde a linha cheia quebra
-    d.dias.length > 1
-      ? { id: 'dia', type: 'line', xAxisIndex: 1, symbol: 'circle', symbolSize: 3, showSymbol: false, clip: true, z: 3, silent: !vis.dia, lineStyle: { color: VERDE, width: vis.dia ? 1.4 : 0 }, itemStyle: { color: VERDE },
-          data: d.dias.flatMap((x, i) => { const pt = { value: [x.pos, x.w], t: x.t, dia: x.dia, q: x.q }; return i && x.pos - d.dias[i - 1].pos > 0.5 ? [{ value: [x.pos - 0.01, null] }, pt] : [pt]; }),   // intervalo sem dados maior que uma semana: a linha quebra em vez de ligar os pontos
-          markLine: { silent: true, symbol: 'none', animation: false,
-            data: [...L.map((_, i) => ({ xAxis: i, label: { show: false }, lineStyle: { color: '#e9ebe6', type: 'solid', width: 1, opacity: 1 } })),   // semanas: só uma textura de fundo
-              /* divisórias dos meses: caem nos mesmos pontos da linha Mês, de modo que o rótulo fica centralizado entre duas linhas */
-              ...L.flatMap((it, i) => i && it.mk !== L[i - 1].mk ? [{ xAxis: i - 0.5, label: { show: false }, lineStyle: { color: '#9aa196', type: 'solid', width: 1.2, opacity: 1 } }] : []),
-              { yAxis: d.ref, lineStyle: { color: '#000', width: 1.2, type: [6, 4], opacity: 1 }, label: { show: true, position: 'insideEndTop', color: '#000', formatter: 'ref. ' + num(d.ref * 100, 0) + '%' } }] } }
-      : { id: 'sem', type: 'line', connectNulls: true, symbol: 'circle', symbolSize: 4, z: 3, silent: !vis.dia, lineStyle: { color: VERDE, width: vis.dia ? 2 : 0 }, itemStyle: { color: VERDE, opacity: vis.dia ? 1 : 0 }, data: L.map(i => i.w),
-          markLine: { silent: true, symbol: 'none', lineStyle: { color: '#000', width: 1.4, type: [6, 4] }, label: { position: 'insideEndTop', color: '#000', formatter: 'ref. ' + num(d.ref * 100, 0) + '%' }, data: [{ yAxis: d.ref }] } }
-  ];
-  /* média do mês: pontos no centro das semanas de cada mês, ligados em tracejado, com o valor */
-  if (vis.mes && mensal.some(v => v != null)) series.push({ id: 'mes', type: 'line', connectNulls: true, symbol: 'circle', symbolSize: 2, z: 4, lineStyle: { width: 0 }, itemStyle: { color: 'rgba(0,0,0,0)', borderWidth: 0 },   // só o rótulo (o rótulo precisa de um símbolo invisível) do valor, sem linha
-    label: { show: true, position: 'top', color: AMBAR, fontSize: 11, fontWeight: 600, textBorderColor: '#fff', textBorderWidth: 3, formatter: p => num(p.value * 100, 0) + '%' }, data: mensal });
-  if (tend && vis.tend) series.push({ id: 'tend', type: 'line', xAxisIndex: 1, symbol: 'none', z: 4, lineStyle: { color: AZUL, width: 1.5, type: 'dotted' },
-    data: [[tend.i0, prender(tend.a0 + tend.b * tend.i0)], [tend.i1, prender(tend.a0 + tend.b * tend.i1)]] }, { id: 'tendTxt', type: 'scatter', xAxisIndex: 1, symbolSize: 1, silent: true, z: 5, itemStyle: { color: 'transparent' },
-    label: { show: true, position: tend.i1 < n - 7 ? 'right' : 'top', color: AZUL, fontSize: 11, textBorderColor: '#fff', textBorderWidth: 3, formatter: (tend.b >= 0 ? '+' : '') + num(tend.b * 100, 2) + ' p.p./sem' },
-    data: [[tend.i1, prender(tend.a0 + tend.b * tend.i1)]] });
-
+  const zoom = { filterMode: 'none', minValueSpan: 10 * 60000, startValue: janela.a, endValue: janela.b };
   const option = {
-    grid: { left: 66, right: 18, top: 22, bottom: 4 },
-    xAxis: [
-      { type: 'category', data: L.map(i => i.lab), axisLine: { lineStyle: { color: EIXO, width: 1.2 } }, axisTick: { show: false },
-        splitLine: { show: false }, axisLabel: { show: false } },   // os níveis do eixo (Dia, Semana, Mês, Ano) são desenhados em HTML abaixo do gráfico
-      { type: 'value', min: -0.5, max: n - 0.5, show: false }
-    ],
-    yAxis: { type: 'value', min, max, interval: .05, name: 'Horas Produtivas (%)', nameLocation: 'middle', nameGap: 42, nameTextStyle: { color: EIXO, fontSize: 11 },   // marcas a cada 5 p.p., com o valor em cada linha da grade
-      axisLabel: { show: true, color: '#6b7069', fontSize: 10, margin: 6, formatter: v => num(v * 100, 0) + '%' }, axisTick: { show: true, length: 3, lineStyle: { color: '#9aa196' } },
-      /* mesma grade de 5 em 5 p.p., mas alternando linhas de 10 p.p. (mais firmes) e de 5 p.p. (quase invisíveis) */
-      axisLine: { show: true, lineStyle: { color: EIXO, width: 1.2 } }, splitLine: { lineStyle: { color: ['#dfe2dc', '#eff1ed'], width: 1 } } },
-    tooltip: { trigger: 'item', confine: true,
-      formatter: p => { if (p.seriesId === 'mes') { const m = L[p.dataIndex]; return (m.mt || 'Média do mês') + ': ' + pct(p.value); } const x = p.data; if (x && x.dia) return (x.todos ? 'Sem filtro · ' : '') + x.t + '/' + x.dia.slice(0, 4) + ': Horas Produtivas ' + pct(x.value[1]) + ' · ' + num(x.q, 0) + ' coletas';
-        const it = L[p.dataIndex]; return it ? it.t + ': ' + (it.w == null ? 'sem dados' : pct(it.w)) : ''; } },
+    useUTC: true,
+    grid: { left: 48, right: 8, top: 34, bottom: 4, show: true, borderColor: EIXO, borderWidth: 1.2 },
+    dataZoom: [{ type: 'inside', ...zoom }, { type: 'slider', ...zoom, height: 10, top: 4, brushSelect: false, moveHandleSize: 0, left: 48, right: 8, showDetail: false, showDataShadow: false, borderColor: '#d9dcd6', fillerColor: 'rgba(39,99,66,.16)' }],
+    /* rótulos e grade do eixo X são os níveis (Ano, Mês, Semana, Dia, Hora, Minuto), desenhados à parte */
+    xAxis: { type: 'time', min: janela.min, max: janela.max, minInterval: 60000, axisLine: { lineStyle: { color: EIXO, width: 1.2 } }, axisTick: { show: false }, splitLine: { show: false }, axisLabel: { show: false } },
+    yAxis: { type: 'value', min: 0, max, interval: .1,
+      axisLabel: { color: v => corMeta(+v, d.ref), fontSize: 11, fontWeight: 700, formatter: v => num(v * 100, 0) + '%' }, axisLine: { show: true, lineStyle: { color: EIXO, width: 1.2 } }, splitLine: { lineStyle: { color: ['#dfe2dc', '#eff1ed'] } } },
+    tooltip: { trigger: 'item', confine: true, formatter: p => { const x = p.data || {};
+      if (!x.dia) return '';
+      return (x.todos ? 'Sem filtro · ' : '') + quando(instanteDia(x.dia)) + (x.m == null ? '' : ' ' + dd(Math.floor(x.m / 60)) + ':' + dd(x.m % 60)) + ': Hora Específica ' + pct(x.value[1]) + ' · ' + num(x.q, x.q % 1 ? 1 : 0) + ' coletas'; } },
     series
   };
   return { option, tend };

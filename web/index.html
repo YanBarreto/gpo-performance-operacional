@@ -252,6 +252,16 @@ input[data-ik="minutos"][readonly]{background:var(--neutral-100);color:#0b57b0;f
 .desv{font-size:12px;margin:4px 0;max-width:250px}
 .withmap.ap.nomap{grid-template-columns:minmax(0,1fr)}.scroll table.apt th:last-child,.scroll table.apt td:last-child{position:sticky;right:0;box-shadow:-1px 0 0 var(--border)}
 .scroll table.apt td:last-child{background:var(--surface)}
+/* apontamento diário: colunas de mesma largura e dados centralizados */
+table.apt{table-layout:fixed;min-width:1240px}table.apt col{width:calc((100% - 214px)/14)}table.apt col.acoes{width:214px}
+table.apt th,table.apt td{text-align:center;white-space:normal;overflow-wrap:break-word;padding-left:4px;padding-right:4px}table.apt td .btn.s{padding-left:7px;padding-right:7px}table.apt td:last-child{white-space:nowrap}
+table.apt tr.grp>*{background:var(--green-50);color:var(--ink);font-weight:700;position:static}table.apt tr.grp>th{text-align:left}
+.scroll table.apt tr.grp>td:last-child{position:sticky;background:var(--green-50)}
+table.apt td.cm-r,.aptleg .cm-r{background:#fbe3e3;color:#a31d1d;font-weight:700}
+table.apt td.cm-o,.aptleg .cm-o{background:#fdebd8;color:#9a4a00;font-weight:700}
+table.apt td.cm-v,.aptleg .cm-v{background:#dff0e4;color:#1d5233;font-weight:700}
+.aptbar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;margin:0 0 8px}.aptbar label{display:flex;gap:8px;align-items:center;font:var(--text-label)}.aptbar select{width:200px}
+.aptleg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--ink-muted)}.aptleg i{font-style:normal;padding:2px 8px;border-radius:4px}
 .scroll table.apt th:last-child{z-index:2}
 .scroll input.rot-nome{width:100%;min-width:230px}
 @media(min-width:821px){.sidenav .fgrid{gap:5px!important}.sidenav .fgrid>.f:not(.fclear){display:flex;flex-direction:column;align-items:stretch;gap:3px;text-transform:none;letter-spacing:0;font-size:12px}.sidenav .fgrid>.f select,.sidenav .fgrid>.f input{margin-top:0}}
@@ -1005,7 +1015,8 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 <script src="config.js"></script>
 <script src="gpo-supabase.js"></script>
 <script src="precisao-amostral.js?v=4"></script>
-<link rel="stylesheet" href="painel-react/painel.css?v=81">
+<script src="producao.js?v=2"></script>
+<link rel="stylesheet" href="painel-react/painel.css?v=97">
 </head>
 <body>
 <div class="app">
@@ -1024,7 +1035,7 @@ details.gcd>summary .gc-t>i.pl,details.gcd>summary .gc-b i.pl,.gtc>summary.gtab 
 </div></div>
 <div class="toast" id="toast" hidden role="status"></div>
 
-<script src="painel-react/painel.js?v=81"></script>
+<script src="painel-react/painel.js?v=127"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -1053,7 +1064,7 @@ const lsSet = (k,v) => { try { localStorage.setItem(k,JSON.stringify(v)); } catc
 function mkId(n,o){
   switch(n){
     case 'clientes': case 'areas': case 'disciplinas': case 'responsaveis': case 'impactos':
-      return {clientes:'cli',areas:'area',disciplinas:'dis',responsaveis:'res',impactos:'imp'}[n]+':'+slug(o.nome);
+      return {clientes:'cli',areas:'area',disciplinas:'dis',responsaveis:'res',impactos:'imp'}[n]+':'+slug((n==='responsaveis'&&o.matricula)||o.nome);
     case 'contratos': return 'ctr:'+slug(o.clienteId+'-'+o.numero);
     case 'subareas':  return 'sub:'+slug(o.areaId+'-'+o.nome);
     case 'rotinas':   return 'rot:'+o.areaId;
@@ -1332,8 +1343,8 @@ function sairDoServidor(){ if(SRV.viaApi){ apiFetch('/auth/sair', {}).catch(()=>
 const GRUPOS = { P:'PRODUTIVO', S:'SUPLEMENTAR', N:'NÃO PRODUTIVO', X:'NÃO CLASSIFICADO' };
 const GCOR   = { P:'#276342', S:'#faac3d', N:'#b42318', X:'#92978f' };   /* green-600 · amber-400 · danger · neutral-400 (Design System KW) */
 const CATS = [
- ['01','P','Trabalhando','Executante aplicando mão de obra diretamente no serviço (tempo de chave / horas produtivas).','Mãos e ferramentas atuando no equipamento ou instalação, na frente de serviço, com o serviço liberado e em andamento.','Montar/desmontar andaime, aplicar tinta, instalar isolamento, soldar, apertar, inspecionar durante a execução.'],
- ['02','P','Planejando','Preparação e planejamento do serviço no campo que viabiliza a execução, sem aplicar mão de obra direta.','Atividade pertinente ao serviço em curso: DDS, APR/PT, visita prévia, medição e levantamento, separar e conferir ferramentas e material. Entra na Taxa de Utilização (01+02), mas não nas Horas Produtivas estritas (01).','DDS, preenchimento de APR/PTE/FAE/LA, visita prévia ao local, dimensionar andaime, organizar ferramentas.'],
+ ['01','P','Trabalhando','Executante aplicando mão de obra diretamente no serviço (tempo de chave / hora específica).','Mãos e ferramentas atuando no equipamento ou instalação, na frente de serviço, com o serviço liberado e em andamento.','Montar/desmontar andaime, aplicar tinta, instalar isolamento, soldar, apertar, inspecionar durante a execução.'],
+ ['02','P','Planejando','Preparação e planejamento do serviço no campo que viabiliza a execução, sem aplicar mão de obra direta.','Atividade pertinente ao serviço em curso: DDS, APR/PT, visita prévia, medição e levantamento, separar e conferir ferramentas e material. Entra na Taxa de Utilização (01+02), mas não na Hora Específica estrita (01).','DDS, preenchimento de APR/PTE/FAE/LA, visita prévia ao local, dimensionar andaime, organizar ferramentas.'],
  ['03','S','Aguardando Instruções','Parado por falta de orientação, definição de escopo ou sequência de execução.','Executante pronto e sem poder iniciar/continuar por falta de informação de encarregado, supervisor, planejamento ou cliente.','Aguardar encarregado definir a frente, escopo indefinido, dúvida de desenho/croqui.'],
  ['04','S','Assistindo','Acompanha ou observa outro executante sem participar da execução.','Presença sem atuar na tarefa. Se a presença for exigida (ex.: vigia de espaço confinado), classificar conforme regra do contrato e registrar no catálogo de impactos.','Observar colega montar, acompanhar sem ferramenta, “segundo homem” desnecessário.'],
  ['05','S','Aguardando Ferramenta ou Material','Parado à espera de ferramenta, equipamento, material ou recurso de apoio (transporte, guindaste).','A tarefa não pode prosseguir porque falta um recurso físico que deveria estar disponível.','Aguardar peças de andaime, tinta, manta isolante, ferramenta, guindaste, caminhão.'],
@@ -1502,6 +1513,7 @@ const UI = { view:'painel', draft:null, cadTab:'clientes', crudEdit:{}, f:{ de:'
 const NAV = [['_g','Resultados'],['painel','Painel de resultados'],['gantt','Gantt'],['_g','Operação'],['apontamentos','Apontamento diário'],['rotinas','Rotina por área'],['_g','Parametrização'],['cadastros','Cadastros'],['criterios','Critérios Solomon']];
 /* ícones de navegação (traço 1,8 em grade de 24); a cor acompanha o texto do botão */
 const ICONES = {
+  responsaveis:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 2.9-6 6.5-6s6.5 2.5 6.5 6M16 5a3.3 3.3 0 0 1 0 6.2M18 14.5c2.1.8 3.5 2.8 3.5 5.5"/>',
   painel:'<path d="M4 20V10M10 20V4M16 20v-7M3 20h18"/>',
   gantt:'<path d="M4 3v18M7 7h8M10 12h9M8 17h6"/>',
   apontamentos:'<path d="M9 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="m9 13.5 2 2 4-4.5"/>',
@@ -1643,7 +1655,7 @@ function render(){
   const y = window.scrollY;
   FP = ''; let html = V();
   if(UI.view==='painel' || (UI.view==='apontamentos' && !UI.draft && UI.mapAp))
-    html = `<div class="withmap ${mapaAberto()?(UI.view==='painel' && UI.mapGrande?'grande':''):'nomap'}"><div class="wm-data">${html}</div><aside class="wm-map">${mapaLateral()}</aside></div>`;
+    html = `<div class="withmap ${mapaAberto()?(UI.mapGrande?'grande':''):'nomap'}"><div class="wm-data">${html}</div><aside class="wm-map">${mapaLateral()}</aside></div>`;
   $('#main').innerHTML = html;
   alinharMapa();
   { const slot = $('#hi-slot'); if(slot) PainelReact.montarHistorico(slot, UI.hiDados); }
@@ -1677,6 +1689,8 @@ const CRUD = {
   areas:       { titulo:'Áreas', cols:[{k:'clienteId',l:'Cliente',t:'sel',o:()=>optStore('clientes'),show:r=>nm('clientes',r.clienteId)},{k:'nome',l:'Área (planta)',req:1},{k:'grupo',l:'Unidade / grupo'}] },
   subareas:    { titulo:'Subáreas / Ativos / Equipamentos', cols:[{k:'areaId',l:'Área',t:'sel',o:()=>optStore('areas'),req:1,show:r=>nm('areas',r.areaId)},{k:'tipo',l:'Tipo',t:'sel',o:()=>opts(['Subárea','Ativo','Equipamento'].map(x=>({v:x,t:x}))),req:1},{k:'nome',l:'Nome / TAG',req:1}] },
   disciplinas: { titulo:'Disciplinas', cols:[{k:'nome',l:'Disciplina',req:1}] },
+  responsaveis:{ titulo:'Líderes', cols:[{k:'matricula',l:'Matrícula',req:1},{k:'nome',l:'Nome',req:1},{k:'funcao',l:'Função',req:1},
+    {k:'disciplinaId',l:'Disciplina',t:'sel',req:1,o:()=>optStore('disciplinas','','Selecione…'),show:r=>nm('disciplinas',r.disciplinaId)}] },
   impactos:    { titulo:'Catálogo de impactos', cols:[{k:'nome',l:'Impacto',req:1},{k:'categoria',l:'Situação Solomon resultante',t:'sel',o:()=>opts(S.categorias.map(c=>({v:c.cod,t:c.cod+' – '+c.nome}))),req:1,show:r=>catLabel(r.categoria)},{k:'origem',l:'Origem / causa',t:'sel',o:()=>opts(ORIGENS.map(x=>({v:x,t:x})),'',''),show:r=>r.origem||''},{k:'descricao',l:'Descrição / critério'},{k:'atalho',l:'Atalho no app de campo',t:'sel',o:()=>opts(['Não','Sim'].map(x=>({v:x,t:x}))),show:r=>r.atalho||'Não'},{k:'atalhoOrdem',l:'Ordem do atalho (1, 2, 3…)',show:r=>r.atalho==='Sim'?(r.atalhoOrdem||''):''},
     {k:'atalhoAreas',l:'Vale nas áreas',t:'multi',dica:'Nenhuma marcada = todas as áreas.',o:()=>S.areas.slice().sort((a,b)=>cmp(a.nome,b.nome)),show:r=>ligNomes('areas',r.atalhoAreas)},
     {k:'atalhoDisciplinas',l:'Vale nas disciplinas',t:'multi',dica:'Nenhuma marcada = todas as disciplinas.',o:()=>S.disciplinas.slice().sort((a,b)=>cmp(a.nome,b.nome)),show:r=>ligNomes('disciplinas',r.atalhoDisciplinas)}], sort:(a,b)=>cmp(a.categoria,b.categoria)||cmp(a.nome,b.nome) },
@@ -1689,6 +1703,7 @@ function inUse(n,id){
   if(n==='areas') return S.subareas.some(s=>s.areaId===id)||A.some(a=>a.areaId===id);
   if(n==='subareas') return A.some(a=>a.subareaId===id);
   if(n==='disciplinas') return A.some(a=>a.disciplinaId===id);
+  if(n==='responsaveis') return A.some(a=>a.liderId===id||a.responsavelId===id);
   if(n==='impactos') return A.some(a=>(a.etapas||[]).some(e=>(e.impactos||[]).some(i=>i.impactoId===id)));
   return false;
 }
@@ -1702,6 +1717,7 @@ const CRUD_INFO = {
   areas:       ['área','Nova área','Áreas da planta. Uma área nova já nasce com uma rotina-modelo.'],
   subareas:    ['item','Nova subárea ou ativo','Subáreas, ativos e equipamentos dentro de cada área.'],
   disciplinas: ['disciplina','Nova disciplina','Especialidade da equipe amostrada.'],
+  responsaveis:['líder','Novo líder','Responsável pela equipe no apontamento. É obrigatório e soma 1 pessoa no efetivo.'],
   impactos:    ['impacto','Novo impacto','O que tira tempo da etapa. Cada impacto leva os minutos para uma situação (em geral 03 a 12) e informa a causa.'],
   categorias:  ['situação','','As 12 situações do método. Código, nome e grupo são fixos; textos e exemplos podem ser adaptados ao contrato.']
 };
@@ -1806,7 +1822,7 @@ function crudHTML(n){
 }
 function crudHTMLBase(n){
   const d = CRUD[n], info = CRUD_INFO[n], ed = UI.crudEdit[n] ? by(n,UI.crudEdit[n]) : null, aberto = !!ed || (!d.noAdd && UI.crudNew===n);
-  const rows = S[n].slice().sort(d.sort || ((a,b)=>cmp(a.nome||a.numero||'',b.nome||b.numero||'')));
+  const rows = S[n].filter(r=>n!=='responsaveis'||r.lider==='Sim').sort(d.sort || ((a,b)=>cmp(a.nome||a.numero||'',b.nome||b.numero||'')));
   const cols = colunasLista(n);
   const head = secHead(esc(d.titulo), !d.noAdd && !aberto ? `<button class="btn p" data-act="crud-new" data-n="${n}">${info[1]}</button>` : '');
   const form = !aberto ? '' : `<div class="card editor"><h4>${ed ? 'Editando: '+esc(ed.nome||ed.numero||ed.cod||info[0]) : info[1]}</h4><div class="grid form" data-crudform="${n}">
@@ -1836,6 +1852,25 @@ function funcoesDiscHTML(discId){
     ${minhas.length ? `<div class="lista"><div class="scroll"><table class="cad"><thead><tr><th>Função (edite o nome na própria linha; salva ao sair do campo)</th><th class="acoes"><span class="sr">Ações</span></th></tr></thead><tbody>${minhas.map(f=>`<tr><td><input data-fun="${esc(f.id)}" value="${esc(f.nome)}" aria-label="Nome da função"></td><td class="acoes"><button type="button" class="btn s link-d" data-act="fun-del" data-id="${esc(f.id)}">Excluir</button></td></tr>`).join('')}</tbody></table></div></div>` : '<p class="muted">Nenhuma função cadastrada nesta disciplina.</p>'}
     ${gerais.length ? `<p class="muted" style="margin-top:10px"><b>Funções sem disciplina</b> (aparecem em todas as disciplinas): ${gerais.map(f=>`${esc(f.nome)} <button type="button" class="btn s" data-act="fun-mover" data-id="${esc(f.id)}" data-disc="${esc(discId)}">Mover para esta</button>`).join(' · ')}</p>` : ''}</div>`;
 }
+/* Atividades das etapas de execução (Montagem, Desmontagem…), por disciplina e com a unidade da produção; guardadas no doc "cfg" como as funções */
+const atividades = () => (cfg().atividades||[]).slice().sort((a,b)=>cmp(a.nome,b.nome));
+const atividadesDe = disc => atividades().filter(x=>x.disciplinaId===disc);
+const unOpts = sel => Producao.UNIDADES.map(u=>`<option ${u===sel?'selected':''}>${u}</option>`).join('');
+function atividadesCadHTML(){
+  const D = S.disciplinas.slice().sort((a,b)=>cmp(a.nome,b.nome)), L = atividades().sort((a,b)=>cmp(nm('disciplinas',a.disciplinaId),nm('disciplinas',b.disciplinaId))||cmp(a.nome,b.nome));
+  return `<div class="card" style="margin-top:12px"><h4>Atividades da execução, por disciplina</h4>
+    <p class="muted">Aparecem nas etapas do tipo Execução. Em cada uma o operador informa início, término e a produção executada na unidade escolhida.</p>
+    <div class="add-linha"><label class="f">Disciplina<select id="atv-disc">${D.map(d=>`<option value="${esc(d.id)}" ${d.id===UI.atvDisc?'selected':''}>${esc(d.nome)}</option>`).join('')}</select></label><label class="f">Nova atividade<input id="atv-novo" placeholder="Ex.: Montagem" autocomplete="off"></label><label class="f">Unidade<select id="atv-un">${unOpts('un')}</select></label><button type="button" class="btn p" data-act="atvc-add">Adicionar</button></div>
+    ${L.length ? `<div class="lista"><div class="scroll"><table class="cad"><thead><tr><th>Disciplina</th><th>Atividade</th><th>Unidade</th><th class="acoes"><span class="sr">Ações</span></th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(nm('disciplinas',x.disciplinaId))}</td><td><input data-atvc="nome" data-id="${esc(x.id)}" value="${esc(x.nome)}" aria-label="Nome da atividade"></td><td><select data-atvc="unidade" data-id="${esc(x.id)}" aria-label="Unidade">${unOpts(x.unidade)}</select></td><td class="acoes"><button type="button" class="btn s link-d" data-act="atvc-del" data-id="${esc(x.id)}">Excluir</button></td></tr>`).join('')}</tbody></table></div></div>` : '<p class="muted">Nenhuma atividade cadastrada.</p>'}</div>`;
+}
+function atvGravar(id, campos, disc){   // cria (id vazio, na disciplina disc) ou altera
+  const L = atividades(), velho = L.find(x=>x.id===id), novo = Object.assign({disciplinaId:disc}, velho, campos);
+  novo.nome = String(novo.nome||'').trim();
+  if(!novo.nome){ toast('Informe o nome da atividade'); render(); return; }
+  if(L.some(x => x.id!==id && x.disciplinaId===novo.disciplinaId && slug(x.nome)===slug(novo.nome))){ toast('Já existe uma atividade com este nome nesta disciplina.'); render(); return; }
+  cfg().atividades = velho ? L.map(x=>x.id===id?novo:x) : L.concat(Object.assign(novo,{id:'atv:'+uid()}));
+  saveCfg(); toast('Atividade salva'); render();
+}
 function funGravar(id, nome, disc){   // cria (id vazio, na disciplina disc) ou renomeia
   nome = String(nome||'').trim(); const L = funcoes();
   if(!nome){ toast('Informe o nome da função'); render(); return; }
@@ -1846,12 +1881,21 @@ function funGravar(id, nome, disc){   // cria (id vazio, na disciplina disc) ou 
 }
 /* equipe do apontamento: [{funcaoId, nome, qtd}]; o efetivo é a soma */
 const somaEquipe = L => (L||[]).reduce((t,x)=>t+(+x.qtd||0),0);
+const lideres = discId => S.responsaveis.filter(r => r.lider==='Sim' && (!discId || r.disciplinaId===discId)).sort((a,b)=>cmp(a.nome,b.nome));
+const nomeLider = a => a && a.liderId ? (nm('responsaveis',a.liderId) || a.lider || '') : '';
+const um = d => d.liderId ? 1 : 0;   // o líder conta 1 no efetivo
+function liderHTML(d){
+  const L = lideres(d.disciplinaId);
+  return `<div class="grid"><label class="f">Responsável / Líder <span class="req">*</span><select data-f="liderId" ${L.length?'':'disabled'}>${opts(L.map(r=>({v:r.id,t:r.nome+' · '+(r.matricula||'')})), d.liderId, L.length?'Selecione…':'Nenhum líder para esta disciplina')}</select></label></div>
+    <p class="muted" style="margin-top:4px">O líder soma 1 no efetivo; não o inclua de novo nas quantidades. Cadastro em <b>Cadastros › Líderes</b>.</p>`;
+}
 const textoEquipe = L => (L||[]).map(x=>x.qtd+' '+x.nome).join(', ');
 function linhasEquipe(d){ const L = funcoesDe(d.disciplinaId||'').map(f=>({id:f.id,nome:f.nome})); (d.equipe||[]).forEach(x=>{ if(!L.some(f=>f.id===x.funcaoId)) L.push({id:x.funcaoId,nome:x.nome}); }); return L; }
 function equipeHTML(d){
   const L = linhasEquipe(d), semDetalhe = !somaEquipe(d.equipe) && +d.efetivo>0;
-  if(!L.length) return `<div class="card"><h4>Equipe</h4><p class="muted">${d.disciplinaId ? 'Esta disciplina ainda não tem funções. Cadastre-as em <b>Cadastros › Disciplinas</b> para registrar a quantidade por função; por enquanto, informe o total.' : 'Escolha a disciplina para ver as funções da equipe.'}</p><div class="grid"><label class="f">Efetivo (nº de pessoas) <span class="req">*</span><input type="number" min="1" step="1" inputmode="numeric" data-f="efetivo" value="${d.efetivo}"></label></div></div>`;
+  if(!L.length) return `<div class="card"><h4>Equipe</h4><p class="muted">${d.disciplinaId ? 'Esta disciplina ainda não tem funções. Cadastre-as em <b>Cadastros › Disciplinas</b> para registrar a quantidade por função; por enquanto, informe o total.' : 'Escolha a disciplina para ver as funções da equipe.'}</p>${liderHTML(d)}<div class="grid"><label class="f">Pessoas na equipe, sem o líder <span class="req">*</span><input type="number" min="0" step="1" inputmode="numeric" data-f="efetivoSem" value="${d.efetivo ? d.efetivo-um(d) : ''}"></label></div></div>`;
   return `<div class="card"><h4>Equipe · quantidade por função <span class="req">*</span></h4>
+    ${liderHTML(d)}
     ${semDetalhe?`<p class="muted">Efetivo já informado: <b>${esc(d.efetivo)}</b>, sem detalhe por função. Preencher as quantidades substitui esse total.</p>`:''}
     <div class="grid">${L.map(f=>{ const x=(d.equipe||[]).find(y=>y.funcaoId===f.id); return `<label class="f">${esc(f.nome)}<input type="number" min="0" step="1" inputmode="numeric" data-eq="${esc(f.id)}" data-nome="${esc(f.nome)}" value="${x?x.qtd:''}" placeholder="0"></label>`; }).join('')}</div>
     <p style="margin-bottom:0">Efetivo total: <b id="eq-total">${+d.efetivo||0}</b> pessoa(s)</p></div>`;
@@ -1860,7 +1904,7 @@ function equipeMudou(t){
   const d = UI.draft; if(!d) return;
   const q = Math.max(0, Math.floor(+t.value||0)); t.value = q || '';
   const L = (d.equipe||[]).filter(x=>x.funcaoId!==t.dataset.eq); if(q) L.push({funcaoId:t.dataset.eq, nome:t.dataset.nome, qtd:q});
-  d.equipe = L; d.efetivo = somaEquipe(L) || '';
+  d.equipe = L; d.efetivo = (somaEquipe(L) + um(d)) || '';
   $('#eq-total').textContent = +d.efetivo||0; mostrarEtapas(); refreshCalc();
 }
 function mostrarEtapas(){ const a=$('#etapas-wrap'), b=$('#etapas-aviso'), ok=+UI.draft.efetivo>=1; if(a) a.hidden=!ok; if(b) b.hidden=ok; }
@@ -1873,7 +1917,7 @@ function campoForm(){
   const grupo = (t, linhas) => `<div class="card ajustes"><h4>${t}</h4>${linhas.join('')}</div>`;
   return `${secHead('Parâmetros do app de campo', '<span class="muted">Salva na hora</span>')}
   ${grupo('Metas', [
-    linha('Meta de Horas Produtivas (%)','', `<input type="number" min="1" max="100" step="1" data-cfg="wtRef" value="${c.wtRef||60}">`),
+    linha('Meta de Hora Específica (%)','', `<input type="number" min="1" max="100" step="1" data-cfg="wtRef" value="${c.wtRef||60}">`),
     linha('Meta de taxa de utilização (%)','Opcional', num('utilRef',1,100)),
     linha('Faixa de atenção (p.p. abaixo da meta)','', num('faixaAtencao',0,50))])}
   ${grupo('Coleta', [
@@ -1989,12 +2033,12 @@ function usuariosHTML(){
 }
 const CAD_MENU = [
   ['Contrato e planta', [['contratos','Contratos'],['estrutura','Clientes e planta'],['disciplinas','Disciplinas']]],
-  ['Acesso', [['usuarios','Usuários']]],
+  ['Equipe e acesso', [['responsaveis','Líderes'],['usuarios','Usuários']]],
   ['App de campo', [['campo','Parâmetros do celular']]]
 ];
 function vCadastros(){
   if(!CAD_MENU.some(g => g[1].some(i => i[0]===UI.cadTab))) UI.cadTab = 'contratos';
-  const qtd = t => t==='estrutura' ? S.clientes.length+S.areas.length+S.subareas.length : t==='usuarios' ? (UI.usuCarregado ? (UI.usu||[]).length+(UI.usuP||[]).length : null) : t==='campo' ? null : S[t].length;
+  const qtd = t => t==='estrutura' ? S.clientes.length+S.areas.length+S.subareas.length : t==='usuarios' ? (UI.usuCarregado ? (UI.usu||[]).length+(UI.usuP||[]).length : null) : t==='campo' ? null : t==='responsaveis' ? S[t].filter(r=>r.lider==='Sim').length : S[t].length;
   const item = ([t,r]) => { const n = qtd(t); return `<button type="button" data-act="cadtab" data-v="${t}" ${UI.cadTab===t?'aria-current="page"':''}><span class="mi">${icone(t)}${r}</span>${n===null?'':`<span class="n ${n?'':'zero'}">${n}</span>`}</button>`; };
   return `<div class="crumb">Parametrização › Cadastros</div><h2>Cadastros-base</h2>
   <div class="cfg"><nav class="cfg-menu" aria-label="Cadastros">${CAD_MENU.map(g => `<div><p>${g[0]}</p>${g[1].map(item).join('')}</div>`).join('')}
@@ -2276,7 +2320,7 @@ function dsHTML(){
 }
 function disciplinasHTML(){
   queueMicrotask(dgLigar);
-  return `${secHead('Disciplinas e funções')}<p class="muted est-ajuda">Disciplina › função da equipe. No apontamento, ao escolher a disciplina só aparecem as funções dela. As alterações são salvas na hora.</p><div id="arv-slot">${dsHTML()}</div>`;
+  return `${secHead('Disciplinas e funções')}<p class="muted est-ajuda">Disciplina › função da equipe. No apontamento, ao escolher a disciplina só aparecem as funções dela. As alterações são salvas na hora.</p><div id="arv-slot">${dsHTML()}</div>${atividadesCadHTML()}`;
 }
 function dsCriar(n, pai){
   if(ctOn()){
@@ -2433,6 +2477,8 @@ function crudSave(n, mais){
   for(const c of d.cols){ if(c.ro || c.t==='planta' || c.t==='foto' || c.t==='logo') continue; const el = box.querySelector(`[data-k="${c.k}"]`);
     if(c.t==='multi'){ o[c.k] = [...el.querySelectorAll('input:checked')].map(i=>i.value); continue; }
     o[c.k] = el.value.trim(); if(c.req && !o[c.k]){ erroCampo(el, 'Preencha este campo para salvar.'); return; } }
+  if(n==='responsaveis'){ o.lider='Sim';
+    if(S.responsaveis.some(r=>r.id!==o.id && r.lider==='Sim' && slug(r.matricula||'')===slug(o.matricula))){ erroCampo(box.querySelector('[data-k="matricula"]'), 'Já existe um líder com esta matrícula.'); return; } }
   if(n==='clientes' && UI.crudLogo!==undefined) o.logo = UI.crudLogo;
   if(n==='clientes' && UI.crudPlanta!==undefined) o.planta = UI.crudPlanta;   // planta/mapa do cliente (imagem)
   if(n==='clientes' && UI.crudPlantas!==undefined) o.plantas = UI.crudPlantas;   // mapas adicionais anexados
@@ -2441,7 +2487,7 @@ function crudSave(n, mais){
   /* ao entrar o segundo cliente, grava nas áreas antigas o primeiro, para não ficarem sem dono */
   if(n==='clientes' && !UI.crudEdit[n] && S.clientes.length===1) S.areas.filter(a=>!a.clienteId).forEach(a=>persist('areas',{...a, clienteId:S.clientes[0].id}));
   if(n==='areas' && !UI.crudEdit[n]) { persist(n,o); criarRotinaModelo(o.id); toast('Área criada com rotina-modelo (ajuste em "Rotina por Área")'); }
-  else { persist(n,o); toast(({clientes:'Cliente salvo',contratos:'Contrato salvo',areas:'Área salva',subareas:'Subárea salva',disciplinas:'Disciplina salva'})[n] || 'Cadastro salvo'); }
+  else { persist(n,o); toast(({clientes:'Cliente salvo',contratos:'Contrato salvo',areas:'Área salva',subareas:'Subárea salva',disciplinas:'Disciplina salva',responsaveis:'Líder salvo'})[n] || 'Cadastro salvo'); }
   UI.crudEdit[n]=null; UI.crudNew = mais ? n : ''; UI.plantaMsg=''; render();
   if(mais) $('[data-crudform] input:not([readonly]), [data-crudform] select')?.focus();
 }
@@ -2449,6 +2495,7 @@ function crudSave(n, mais){
 /* =====================================================================
    VIEW: ROTINA POR ÁREA
    ===================================================================== */
+const temEtapas = areaId => S.rotinas.some(x=>x.areaId===areaId && (x.etapas||[]).length);
 function vRotinas(){
   const clientes = S.clientes.slice().sort((a,b)=>cmp(a.nome,b.nome));
   const todas = S.areas.slice().sort((a,b)=>cmp(a.nome,b.nome));
@@ -2458,7 +2505,7 @@ function vRotinas(){
   if(!areas.some(a=>a.id===UI.rotArea)) UI.rotArea = areas.length ? areas[0].id : '';
   const r = S.rotinas.find(x=>x.areaId===UI.rotArea);
   let body = '';
-  const outras = areas.filter(a=>a.id!==UI.rotArea && S.rotinas.some(x=>x.areaId===a.id));
+  const outras = areas.filter(a=>a.id!==UI.rotArea && temEtapas(a.id));
   if(!r){
     body = `<div class="empty">Esta área ainda não possui rotina cadastrada.<br><br><button class="btn p" data-act="rot-modelo">Criar a partir do modelo padrão</button></div>`;
   } else {
@@ -2478,7 +2525,7 @@ function vRotinas(){
         <input class="rot-nome" data-rk="nome" value="${esc(e.nome)}" title="${esc(e.nome)}" aria-label="Nome da etapa ${i+1}" placeholder="Nome da etapa">
         <span class="rot-h"><input type="time" data-rk="ini" value="${e.ini||''}" aria-label="Início"><i>às</i><input type="time" data-rk="fim" value="${e.fim||''}" aria-label="Fim"><b>${fmtHM(d)}</b></span>
         <span class="rot-t"><select data-rk="tipo" aria-label="Tipo da etapa ${i+1}">${tipoOpts(e.tipo||tipoDeBase(e.base), e.base)}</select><span class="tag ${g}" title="${bd==='AUTO'?'Situação definida pelo impacto lançado (sem impacto: 12 Ocioso)':esc(catLabel(bd))}">${bd==='AUTO'?'pelo impacto':esc(cod)}</span></span>
-        <span class="rot-p" title="Predecessora → sucessora (a etapa só começa quando a anterior termina)">${i?i:'—'} → ${i<r.etapas.length-1?i+2:'—'}</span><label class="rot-r" title="Tempo remunerado: entra na base das Horas Produtivas"><input type="checkbox" data-rk="remunerado" ${e.remunerado?'checked':''} aria-label="Remunerada"></label>
+        <span class="rot-p" title="Predecessora → sucessora (a etapa só começa quando a anterior termina)">${i?i:'—'} → ${i<r.etapas.length-1?i+2:'—'}</span><label class="rot-r" title="Tempo remunerado: entra na base da Hora Específica"><input type="checkbox" data-rk="remunerado" ${e.remunerado?'checked':''} aria-label="Remunerada"></label>
         <span class="rot-a"><button class="btn s" data-act="rot-up" data-i="${i}" title="Subir" aria-label="Subir etapa">↑</button><button class="btn s" data-act="rot-down" data-i="${i}" title="Descer" aria-label="Descer etapa">↓</button><button class="btn s d" data-act="rot-del" data-i="${i}" title="Excluir etapa" aria-label="Excluir etapa"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/></svg></button></span>
         </div>`;
     }).join('');
@@ -2498,7 +2545,7 @@ function vRotinas(){
     ${r?`<div class="rj-acoes"><label class="rj-busca"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="rotbusca" type="search" placeholder="Buscar etapa, tipo ou situação…" value="${esc(UI.rotBusca||'')}" aria-label="Buscar etapa, tipo ou situação" autocomplete="off"></label>
       <button class="btn rj-exp" data-act="rot-export" title="Baixar as etapas em CSV">Exportar</button>${mais}</div>`:''}</header>
   <div class="card rot-sel"><div class="rs-c">${clientes.length?`<label class="f">1 · Cliente<select data-act-change="rot-cli">${clientes.map(c=>`<option value="${c.id}" ${c.id===UI.rotCli?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></label>`:'<span class="muted">Cadastre primeiro o cliente em Cadastros › Clientes.</span>'}</div>
-    <div class="rs-a">${areas.length?`<label class="f">2 · Área do cliente <small class="rs-n">${areas.length}</small><select data-act-change="rot-area">${areas.map(a=>`<option value="${a.id}" ${a.id===UI.rotArea?'selected':''}>${esc(a.nome)}${S.rotinas.some(x=>x.areaId===a.id)?'':' — sem rotina'}</option>`).join('')}</select></label>`:'<span class="muted">Este cliente ainda não tem áreas cadastradas.</span>'}</div></div>
+    <div class="rs-a">${areas.length?`<label class="f">2 · Área do cliente <small class="rs-n">${areas.length}</small><select data-act-change="rot-area">${areas.map(a=>`<option value="${a.id}" ${a.id===UI.rotArea?'selected':''}>${esc(a.nome)}${temEtapas(a.id)?'':' — sem rotina'}</option>`).join('')}</select></label>`:'<span class="muted">Este cliente ainda não tem áreas cadastradas.</span>'}</div></div>
   ${body}
   <details class="card rot-ajuda" style="margin-top:12px"><summary>Como a situação Solomon é definida</summary><div class="muted" style="margin-top:8px">Cada etapa tem um <b>tipo</b> (execução, preparação, deslocamento, pessoal, paralisação) e o tipo já define a situação Solomon — o apontador não escolhe situação no app. O tempo realizado vai para a situação do tipo, exceto os minutos consumidos por <b>impactos</b>, que assumem a situação do impacto (02–12). Ex.: “Execução” → 01 (Trabalhando); com 40 min de “Aguardando liberação”, esses 40 min vão para 06 e o restante fica em 01. Em <b>Paralisação / espera</b> a situação vem do impacto lançado (o de maior duração fica com o tempo restante); sem impacto, o tempo é 12 – Ocioso.</div></details>`;
 }
@@ -2575,14 +2622,45 @@ function celulasCadastro(a){
   const dh = iso => iso ? esc(fmtDH(iso)) : '<span class="muted">–</span>';
   return `<td>${op ? esc(op) : '<span class="muted">–</span>'}${mat ? `<div class="muted">${esc(mat)}</div>` : ''}</td><td style="white-space:nowrap">${dh(a.criadoEm)}</td><td style="white-space:nowrap">${dh(fim)}</td>`;
 }
+/* tabela do apontamento diário: agrupamento, Hh por tipo de hora e cor pela meta */
+const AP_GRUPOS = {
+  data:['Data', a => a.data, k => fmtD(k)+' '+DIAS[dateObj(k).getDay()]],
+  operador:['Operador', a => a.criadoPorNome || a.criadoPor || '', k => k || 'Sem operador'],
+  area:['Área', a => nm('areas',a.areaId), k => k || 'Sem área'],
+  subarea:['Subárea', a => nm('subareas',a.subareaId), k => k || 'Sem subárea'],
+  cliente:['Cliente', a => nm('clientes',a.clienteId), k => k || 'Sem cliente'],
+  disciplina:['Disciplina', a => nm('disciplinas',a.disciplinaId), k => k || 'Sem disciplina']
+};
+/* pessoa-minutos que entram nos indicadores (sem intervalo não remunerado) */
+function apTotais(a){
+  const k = sumSlices(apSlices(a));
+  return { real:(a.etapas||[]).reduce((s,e)=>s+(dur(e.realIni,e.realFim)||0),0), hh:k.base, esp:k.byCod['01']||0, proc:Producao.horaProcesso(k.byCod), util:(k.byCod['01']||0)+(k.byCod['02']||0) };
+}
+const somaTotais = L => L.reduce((s,x) => { for(const c in x.T) s[c] = (s[c]||0) + x.T[c]; return s; }, {});
+/* mesma régua do gráfico de evolução: até 50% da meta vermelho; abaixo de 90% laranja; daí em diante verde */
+const classeMeta = v => { if(v==null) return ''; const r = v / ((cfg().wtRef||60)/100); return r <= .5 ? 'cm-r' : r < .9 ? 'cm-o' : 'cm-v'; };
+function celulasTotais(T){
+  const h = pm => fmtN((pm||0)/60,1), wt = T.hh ? T.esp/T.hh : null;
+  return `<td class="n">${fmtHM(T.real||0)}</td><td class="n">${h(T.hh)}</td><td class="n">${h(T.esp)}</td><td class="n">${h(T.proc)}</td><td class="n ${classeMeta(wt)}">${fmtP(wt)}</td><td class="n">${fmtP(T.hh ? T.util/T.hh : null)}</td>`;
+}
 function vListaAp(){
   const f = UI.apF, list = filtAp(f).sort((a,b)=>b.data.localeCompare(a.data)||cmp(nm('areas',a.areaId),nm('areas',b.areaId)));
-  const rows = list.map(a => {
-    const k = sumSlices(apSlices(a));
-    const real = (a.etapas||[]).reduce((s,e)=>s+(dur(e.realIni,e.realFim)||0),0);
-    return `<tr><td>${fmtD(a.data)} <span class="muted">${DIAS[dateObj(a.data).getDay()]}</span></td><td>${esc(nm('areas',a.areaId))}${a.subareaId?`<div class="muted">${esc(nm('subareas',a.subareaId))}</div>`:''}</td><td title="${esc(nm('contratos',a.contratoId))}">${esc(String(nm('contratos',a.contratoId)).split(' - ')[0])}<div class="muted">${esc(nm('clientes',a.clienteId))}</div></td><td>${esc(nm('disciplinas',a.disciplinaId))}</td>${celulasCadastro(a)}<td class="n" title="${esc(textoEquipe(a.equipe))}">${a.efetivo}</td><td class="n">${fmtHM(real)}</td><td class="n">${fmtP(k.wt)}</td><td class="n">${fmtP(k.util)}</td>
-    <td style="white-space:nowrap"><button class="btn s" data-act="ap-edit" data-id="${a.id}">Abrir</button> <button class="btn s" data-act="ap-dup" data-id="${a.id}" title="Duplicar para outra data/área">Duplicar</button> <button class="btn s d" data-act="ap-del" data-id="${a.id}">Excluir</button></td></tr>`;
-  }).join('');
+  const linhas = list.map(a => ({ a, T:apTotais(a) }));
+  const linha = ({a,T}) => `<tr><td>${fmtD(a.data)} <span class="muted">${DIAS[dateObj(a.data).getDay()]}</span></td><td>${esc(nm('areas',a.areaId))}${a.subareaId?`<div class="muted">${esc(nm('subareas',a.subareaId))}</div>`:''}</td><td title="${esc(nm('contratos',a.contratoId))}">${esc(String(nm('contratos',a.contratoId)).split(' - ')[0])}<div class="muted">${esc(nm('clientes',a.clienteId))}</div></td><td>${esc(nm('disciplinas',a.disciplinaId))}${nomeLider(a)?`<div class="muted">Líder: ${esc(nomeLider(a))}</div>`:''}</td>${celulasCadastro(a)}<td class="n" title="${esc(textoEquipe(a.equipe))}">${a.efetivo}</td>${celulasTotais(T)}
+    <td><button class="btn s" data-act="ap-edit" data-id="${a.id}">Abrir</button> <button class="btn s" data-act="ap-dup" data-id="${a.id}" title="Duplicar para outra data/área">Duplicar</button> <button class="btn s d" data-act="ap-del" data-id="${a.id}">Excluir</button></td></tr>`;
+  const G = AP_GRUPOS[UI.apGrupo];
+  let rows = '';
+  if(!G) rows = linhas.map(linha).join('');
+  else {
+    const m = new Map(); linhas.forEach(x => { const k = G[1](x.a); if(!m.has(k)) m.set(k, []); m.get(k).push(x); });
+    rows = Array.from(m).sort((x,y) => UI.apGrupo==='data' ? y[0].localeCompare(x[0]) : cmp(G[2](x[0]), G[2](y[0]))).map(([k,L]) =>
+      `<tr class="grp"><th colspan="8" scope="rowgroup">${G[0]}: ${esc(G[2](k))} <span class="muted">· ${L.length} apontamento${L.length>1?'s':''}</span></th>${celulasTotais(somaTotais(L))}<td></td></tr>` + L.map(linha).join('')).join('');
+  }
+  const ref = cfg().wtRef||60, pct = x => fmtN(ref*x, ref*x % 1 ? 1 : 0)+'%';
+  const barra = `<div class="aptbar"><label>Agrupar por <select data-apg>${opts([{v:'',t:'Sem agrupamento'}].concat(Object.keys(AP_GRUPOS).map(k => ({v:k,t:AP_GRUPOS[k][0]}))), UI.apGrupo||'')}</select></label>
+    <span class="aptleg">Hora Específica (meta ${ref}%): <i class="cm-r">até ${pct(.5)}</i><i class="cm-o">até ${pct(.9)}</i><i class="cm-v">${pct(.9)} ou mais</i></span></div>`;
+  const colunas = `<colgroup>${'<col>'.repeat(14)}<col class="acoes"></colgroup>`;
+  const total = `<tfoot><tr class="grp"><th colspan="8" scope="row">Total · ${linhas.length} apontamento${linhas.length>1?'s':''}</th>${celulasTotais(somaTotais(linhas))}<td></td></tr></tfoot>`;
   return `<div class="crumb">Operação › Apontamento Diário</div>
   <div class="head"><div class="grow"><h2>Apontamento diário</h2></div>${UI.mapAp?'':'<button class="btn" data-act="map-toggle">Mostrar mapa</button>'}<button class="btn p" data-act="ap-new">+ Novo apontamento</button></div>
   ${mapaChips()}${(FP = `<div class="card fp"><h4><span>Filtros</span></h4><div class="fgrid">
@@ -2591,12 +2669,12 @@ function vListaAp(){
     <label class="f">Área<select data-apf="areaId">${f.contratoId&&idsDoContrato(f,'areaIds')?optStore('areas',f.areaId,'Todas as áreas',x=>idsDoContrato(f,'areaIds').includes(x.id)):optStore('areas',f.areaId,'Todas as áreas')}</select></label>
     <label class="f">Disciplina<select data-apf="disciplinaId">${f.contratoId&&idsDoContrato(f,'disciplinaIds')?optStore('disciplinas',f.disciplinaId,'Todas as disciplinas',x=>idsDoContrato(f,'disciplinaIds').includes(x.id)):optStore('disciplinas',f.disciplinaId,'Todas as disciplinas')}</select></label>
     ${limparBtn('apf-clear', UI.apF)}</div></div>`, '')}
-  ${list.length ? `<div class="scroll"><table class="apt"><thead><tr><th>Data</th><th>Área / ativo</th><th>Contrato / cliente</th><th>Disciplina</th><th>Operador</th><th>Início do cadastro</th><th>Término do cadastro</th><th class="n">Efetivo</th><th class="n">H realizadas</th><th class="n">Horas Produtivas</th><th class="n">Taxa util.</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
+  ${list.length ? `${barra}<div class="scroll"><table class="apt">${colunas}<thead><tr><th>Data</th><th>Área / ativo</th><th>Contrato / cliente</th><th>Disciplina</th><th>Operador</th><th>Início cadastro</th><th>Término cadastro</th><th>Efetivo</th><th>H realizadas</th><th title="Homem-hora que entra nos indicadores (sem intervalo não remunerado)">Hh total</th><th title="Homem-hora em execução (01)">Hh espec.</th><th title="Homem-hora de apoio à execução (02 a 10)">Hh processo</th><th>Hora Específica</th><th>Taxa util.</th><th>Ações</th></tr></thead><tbody>${rows}</tbody>${total}</table></div>`
   : `<div class="empty">${S.apontamentos.length?'Nenhum apontamento no filtro.':'Nenhum apontamento registrado ainda.<br><br>Clique em <b>+ Novo apontamento</b> para começar.'}</div>`}`;
 }
 function novoDraft(){
   const l = lastUsed(), eq = (l.equipe||[]).filter(x => funcoesDe(l.disciplinaId||'').some(f=>f.id===x.funcaoId));
-  return { equipe:eq, id:uid(), data:today(), clienteId:l.clienteId||'', contratoId:l.contratoId||'', areaId:'', subareaId:'', disciplinaId:l.disciplinaId||'', efetivo:funcoesDe(l.disciplinaId||'').length ? (somaEquipe(eq)||'') : (l.efetivo||''), obs:'', etapas:[], criadoEm:new Date().toISOString(), criadoPorNome:quemLogado() };
+  return { equipe:eq, id:uid(), data:today(), clienteId:l.clienteId||'', contratoId:l.contratoId||'', areaId:'', subareaId:'', disciplinaId:l.disciplinaId||'', liderId:lideres(l.disciplinaId||'').some(r=>r.id===l.liderId) ? l.liderId : '', efetivo:funcoesDe(l.disciplinaId||'').length ? ((somaEquipe(eq)+(lideres(l.disciplinaId||'').some(r=>r.id===l.liderId)?1:0))||'') : (l.efetivo ? l.efetivo-(l.liderId && !lideres(l.disciplinaId||'').some(r=>r.id===l.liderId)?1:0) : ''), obs:'', etapas:[], criadoEm:new Date().toISOString(), criadoPorNome:quemLogado() };
 }
 function carregarRotinaNoDraft(d){
   const r = S.rotinas.find(x=>x.areaId===d.areaId);
@@ -2697,6 +2775,7 @@ function vEditor(){
       <td><select data-sk="tipo" data-i="${i}">${tipoOpts(e.tipo||tipoDeBase(e.base), e.base)}</select></td>
       <td id="cl-${i}"></td>
       <td style="white-space:nowrap"><button class="btn s" data-act="copy-plan" data-i="${i}" title="Copiar horário planejado para o realizado">= plan.</button> <button class="btn s" data-act="imp-toggle" data-i="${i}">Impactos <span id="ni-${i}"></span></button></td></tr>
+      ${atividadesLinha(d,e,i)}
       ${(e._open||(e.impactos||[]).length)?`<tr class="imp"><td></td><td colspan="10">${imps||'<span class="muted">Sem impactos registrados nesta etapa.</span>'}<div style="margin-top:6px"><button class="btn s" data-act="imp-add" data-i="${i}">+ Adicionar impacto</button> <span id="w-${i}" class="bad"></span></div></td></tr>`:''}`;
   }).join('');
   return `<div class="crumb">Operação › Apontamento Diário › ${novo?'Novo':'Editar'}</div>
@@ -2717,6 +2796,17 @@ function vEditor(){
   <div class="scroll"><table><thead><tr><th class="n">#</th><th>Etapa</th><th class="n">Plan.</th><th class="n">H plan.</th><th>Início real</th><th>Fim real</th><th class="n">H real</th><th class="n">Desvio</th><th>Situação base</th><th>Classificação do tempo</th><th></th></tr></thead><tbody>${steps}</tbody>
   <tfoot><tr><td></td><td><b>Total</b></td><td></td><td class="n"><b id="t-pl"></b></td><td></td><td></td><td class="n"><b id="t-re"></b></td><td class="n"><b id="t-dv"></b></td><td colspan="3" id="t-cl"></td></tr></tfoot></table></div>
   <div class="card" style="margin-top:12px"><h4>Resultado do dia (base remunerada · pessoa-horas)</h4><div id="sumdia"></div></div></div>`}`;
+}
+const prodTxt = (qtd,pm,un) => { const p = Producao.produtividade(qtd,pm); return p==null ? '' : fmtN(p,2)+' '+un+'/Hh'; };
+const atvResultado = (d,x) => { const pm=Producao.pmAtividade(d,x); return (pm?fmtN(pm/60,1)+' Hh':'')+' <b>'+esc(prodTxt(x.qtd,pm,x.unidade))+'</b>'; };
+function atividadesLinha(d,e,i){
+  const L = e.atividades||[], cat = atividadesDe(d.disciplinaId);
+  if(!Producao.ehExecucao(e) || (!L.length && !cat.length)) return '';
+  const campo = (j,k,rot,tipo,v,extra) => `<label class="f">${rot}<input type="${tipo}" data-ak="${k}" data-i="${i}" data-j="${j}" value="${esc(v??'')}" ${extra||''}></label>`;
+  const linhas = L.map((x,j)=>{ return `<div class="grid" style="grid-template-columns:minmax(160px,2fr) 110px 110px 90px 130px minmax(150px,1.5fr) auto;align-items:end;margin:4px 0">
+    <label class="f">Atividade<input value="${esc(x.nome)}" readonly></label>${campo(j,'ini','Início','time',x.ini)}${campo(j,'fim','Término','time',x.fim)}${campo(j,'pessoas','Pessoas','number',x.pessoas,'min="1" step="1"')}${campo(j,'qtd','Executado ('+esc(x.unidade)+')','number',x.qtd,'min="0" step="any"')}
+    <span id="atvr-${i}-${j}" style="padding-bottom:6px">${atvResultado(d,x)}</span><button class="btn s d" data-act="atv-rm" data-i="${i}" data-j="${j}">✕</button></div>`; }).join('');
+  return `<tr class="imp"><td></td><td colspan="10"><b>Atividades da execução</b>${linhas}${cat.length?`<div style="margin-top:6px;display:flex;gap:8px"><select aria-label="Atividade" style="width:auto"><option value="">Escolha a atividade…</option>${cat.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)} (${esc(c.unidade)})</option>`).join('')}</select><button class="btn s" data-act="atv-add" data-i="${i}">+ Adicionar atividade</button></div>`:''}</td></tr>`;
 }
 /* Atualiza só os campos calculados (sem recriar inputs → não perde foco) */
 function refreshCalc(){
@@ -2750,8 +2840,9 @@ function refreshCalc(){
   const k = sumSlices(all);
   const pend = (k.byCod['NC']||0)/60;
   $('#sumdia').innerHTML = k.base ? `<div class="grid k">
-     <div class="kpi key"><div class="l">Horas Produtivas (01)</div><div class="v">${fmtP(k.wt)}</div><div class="c">${fmtN((k.byCod['01']||0)/60)} pessoa-h trabalhando</div></div>
+     <div class="kpi key"><div class="l">Hora Específica (01)</div><div class="v">${fmtP(k.wt)}</div><div class="c">${fmtN((k.byCod['01']||0)/60)} pessoa-h trabalhando</div></div>
      <div class="kpi P"><div class="l">Taxa de utilização (01+02)</div><div class="v">${fmtP(k.util)}</div><div class="c">Trabalhando + Planejando</div></div>
+     <div class="kpi"><div class="l">Hora de Processo (02–10)</div><div class="v">${fmtN(Producao.horaProcesso(k.byCod)/60)} h</div><div class="c">${fmtP(Producao.horaProcesso(k.byCod)/k.base)} da base</div></div>
      <div class="kpi S"><div class="l">Suplementar (03–10)</div><div class="v">${fmtP(k.sup)}</div><div class="c">${fmtN(k.g.S/60)} pessoa-h</div></div>
      <div class="kpi N"><div class="l">Não produtivo (11–12)</div><div class="v">${fmtP(k.np)}</div><div class="c">${fmtN(k.g.N/60)} pessoa-h</div></div></div>
      ${pend>0?`<p class="warn">⚠ ${fmtN(pend)} pessoa-h ainda <b>não classificadas</b> (etapas “Definir por impacto” sem impacto lançado).</p>`:''}`
@@ -2762,13 +2853,14 @@ function validarDraft(d){
   const falta = [];
   if(!d.data) falta.push('Data'); if(!d.clienteId) falta.push('Cliente'); if(!d.contratoId) falta.push('Contrato');
   if(!d.areaId) falta.push('Área'); if(S.subareas.some(s=>s.areaId===d.areaId) && !d.subareaId) falta.push('Subárea/Ativo/Equipamento');
-  if(!d.disciplinaId) falta.push('Disciplina'); if(!(+d.efetivo>=1)) falta.push('Equipe (quantidade por função)');
+  if(!d.disciplinaId) falta.push('Disciplina'); if(!(+d.efetivo>=1)) falta.push('Equipe (quantidade por função)'); if(!d.liderId) falta.push('Responsável / Líder');
   if(falta.length) return 'Preencha: '+falta.join(', ');
   if(!d.etapas.some(e=>e.realIni&&e.realFim)) return 'Informe o horário real de pelo menos uma etapa.';
   for(const e of d.etapas){
     if((e.realIni&&!e.realFim)||(!e.realIni&&e.realFim)) return `Etapa "${e.nome}": informe início e fim reais.`;
     for(const im of (e.impactos||[])){ if(!im.impactoId) return `Etapa "${e.nome}": há impacto sem tipo selecionado.`; if(!(+im.minutos>0)) return `Etapa "${e.nome}": informe os minutos do impacto.`; }
     if(calcEtapa(d,e).over) return `Etapa "${e.nome}": impactos somam mais que o tempo realizado.`;
+    const pa = Producao.pendencias(d,e); if(pa.length) return `Etapa "${e.nome}": ${pa[0]}`;
   }
   for(let i=0;i<d.etapas.length;i++){ const t = textoDesvio(desvios(d,i)); if(t.length) return `Etapa "${d.etapas[i].nome}": ${t[0]}`; }
   return null;
@@ -2781,7 +2873,7 @@ function stackBar(k, h){ // k: sumSlices
   const parts = ['P','S','N','X'].map(g => ({g, p:k.base? k.g[g]/k.base:0})).filter(x=>x.p>0);
   return `<div class="t">${parts.map(x=>`<i style="width:${x.p*100}%;background:${GCOR[x.g]}" title="${GRUPOS[x.g]}: ${fmtP(x.p)}"></i>`).join('')}</div>`;
 }
-/* rosca por área: um gráfico para cada área, dividido pelos grupos Solomon; o centro mostra as Horas Produtivas */
+/* rosca por área: um gráfico para cada área, dividido pelos grupos Solomon; o centro mostra a Hora Específica */
 /* storytelling: cada bloco é um capítulo numerado com um título e a conclusão em uma frase */
 function capitulo(n, titulo, insight, corpo){
   return `<section class="ch"><div class="ch-h"><span class="ch-n">${n}</span><div><h3>${titulo}</h3></div></div>${corpo}</section>`;
@@ -2794,13 +2886,13 @@ function melhorPior(lista, quem){   // lista: [{n, wt}] → frase com o melhor e
 }
 function fraseGeral(K, ref){
   const d = K.wt - ref;
-  return `As Horas Produtivas são de <b>${fmtP(K.wt)}</b>, <b>${fmtN(Math.abs(d)*100)} p.p. ${d>=0?'acima':'abaixo'}</b> da referência de ${fmtN(ref*100,0)}%. ${fmtP(K.sup)} do tempo vai para atividades suplementares e ${fmtP(K.np)} é não produtivo.`;
+  return `A Hora Específica são de <b>${fmtP(K.wt)}</b>, <b>${fmtN(Math.abs(d)*100)} p.p. ${d>=0?'acima':'abaixo'}</b> da referência de ${fmtN(ref*100,0)}%. ${fmtP(K.sup)} do tempo vai para atividades suplementares e ${fmtP(K.np)} é não produtivo.`;
 }
 function fraseTendencia(pts, rot){   // pts: [{n, wt}] em ordem cronológica
   const l = pts.filter(x => x.wt!=null);
   if(l.length<2) return '';
   const mx = l.reduce((a,b) => b.wt>a.wt?b:a), mn = l.reduce((a,b) => b.wt<a.wt?b:a), d = l[l.length-1].wt - l[0].wt;
-  return `Melhor ${rot}: <b>${esc(mx.n)}</b> (${fmtP(mx.wt)}); pior: <b>${esc(mn.n)}</b> (${fmtP(mn.wt)}). De ${esc(l[0].n)} a ${esc(l[l.length-1].n)} as Horas Produtivas ${d>=0?'subiram':'caíram'} ${fmtN(Math.abs(d)*100)} p.p.`;
+  return `Melhor ${rot}: <b>${esc(mx.n)}</b> (${fmtP(mx.wt)}); pior: <b>${esc(mn.n)}</b> (${fmtP(mn.wt)}). De ${esc(l[0].n)} a ${esc(l[l.length-1].n)} a Hora Específica ${d>=0?'subiu':'caiu'} ${fmtN(Math.abs(d)*100)} p.p.`;
 }
 /* distribuição por situação com eixo em vários níveis: Grupo › Família › Situação; textos que se repetem em sequência são mesclados */
 function distMulti(K, fmtV){   // fmtV(v) → texto do valor (ex.: "10.421 coletas")
@@ -2819,7 +2911,7 @@ function distMulti(K, fmtV){   // fmtV(v) → texto do valor (ex.: "10.421 colet
   }).join('');
   return `<table class="dtab"><thead><tr><th>Grupo</th><th colspan="2">Situação</th><th>Participação</th><th class="n">Coletas</th></tr></thead><tbody>${trs}</tbody></table>`;
 }
-/* ranking por área: barras horizontais ordenadas pelas Horas Produtivas, com a linha da referência; cor na mesma escala do mapa de calor */
+/* ranking por área: barras horizontais ordenadas pela Hora Específica, com a linha da referência; cor na mesma escala do mapa de calor */
 function rankingHTML(itens, ref){
   const l = itens.filter(i => i.k && i.k.wt!=null && i.k.base>0).sort((a,b) => b.k.wt-a.k.wt);
   if(!l.length) return '<div class="empty">Sem dados para este filtro.</div>';
@@ -2844,13 +2936,13 @@ function donutsHTML(itens){   // itens: [{nome, k}] com k = KPIs (g, base, wt, u
       const txt = p < 0.005 ? '<1%' : fmtN(p*100,0)+'%', cs = Math.cos(a), anc = cs > 0.35 ? 'start' : cs < -0.35 ? 'end' : 'middle';   // texto afastado do anel nas laterais
       rot.push(`<text class="dn-l" x="${px.toFixed(1)}" y="${py.toFixed(1)}" text-anchor="${anc}" dominant-baseline="central">${txt}</text>`);
       off += len; });
-    return `<div class="dn" title="${esc(it.nome)} · Horas Prod. ${fmtP(k.wt)} · Util ${fmtP(k.util)}"><svg width="${S0}" height="${S0}" style="overflow:visible" viewBox="0 0 ${S0} ${S0}" role="img" aria-label="${esc(it.nome)}: Horas Produtivas ${fmtP(k.wt)}"><circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="var(--border)" stroke-width="${SW}"/>${segs.join('')}${rot.join('')}<text class="dn-v" x="${cx}" y="${cx}" text-anchor="middle" dominant-baseline="central">${fmtP(k.wt)}</text></svg><span class="dn-n">${esc(it.nome)}</span>${pos ? `<b class="dn-p" title="Posição ${pos} no ranking">${pos}</b>` : ''}</div>`; };
+    return `<div class="dn" title="${esc(it.nome)} · Horas Prod. ${fmtP(k.wt)} · Util ${fmtP(k.util)}"><svg width="${S0}" height="${S0}" style="overflow:visible" viewBox="0 0 ${S0} ${S0}" role="img" aria-label="${esc(it.nome)}: Hora Específica ${fmtP(k.wt)}"><circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="var(--border)" stroke-width="${SW}"/>${segs.join('')}${rot.join('')}<text class="dn-v" x="${cx}" y="${cx}" text-anchor="middle" dominant-baseline="central">${fmtP(k.wt)}</text></svg><span class="dn-n">${esc(it.nome)}</span>${pos ? `<b class="dn-p" title="Posição ${pos} no ranking">${pos}</b>` : ''}</div>`; };
   const ordenado = itens.slice().sort((a,b) => ((b.k && b.k.wt!=null && b.k.base>0) ? b.k.wt : -1) - ((a.k && a.k.wt!=null && a.k.base>0) ? a.k.wt : -1));   // mesma ordem (e numeração) do ranking
   const rk = ordenado.filter(it => it.k && it.k.wt!=null && it.k.base>0), hi = rk.length ? rk[0].k.wt : 0, lo = rk.length ? rk[rk.length-1].k.wt : 0;   // cor do selo = escala do ranking (verde melhor → vermelho pior)
   let pos = 0;
   return itens.length ? `<div class="donuts">${ordenado.map(it => { const ok = it.k && it.k.wt!=null && it.k.base>0; return cell(it, ok ? ++pos : 0, ok ? heatColor(hi>lo ? (it.k.wt-lo)/(hi-lo) : .5, 'wt') : ''); }).join('')}</div>` : '<div class="empty">Sem dados para este filtro.</div>';
 }
-/* gráfico de linha das Horas Produtivas por semana (SVG): pontos com valor, linha de referência tracejada e rolagem horizontal */
+/* gráfico de linha da Hora Específica por semana (SVG): pontos com valor, linha de referência tracejada e rolagem horizontal */
 function periodoDia(k){   // nível superior do eixo por hora: período do dia
   const h = parseInt(String(k).split(':')[0], 10);
   return [isNaN(h) ? 'Sem hora' : h<6 ? 'Madrugada' : h<12 ? 'Manhã' : h<18 ? 'Tarde' : 'Noite'];
@@ -2946,10 +3038,10 @@ function lineChart(items, ref, maxV0, wFix, hMin, extra){
       i = j+1; }
   }
   const ax = items[0].ax || [];   // nome de cada linha do eixo (ex.: Semana › Mês › Ano), na margem esquerda
-  const yT = `<text class="lc-at" transform="translate(${L-16},${(T+ph/2+ptop/2).toFixed(1)}) rotate(-90)" text-anchor="middle" dominant-baseline="central" style="font-size:${fs}px">Horas Produtivas (%)</text>`;
+  const yT = `<text class="lc-at" transform="translate(${L-16},${(T+ph/2+ptop/2).toFixed(1)}) rotate(-90)" text-anchor="middle" dominant-baseline="central" style="font-size:${fs}px">Hora Específica (%)</text>`;
   const axT = ax.map((nome, k) => `<text class="lc-at" x="4" y="${(k===0 ? T+ph+Bx/2 : T+ph+Bx+(k-1)*20+10).toFixed(1)}" text-anchor="start" dominant-baseline="central" style="font-size:${fs}px">${esc(nome)}</text>`).join('');
   const r = `<line class="lc-ref" x1="${L}" x2="${W-R}" y1="${y(ref).toFixed(1)}" y2="${y(ref).toFixed(1)}"/><text class="lc-rt" x="${W-R}" y="${(y(ref)-5).toFixed(1)}" text-anchor="end" style="font-size:${fs}px">ref. ${fmtN(ref*100,0)}%</text>`;
-  return `<div class="lchart" data-lc='${esc(JSON.stringify({items, ref, maxV, hMin, extra}))}'>${leg}<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolução das Horas Produtivas">${grid}${gradeV}${area}${eixos}${r}${tend ? `<line class="lc-t" x1="${x(tend.i0).toFixed(1)}" y1="${Math.min(T+ph, Math.max(T, y(tend.a0 + tend.b*tend.i0))).toFixed(1)}" x2="${x(tend.i1).toFixed(1)}" y2="${Math.min(T+ph, Math.max(T, y(tend.a0 + tend.b*tend.i1))).toFixed(1)}"><title>Tendência linear: ${fmtN(tend.b*100,2)} p.p. por semana · R² ${fmtN(tend.r2,2)}</title></line><text class="lc-tl" x="${(x(tend.i1) + 82 <= W - R ? x(tend.i1) + 8 : W - R - 4).toFixed(1)}" y="${(Math.min(T+ph, Math.max(T, y(tend.a0 + tend.b*tend.i1))) - (x(tend.i1) + 82 <= W - R ? 0 : 11)).toFixed(1)}" text-anchor="${x(tend.i1) + 82 <= W - R ? 'start' : 'end'}" dominant-baseline="central" style="font-size:${fs}px">${tend.b>=0?'+':''}${fmtN(tend.b*100,2)} p.p./sem</text>` : ''}${(extra && extra.length > 1) ? `<clipPath id="${gid}c"><rect x="${L}" y="${T}" width="${(W-L-R).toFixed(1)}" height="${ph}"/></clipPath><polyline class="lc-dia" clip-path="url(#${gid}c)" points="${extra.map(e => x(e.pos).toFixed(1)+','+y(e.w).toFixed(1)).join(' ')}"/>` : ''}${partes.filter(p => p.length>1).map(p => `<polyline class="lc-l" points="${p.map(q => q.p).join(' ')}"/>`).join('')}${mens}${dots}${niveis}${axT}${yT}</svg></div>`;
+  return `<div class="lchart" data-lc='${esc(JSON.stringify({items, ref, maxV, hMin, extra}))}'>${leg}<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolução da Hora Específica">${grid}${gradeV}${area}${eixos}${r}${tend ? `<line class="lc-t" x1="${x(tend.i0).toFixed(1)}" y1="${Math.min(T+ph, Math.max(T, y(tend.a0 + tend.b*tend.i0))).toFixed(1)}" x2="${x(tend.i1).toFixed(1)}" y2="${Math.min(T+ph, Math.max(T, y(tend.a0 + tend.b*tend.i1))).toFixed(1)}"><title>Tendência linear: ${fmtN(tend.b*100,2)} p.p. por semana · R² ${fmtN(tend.r2,2)}</title></line><text class="lc-tl" x="${(x(tend.i1) + 82 <= W - R ? x(tend.i1) + 8 : W - R - 4).toFixed(1)}" y="${(Math.min(T+ph, Math.max(T, y(tend.a0 + tend.b*tend.i1))) - (x(tend.i1) + 82 <= W - R ? 0 : 11)).toFixed(1)}" text-anchor="${x(tend.i1) + 82 <= W - R ? 'start' : 'end'}" dominant-baseline="central" style="font-size:${fs}px">${tend.b>=0?'+':''}${fmtN(tend.b*100,2)} p.p./sem</text>` : ''}${(extra && extra.length > 1) ? `<clipPath id="${gid}c"><rect x="${L}" y="${T}" width="${(W-L-R).toFixed(1)}" height="${ph}"/></clipPath><polyline class="lc-dia" clip-path="url(#${gid}c)" points="${extra.map(e => x(e.pos).toFixed(1)+','+y(e.w).toFixed(1)).join(' ')}"/>` : ''}${partes.filter(p => p.length>1).map(p => `<polyline class="lc-l" points="${p.map(q => q.p).join(' ')}"/>`).join('')}${mens}${dots}${niveis}${axT}${yT}</svg></div>`;
 }
 /* ----- filtros únicos: o histórico usa os mesmos filtros do painel, comparando pelo nome ----- */
 const semAcento = t => String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();
@@ -3179,6 +3271,15 @@ function vPainel(){
 /* ===== base única: a planilha de amostragem e os lançamentos do aplicativo somados, em coletas ===== */
 const minPorColeta = () => +cfg().minPorColeta > 0 ? +cfg().minPorColeta : 60;   // 1 coleta = N minutos de uma pessoa
 const nomeComoHist = (n, chave) => histOpcoes(chave).find(x => semAcento(x)===semAcento(n)) || n;
+/* [HH:MM, fração] de cada faixa do relógio (de 60 em 60 min, ou o passo pedido) ocupada entre o início e o fim reais */
+function fatiasHora(ini, fim, passo = 60){
+  const total = dur(ini, fim), rot = m => String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+  const faixa = h => Math.floor((+h.slice(0,2)*60 + +h.slice(3,5))/passo)*passo;
+  if(!(total > 0)) return [[ini ? rot(faixa(ini)) : null, 1]];
+  const a = +ini.slice(0,2)*60 + +ini.slice(3,5), out = [];
+  for(let m = a; m < a+total; ){ const prox = Math.min(a+total, (Math.floor(m/passo)+1)*passo); out.push([rot(Math.floor(m/passo)*passo), (prox-m)/total]); m = prox; }
+  return out;
+}
 function appComoHist(aps){   // lançamentos no mesmo formato do resumo do histórico
   const fator = minPorColeta(), dims = ['situacao','mes','semana','planta','hora','especialidade','amostrador','dia','dh'];
   const M = Object.fromEntries(dims.map(d => [d, new Map()])), out = { total:0, lancamentos:0, inicio:null, fim:null };
@@ -3187,10 +3288,12 @@ function appComoHist(aps){   // lançamentos no mesmo formato do resumo do hist�
     const sem = isoWeek(a.data), base = { situacao:null, mes:a.data.slice(0,7), semana:sem.w, planta:nomeComoHist(nm('areas',a.areaId),'plantas'),
       especialidade:nomeComoHist(nm('disciplinas',a.disciplinaId),'especialidades'), dia:DIAS[dateObj(a.data).getDay()] };
     let usou = false;
-    (a.etapas||[]).forEach(e => { const hora = e.realIni ? String(e.realIni).slice(0,2)+':00' : null;
+    (a.etapas||[]).forEach(e => { const horas = fatiasHora(e.realIni, e.realFim);
       calcEtapa(a,e).slices.forEach(x => { if(x.fora || !x.pm) return; const q = x.pm/fator; usou = true; out.total += q;
-        dims.forEach(d => { if(d==='amostrador') return; const k = d==='situacao' ? x.cod : d==='hora' ? hora : d==='dh' ? a.data+'|'+hora : base[d]; const kk = k+'|'+x.cod+(d==='semana'||d==='dh' ? '|'+sem.y : '');
-          const o = M[d].get(kk); if(o) o.q += q; else M[d].set(kk, { k, cod:x.cod, q, ano:sem.y }); }); }); });
+        dims.forEach(d => { if(d==='amostrador') return;
+          (d==='hora' || d==='dh' ? horas : [[null,1]]).forEach(([hora, parte]) => {
+            const k = d==='situacao' ? x.cod : d==='hora' ? hora : d==='dh' ? a.data+'|'+hora : base[d], kk = k+'|'+x.cod+(d==='semana'||d==='dh' ? '|'+sem.y : '');
+            const o = M[d].get(kk); if(o) o.q += q*parte; else M[d].set(kk, { k, cod:x.cod, q:q*parte, ano:sem.y }); }); }); }); });
     if(usou){ out.lancamentos++; if(!out.inicio || a.data<out.inicio) out.inicio = a.data; if(!out.fim || a.data>out.fim) out.fim = a.data; }
   });
   dims.forEach(d => out[d] = Array.from(M[d].values()));
@@ -3225,7 +3328,7 @@ function dadosHistorico(x){
   const itens = Array.from({ length:nSem }, (_, i) => String(i+1)).map(k => { const mk = semanaChave(anoRef, k), tem = !!sem[k];
     return { lab:String(+k), g:semanaMes(anoRef, k), w:tem ? (kpiFrom(sem[k]).wt||0) : null, fut:!tem && (+anoRef > hojeW.y || (+anoRef === hojeW.y && +k > hojeW.w)), t:'Semana '+k, mk, mv:mesH[mk] ? kpiFrom(mesH[mk]).wt : null, mt:'Média de '+mk.slice(5)+'/'+mk.slice(0,4) }; });
   return { ref, cores:GCOR, nomesGrupo:GRUPOS, grupos:GRUPOS,
-    kpi:{ wt:K.wt, util:K.util, sup:K.sup, np:K.np, s:K.g.S, n:K.g.N, base:K.base, periodo:'Planilha '+fmtN(D.coletasPlanilha,0)+' · Aplicativo '+fmtN(D.coletasApp,0), origem:origemTexto(D) },
+    kpi:{ proc:Producao.horaProcesso(K.byCod)/K.base, nProc:Producao.horaProcesso(K.byCod), wt:K.wt, util:K.util, sup:K.sup, np:K.np, s:K.g.S, n:K.g.N, base:K.base, periodo:'Planilha '+fmtN(D.coletasPlanilha,0)+' · Aplicativo '+fmtN(D.coletasApp,0), origem:origemTexto(D) },
     dist, itens, dias:diario, diasTodos:x.diarioTodos || [], anoRef, areas:grupo(x.itAreas), disciplinas:grupo(x.itDisc) };
 }
 /* =====================================================================
@@ -3251,9 +3354,9 @@ const REGRAS = [
   ['Base de cálculo','Só as etapas remuneradas (a refeição, por exemplo, fica fora). Os registros fora da base continuam nas exportações.'],
   ['Soma dos impactos','Impactos que ultrapassam o tempo real da etapa bloqueiam o salvamento.'],
   ['Deslocamento (07–10)','Decidido por duas perguntas: dentro ou fora do local de trabalho, com ou sem ferramenta.'],
-  ['Meta de Horas Produtivas','A linha de referência do painel é de 60% de Horas Produtivas.']
+  ['Meta de Hora Específica','A linha de referência do painel é de 60% de Hora Específica.']
 ];
-const FORMULAS = [['Horas Produtivas','situação 01 ÷ base'],['Taxa de utilização','situações 01 + 02 ÷ base'],['Suplementar','situações 03 a 10 ÷ base'],['Não produtivo','situações 11 + 12 ÷ base']];
+const FORMULAS = [['Hora Específica','situação 01 ÷ base'],['Taxa de utilização','situações 01 + 02 ÷ base'],['Suplementar','situações 03 a 10 ÷ base'],['Não produtivo','situações 11 + 12 ÷ base']];
 function guiaHTML(){
   const t = UI.tree, node = TREE[t.node], fim = t.node.startsWith('R'), cod = fim ? t.node.slice(1) : '';
   const trilha = t.path.map((k,i) => { const prox = t.path[i+1] || t.node, o = TREE[k].o.find(o => o[1]===prox);
@@ -3353,10 +3456,20 @@ const histFetch = qs => { if(PLN.rows) return Promise.resolve(resumoLocal(qs||''
   return GPO.rpc('resumo_hist',{p_plantas:pl.length?pl:null, p_de:q.get('de')||null, p_ate:q.get('ate')||null, p_especialidade:q.get('especialidade')||null, p_amostrador:q.get('amostrador')||null}); };
 const histQS = () => { const p = []; Object.entries(UI.hf).forEach(([k,v]) => { if(v && k!=='planta') p.push(k+'='+encodeURIComponent(v)); });
   (UI.hf.planta ? [UI.hf.planta] : UI.mapSel.map(n => nomeComoHist(n,'plantas'))).forEach(n => p.push('planta='+encodeURIComponent(n))); return p.join('&'); };
+const HORAS = new Map();   // resumo da planilha por dia + filtros
+async function horasDoDia(iso, soApp){
+  const p = new URLSearchParams(histQS()); p.delete('mes'); p.set('de', iso); p.set('ate', iso);
+  const qs = p.toString(), m = {};
+  const soma = (k, cod, q) => { const h = /^(\d\d):(\d\d)/.exec(k||''); if(!h) return; const t = +h[1]*60 + (+h[2] < 30 ? 0 : 30), o = (m[t] = m[t] || {}); o[cod] = (o[cod]||0) + q; };   // faixas de 30 min, como a planilha
+  if(!soApp && histOn()){ if(!HORAS.has(qs)) HORAS.set(qs, histFetch(qs).catch(err => { HORAS.delete(qs); throw err; })); ((await HORAS.get(qs)).hora||[]).forEach(r => soma(r.k, r.cod, r.q)); }
+  filtAp(UI.f).filter(a => a.data===iso).forEach(a => (a.etapas||[]).forEach(e => { const faixas = fatiasHora(e.realIni, e.realFim, 30);
+    calcEtapa(a,e).slices.forEach(x => { if(!x.fora && x.pm) faixas.forEach(([k, parte]) => soma(k, x.cod, x.pm/minPorColeta()*parte)); }); }));
+  return Object.keys(m).map(Number).sort((a,b) => a-b).map(t => { const k = kpiFrom(m[t]); return { m:t, w:k.wt, q:k.base }; });
+}
 async function carregarHist(force){
   if(!histOn()) return; const qs = histQS();
   if(!force && ((HIST.key===qs && (HIST.dados || HIST.erro)) || HIST.pend===qs)) return;
-  if(force){ HIST.dia = { key:null, rows:[], pend:null }; HIST.diaB = { key:null, rows:[], pend:null }; }
+  if(force){ HORAS.clear(); HIST.dia = { key:null, rows:[], pend:null }; HIST.diaB = { key:null, rows:[], pend:null }; }
   HIST.pend = qs; const fonte = PLN.rows;
   try { const d = await histFetch(qs); if(HIST.pend!==qs) return; if(PLN.rows!==fonte){ HIST.pend = null; return carregarHist(force); } HIST.erro=''; HIST.dados = d; HIST.key = qs; if(!qs) HIST.base = d; }
   catch(e){ if(HIST.pend!==qs) return; HIST.erro = e.status===401 ? 'Código de acesso inválido.' : 'Servidor inacessível. Verifique a conexão.'; HIST.key = qs; HIST.dados = null; }
@@ -3408,6 +3521,16 @@ function precisaoPainel(H, A, D){
   const curto = app > 0 ? 'Inclui '+(app/(plan+app) < .001 ? 'menos de 0,1%' : fmtP(app/(plan+app)))+' de tempo do aplicativo convertido em coletas. A margem real pode ser maior.' : '';
   return P.card(r, { painel:true, nomes:nomesSituacao(), origem, aviso, curto, acoes:'<button type="button" class="btn s" data-act="exp-precisao">Exportar precisão (CSV)</button>' });
 }
+/* Hh (homem-hora) e produção dos lançamentos do aplicativo; a planilha do histórico não tem esses dados */
+function hhPainelHTML(aps){
+  const r = Producao.resumo(aps, calcEtapa); if(!r.total) return '';
+  const h = pm => fmtN(pm/60,1);
+  const tab = (t,m,nome) => { const L = Object.entries(m).sort((a,b)=>b[1]-a[1]); return !L.length ? '' : `<div class="card"><h4>Hh por ${t}</h4><div class="scroll"><table><thead><tr><th>${t[0].toUpperCase()+t.slice(1)}</th><th class="n">Hh</th><th class="n">%</th></tr></thead><tbody>${L.map(([k,v])=>`<tr><td>${esc(nome(k))}</td><td class="n">${h(v)}</td><td class="n">${fmtP(v/r.total)}</td></tr>`).join('')}</tbody></table></div></div>`; };
+  const prod = Object.values(r.producao).sort((a,b)=>cmp(a.nome,b.nome));
+  return `<h3 class="sub" style="margin-top:var(--space-3)">Homem-hora e produção (lançamentos do aplicativo) · Hh total: ${h(r.total)}</h3>
+    <div class="card"><h4>Produção executada e produtividade</h4>${prod.length ? `<div class="scroll"><table><thead><tr><th>Disciplina</th><th>Atividade</th><th class="n">Executado</th><th>Unid.</th><th class="n">Hh</th><th class="n">Unid./Hh</th></tr></thead><tbody>${prod.map(p=>`<tr><td>${esc(nm('disciplinas',p.disciplinaId))}</td><td>${esc(p.nome)}</td><td class="n">${fmtN(p.qtd,2)}</td><td>${esc(p.unidade)}</td><td class="n">${h(p.pm)}</td><td class="n"><b>${fmtN(Producao.produtividade(p.qtd,p.pm),2)}</b></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Nenhuma produção informada nas etapas de execução.</p>'}</div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));align-items:start;margin-top:12px">${tab('função',r.porFuncao,k=>k)}${tab('etapa',r.porEtapa,k=>k)}${tab('área',r.porArea,k=>nm('areas',k)||'Sem área')}${tab('líder',r.porLider,k=>nm('responsaveis',k)||'Sem líder')}</div>`;
+}
 function blocoResultados(){
   const soApp = !!(UI.f.unidade || UI.f.clienteId || UI.f.contratoId), usaHist = histOn() && !soApp;
   let H = null, aviso = '';
@@ -3424,15 +3547,15 @@ function blocoResultados(){
   if(!(D.coletasPlanilha + D.coletasApp > 0)) return head + precisao + `<div class="empty">${filtrosAtivos() ? 'Nenhum registro com estes filtros.<br>Amplie o período ou use <b>Limpar filtros</b>.' : 'Ainda não há dados.<br>Registre em <b>Apontamento diário</b> ou importe a planilha do histórico.'}</div>`;
   const K = kpiFrom(totCod(D.situacao)), ref = (cfg().wtRef||60)/100, dev = K.wt - ref;
   const kpis = `<div class="grid k faixa">
-    <div class="kpi key"><div class="l">Horas Produtivas (% Trabalhando)</div><div class="v">${fmtP(K.wt)}</div><div class="c">Referência ${fmtN(ref*100,0)}% · <span class="${dev>=0?'ok':'bad'}">${dev>=0?'+':''}${fmtN(dev*100)} p.p.</span></div></div>
+    <div class="kpi key"><div class="l">Hora Específica (% Trabalhando)</div><div class="v">${fmtP(K.wt)}</div><div class="c">Referência ${fmtN(ref*100,0)}% · <span class="${dev>=0?'ok':'bad'}">${dev>=0?'+':''}${fmtN(dev*100)} p.p.</span></div></div>
     <div class="kpi"><div class="l">Taxa de utilização (01+02)</div><div class="v">${fmtP(K.util)}</div><div class="c">Trabalhando + Planejando</div></div>
-    <div class="kpi S"><div class="l">Tempo suplementar (03–10)</div><div class="v">${fmtP(K.sup)}</div><div class="c">${fmtN(K.g.S,0)} coletas</div></div>
+    <div class="kpi S"><div class="l">Hora de Processo (02–10)</div><div class="v">${fmtP(Producao.horaProcesso(K.byCod)/K.base)}</div><div class="c">${fmtN(Producao.horaProcesso(K.byCod),0)} coletas</div></div>
     <div class="kpi N"><div class="l">Não produtivo (11–12)</div><div class="v">${fmtP(K.np)}</div><div class="c">${fmtN(K.g.N,0)} coletas</div></div>
     <div class="kpi"><div class="l">Coletas</div><div class="v">${fmtN(K.base,0)}</div><div class="c" title="${origemTexto(D)}">Planilha ${fmtN(D.coletasPlanilha,0)} · Aplicativo ${fmtN(D.coletasApp,0)}</div></div></div>`;
   const legend = `<div class="legend">${['P','S','N','X'].map(g=>`<span><b style="background:${GCOR[g]}"></b>${GRUPOS[g]}</span>`).join('')}</div>`;
   const dist = distMulti(K, v => fmtN(v,0)+' coletas');
   const stack = (rows, keys, lab) => { const m = aggHist(rows); return keys(m).map(k => { const kk = kpiFrom(m[k]);
-    return `<div class="hb gr"><span>${esc(lab(k))}</span>${stackBar(kk)}<span class="v">Horas Produtivas ${fmtP(kk.wt)} · ${fmtN(kk.base,0)} obs.</span></div>`; }).join(''); };
+    return `<div class="hb gr"><span>${esc(lab(k))}</span>${stackBar(kk)}<span class="v">Hora Específica ${fmtP(kk.wt)} · ${fmtN(kk.base,0)} obs.</span></div>`; }).join(''); };
   const ord = m => Object.keys(m).sort(cmp);
   const linha = (rows, lab, gf, ax, ordf, drf, selv, keysx, subf, futf) => { const m = aggHist(rows), ks = keysx || (ordf||ord)(m).filter(k => k!=='null'), it = comAx(ks.map(k => ({ lab:lab(k), g:gf?gf(k):undefined, sub:subf?subf(k):undefined, fut:(futf && !m[k]) ? futf(k) : false, w:m[k] ? (kpiFrom(m[k]).wt||0) : null, t:lab(k), dr:(drf && m[k]) ? drf(k) : undefined, sel:!!drf && selv!=null && drf(k)===selv })), ax);
     return lineChart(it, ref, Math.max(0.01, ref, ...it.map(x => x.w||0))); };
@@ -3456,17 +3579,18 @@ function blocoResultados(){
   const ins4 = melhorPior(lst(plAg), 'Por área') + ' ' + melhorPior(lst(esAg), 'Por disciplina');
   const itAreas = ord(plAg).filter(k => k!=='null').map(k => ({ nome:k, k:kpiFrom(plAg[k]) })), itDisc = ord(esAg).filter(k => k!=='null').map(k => ({ nome:k, k:kpiFrom(esAg[k]) }));
   if(window.PainelReact && PainelReact.montarHistorico){   // Histórico em React + ECharts, com os mesmos modelos; sem o arquivo, segue a versão abaixo
-    UI.hiDados = Object.assign(dadosHistorico({ D, K, ref, itAreas, itDisc, anoRef, nSem, sem, mesH, hojeW, diario, diarioTodos }), { abaixoKpi:precisao });
-    return head + '<div id="hi-slot"></div>';
+    UI.hiDados = Object.assign(dadosHistorico({ D, K, ref, itAreas, itDisc, anoRef, nSem, sem, mesH, hojeW, diario, diarioTodos }), { abaixoKpi:precisao, horasDoDia:iso => horasDoDia(iso, soApp) });
+    return head + '<div id="hi-slot"></div>' + hhPainelHTML(filtAp(UI.f));
   }
   return head
    + capitulo(1, 'Onde estamos', fraseGeral(K, ref), kpis + precisao)
    + capitulo(2, 'Para onde vai o tempo', ins2, `<h3 class="sub">Distribuição por situação (método Solomon)</h3><div class="card">${legend}${dist}</div>`)
-   + capitulo(3, 'Como evoluiu', ins3, `<h3 class="sub">Horas Produtivas por dia (linha fina), semana (linha) e média do mês (tracejada)</h3><div class="card">${cols}</div>`)
-   + capitulo(4, 'Onde está o resultado', ins4, `<div class="ch-g ch-rd"><div><h3 class="sub">Ranking por área (Horas Produtivas)</h3><div class="card">${rankingHTML(itAreas, ref)}</div>
-      <h3 class="sub" style="margin-top:var(--space-3)">Ranking por disciplina (Horas Produtivas)</h3><div class="card">${rankingHTML(itDisc, ref)}</div></div>
+   + capitulo(3, 'Como evoluiu', ins3, `<h3 class="sub">Hora Específica por dia (linha fina), semana (linha) e média do mês (tracejada)</h3><div class="card">${cols}</div>`)
+   + capitulo(4, 'Onde está o resultado', ins4, `<div class="ch-g ch-rd"><div><h3 class="sub">Ranking por área (Hora Específica)</h3><div class="card">${rankingHTML(itAreas, ref)}</div>
+      <h3 class="sub" style="margin-top:var(--space-3)">Ranking por disciplina (Hora Específica)</h3><div class="card">${rankingHTML(itDisc, ref)}</div></div>
       <div><h3 class="sub">Composição do tempo por área</h3><div class="card">${legend}${donutsHTML(itAreas)}</div>
-      <h3 class="sub" style="margin-top:var(--space-3)">Composição do tempo por disciplina</h3><div class="card">${legend}${donutsHTML(itDisc)}</div></div></div>`);
+      <h3 class="sub" style="margin-top:var(--space-3)">Composição do tempo por disciplina</h3><div class="card">${legend}${donutsHTML(itDisc)}</div></div></div>`)
+   + hhPainelHTML(filtAp(UI.f));
 }
 /* =====================================================================
    MAPA DA PLANTA – viewport de filtro + mapa de calor (iframe: mapa_performance.html)
@@ -3593,7 +3717,7 @@ function plantaLer(file, extra){   // lê o SVG/HTML escolhido, valida o padrão
 }
 const MAP = { frame:null, ready:false, feats:[], cats:[], heat:null, followT:0 };
 const HEAT = { key:'', data:null, erro:'' };
-const METRICAS = { wt:['Horas Produtivas (% Trabalhando)'], util:['Taxa de utilização (01+02)'], sup:['Tempo suplementar (03–10)'], np:['Não produtivo (11–12)'], vol:['Volume amostrado'] };
+const METRICAS = { wt:['Hora Específica (% Trabalhando)'], util:['Taxa de utilização (01+02)'], sup:['Tempo suplementar (03–10)'], np:['Não produtivo (11–12)'], vol:['Volume amostrado'] };
 /* vínculo padrão polígono → área do banco (ajustável na tela, grava em config.mapaVinc) */
 const GTP_IDS = [66,69,70,81], PM_IDS = [2,7,13,14,20,21,32];
 function defaultLinks(f){
@@ -3624,7 +3748,7 @@ function placeMap(){   /* mapa de reserva: iframe em position:fixed, alinhado ao
   f.style.top = r.top+'px'; f.style.left = r.left+'px'; f.style.width = r.width+'px'; f.style.height = r.height+'px';
 }
 const mapaECharts = () => !!window.PainelReact?.montarMapa && !MAP.reserva;
-const acoesMapa = { pick: id => mapPick({ id }), ready: m => mapaPronto(m), falha: () => { MAP.reserva = true; MAP.ready = false; render(); } };
+const acoesMapa = { pick: id => mapPick(Array.isArray(id) ? { ids:id } : { id }), ready: m => mapaPronto(m), falha: () => { MAP.reserva = true; MAP.ready = false; render(); } };
 function mapaPronto(m){
   if(m.home) document.documentElement.style.setProperty('--map-ar', (m.home.w/m.home.h).toFixed(4));
   MAP.ready = true; MAP.feats = m.feats; MAP.cats = m.cats; MAP.secs = m.secs; syncMap();
@@ -3636,9 +3760,10 @@ window.addEventListener('message', e => {
   else if(m.type==='pick') mapPick(m);
 });
 function mapPick(m){
-  if(m.id==null){ UI.mapSel = []; render(); return; }
-  const f = MAP.feats.find(x => x.id===m.id); if(!f) return;
-  const nomes = linksOf(f); if(!nomes.length){ toast('“'+f.n+'” não está vinculado a uma área do banco'); return; }
+  const ids = m.ids || (m.id==null ? null : [m.id]);   // uma subárea, ou todas as de uma área
+  if(!ids){ UI.mapSel = []; render(); return; }
+  const fs = MAP.feats.filter(x => ids.includes(x.id)); if(!fs.length) return;
+  const nomes = Array.from(new Set([].concat(...fs.map(f => linksOf(f))))); if(!nomes.length){ toast('“'+fs[0].n+'” não está vinculado a uma área do banco'); return; }
   const todos = nomes.every(n => UI.mapSel.includes(n));
   UI.mapSel = todos ? UI.mapSel.filter(n => !nomes.includes(n)) : Array.from(new Set(UI.mapSel.concat(nomes)));
   render();
@@ -3647,6 +3772,8 @@ function mapPick(m){
 function heatCtx(){
   const v = UI.view;
   if(v==='painel') return { src:'tudo', metric:UI.map.metric, f:Object.assign({}, UI.f, { areaId:'' }), de:UI.hf.de, ate:UI.hf.ate, especialidade:UI.hf.especialidade, amostrador:UI.hf.amostrador, semHist:!!(UI.f.unidade || UI.f.clienteId || UI.f.contratoId) };
+  if(v==='apontamentos'){ const f = Object.assign({}, UI.apF, { areaId:'' });   // mesmo mapa do painel, com os filtros desta tela (a planilha não tem contrato)
+    return { src:'tudo', metric:UI.map.metric, f, de:f.de, ate:f.ate, semHist:!!f.contratoId }; }
   return { src:'app', metric:'wt', f:UI.f };
 }
 async function ensureHeat(ctx){
@@ -3704,7 +3831,7 @@ async function syncMap(){
     if(UI.mapSel.length){   // com seleção: tudo que não está selecionado fica monocromático (verde claro)
       MAP.feats.forEach(f => { if(!pickedIds.includes(f.id)) paint[f.id] = { fill:'#dcdfe1', op:.6, stroke:'none' }; });
     }
-    const modoArea = UI.view==='painel' && (UI.map.nivel||'area')==='area' && !!MAP.heat;   // mapa de calor por área: o contorno do setor é preenchido pela cor do indicador
+    const modoArea = (UI.view==='painel' || UI.view==='apontamentos') && (UI.map.nivel||'area')==='area' && !!MAP.heat;   // mapa de calor por área: o contorno do setor é preenchido pela cor do indicador
     const todas = Array.from(new Set([].concat(...MAP.feats.map(f => linksOf(f))))).sort(cmp);
     const base = modoArea ? todas : (UI.mapSel.length ? UI.mapSel : todas);   // nome de todas as áreas; com área selecionada, só as selecionadas (outros filtros, como o ano, não escondem os rótulos)
     const temSetor = f => (MAP.secs||[]).some(x => x.id===f.s), por = new Map();
@@ -3782,7 +3909,7 @@ function mapaPainel(){ return mapaChips(); }
 const mapaAberto = () => UI.view==='apontamentos' ? !!UI.mapAp : UI.mapOpen;   // no apontamento diário a tabela tem prioridade
 function mapaLateral(){
   if(!mapaAberto()) return `<button class="btn" data-act="map-toggle">Mostrar mapa de calor</button>`;
-  const calor = UI.view==='painel', grande = calor && UI.mapGrande, u = UI.map;
+  const calor = UI.view==='painel' || UI.view==='apontamentos', grande = calor && UI.mapGrande, u = UI.map;
   const barra = `<div class="mapbar"><b>${calor?'Mapa de calor':'Mapa da planta'}</b>${mapaSeletorCliente()}<span class="mapbtns">${calor?`<button class="btn s" data-act="map-grande" aria-pressed="${!!grande}">${grande?'Reduzir':'Ampliar'}</button>`:''}<button class="btn s" data-act="map-toggle">Ocultar mapa</button></span></div>`;
   const opcoes = !calor ? '' : `<div class="mapopc">
       <label class="f">Indicador<select data-mapcfg="metric">${opts(Object.keys(METRICAS).map(k => ({v:k,t:METRICAS[k][0]})),u.metric)}</select></label>
@@ -3801,7 +3928,7 @@ function linhasAp(a){
   const w = isoWeek(a.data), d = dateObj(a.data), out = [];
   (a.etapas||[]).forEach((e,i) => { const c = calcEtapa(a,e); if(!c.filled) return;
     c.slices.forEach(s => out.push({ data:fmtD(a.data), data_iso:a.data, mes:MESES[d.getMonth()], dia_semana:DIAS[d.getDay()], semana:'Semana '+w.w,
-      responsavel:nm('responsaveis',a.responsavelId), cliente:nm('clientes',a.clienteId), contrato:nm('contratos',a.contratoId), area:nm('areas',a.areaId),
+      responsavel:nomeLider(a)||nm('responsaveis',a.responsavelId), cliente:nm('clientes',a.clienteId), contrato:nm('contratos',a.contratoId), area:nm('areas',a.areaId),
       subarea:nm('subareas',a.subareaId), disciplina:nm('disciplinas',a.disciplinaId), efetivo:+a.efetivo, ordem_etapa:i+1, etapa:e.nome,
       ini_plan:e.planIni, fim_plan:e.planFim, h_plan:r4((c.planMin||0)/60), ini_real:e.realIni, fim_real:e.realFim, h_real:r4(c.realMin/60),
       situacao:catLabel(s.cod), grupo:GRUPOS[grpOf(s.cod)], impacto:s.impNome, origem:s.origem, minutos:r4(s.min), pessoas:s.pessoas,
@@ -4426,7 +4553,7 @@ async function importarLegado(){
     log('Fonte "'+r.fonte+'": '+r.importados+' observações ('+r.ignorados+' linha(s) sem data ignoradas; '+r.sem_situacao+' sem situação → NC).');
     if(r.substituidos) log(r.substituidos+' registros da importação anterior foram substituídos (idempotência por fonte).');
     log('Período: '+r.inicio+' a '+r.fim+' · pessoas-observações: '+r.pessoas+'.');
-    if(r.wrench_time!=null) log('Horas Produtivas (01): '+(r.wrench_time*100).toFixed(1)+'% · Taxa de utilização (01+02): '+(r.utilizacao*100).toFixed(1)+'%.');
+    if(r.wrench_time!=null) log('Hora Específica (01): '+(r.wrench_time*100).toFixed(1)+'% · Taxa de utilização (01+02): '+(r.utilizacao*100).toFixed(1)+'%.');
     cfgMsg('imp-msg', okmsg(r.mensagem));
     HIST.base = null; HIST.baseTried = false; HIST.dados = null; HIST.key = '';   // o painel recarrega o histórico novo
     CD.imp = await apiFetch('/importacao/historico').catch(() => CD.imp);
@@ -4484,7 +4611,7 @@ function docsVisao(){
   <h3>Fluxo dos dados</h3>
   <ol><li>O operador aponta no celular (ou no painel) → grava local (IndexedDB) → fila → <code>sync_push</code> → tabelas <code>docs</code> e <code>fato</code>.</li>
   <li>A planilha legada é importada em Configurações › Migração legada → tabela <code>historico</code>.</li>
-  <li>O painel soma histórico + apontamentos (1 coleta = 60 min de uma pessoa, ajustável) e mostra Horas Produtivas, utilização, rankings, Gantt e o mapa de calor.</li></ol></div>`;
+  <li>O painel soma histórico + apontamentos (1 coleta = 60 min de uma pessoa, ajustável) e mostra Hora Específica, utilização, rankings, Gantt e o mapa de calor.</li></ol></div>`;
 }
 function docsAuth(){
   return `<div class="card"><h3>Formas de entrada (login híbrido)</h3>
@@ -4542,7 +4669,7 @@ function docsImportacao(){
   return `<div class="card"><h3>Planilha de origem</h3>
   <p><b>TD 1 Am KW ROT ArcelorMittal_CE 2026</b>, aba <code>ENTRADA DADOS</code>, 17 colunas por posição (A–Q): AMOSTRADOR, ANO, DATA, DIA, MÊS, PERÍODO, UNIDADE, HORA, PLANTA TOTAL, PLANTA PARCIAL, UN, STATUS, CAMPO/OFICINA, ESPECIALIDADE, EMPRESA, SITUAÇÃO ("01 - Trabalhando"), QTDE. A primeira linha é o cabeçalho; linha sem data na coluna C é ignorada.</p>
   <h3>Como importar</h3>
-  <ol><li><b>Pela tela (recomendado)</b>: Configurações › Migração legada → escolha o arquivo .xlsx → confira fonte, cliente e contrato → <b>Importar para o banco</b>. O card mostra o log da execução, o resumo (observações, período, Horas Produtivas) e o histórico de execuções. Rota restrita a administradores.</li>
+  <ol><li><b>Pela tela (recomendado)</b>: Configurações › Migração legada → escolha o arquivo .xlsx → confira fonte, cliente e contrato → <b>Importar para o banco</b>. O card mostra o log da execução, o resumo (observações, período, Hora Específica) e o histórico de execuções. Rota restrita a administradores.</li>
   <li><b>Por linha de comando</b>: <code>python scripts/importar_historico.py "planilha.xlsx"</code> (precisa do <code>.env</code> com a service_role).</li></ol>
   <h3>Garantias</h3>
   <ul><li><b>Transação</b>: apagar a fonte antiga + inserir + registrar o log acontecem numa única transação; qualquer falha desfaz tudo (na importação pela tela).</li>
@@ -4619,6 +4746,11 @@ document.addEventListener('click', e => {
     case 'usu-toggle': { const u=(UI.usu||[]).find(x=>x.matricula===b.dataset.m); if(u) usuarioGravar({matricula:u.matricula,nome:u.nome,responsavelId:u.responsavelId,papel:u.papel,ativo:!u.ativo}, u.ativo?'Conta desativada. O aparelho conectado perde o acesso.':'Conta ativada.'); break; }
     case 'usu-del': { const u=(UI.usu||[]).find(x=>x.matricula===b.dataset.m); if(u && confirm('Excluir a conta '+u.matricula+' ('+u.nome+')? O aparelho conectado perde o acesso.')) usuarioApi({op:'del',matricula:u.matricula},'Conta excluída.'); break; }
     case 'fun-add': funGravar('', $('#fun-novo').value, b.dataset.disc); $('#fun-novo')?.focus(); break;
+    case 'atvc-add': UI.atvDisc=$('#atv-disc').value; atvGravar('', {nome:$('#atv-novo').value, unidade:$('#atv-un').value}, UI.atvDisc); $('#atv-novo')?.focus(); break;
+    case 'atvc-del': { const x=atividades().find(a=>a.id===b.dataset.id); if(x && confirm('Excluir a atividade “'+x.nome+'”? Apontamentos já salvos não mudam.')){ cfg().atividades=atividades().filter(a=>a.id!==x.id); saveCfg(); render(); } break; }
+    case 'atv-add': { const e=d.etapas[i], c=atividades().find(x=>x.id===b.parentNode.querySelector('select').value); if(!c){ toast('Escolha a atividade'); break; } e.atividades=e.atividades||[]; const ant=e.atividades[e.atividades.length-1];
+      e.atividades.push({ id:uid(), atividadeId:c.id, nome:c.nome, unidade:c.unidade, ini:(ant&&ant.fim)||e.realIni||'', fim:'', pessoas:+d.efetivo||'', qtd:'' }); render(); break; }
+    case 'atv-rm': d.etapas[i].atividades.splice(j,1); render(); break;
     case 'fun-mover': { cfg().funcoes = funcoes().map(f=>f.id===b.dataset.id ? Object.assign({},f,{disciplinaId:b.dataset.disc}) : f); saveCfg(); toast('Função movida'); render(); break; }
     case 'fun-del': { const f=funcoes().find(x=>x.id===b.dataset.id); if(f && confirm('Excluir a função “'+f.nome+'”? Apontamentos já salvos não mudam.')){ cfg().funcoes=funcoes().filter(x=>x.id!==f.id); saveCfg(); render(); } break; }
     case 'crud-save': crudSave(b.dataset.n, !!b.dataset.mais); break;
@@ -4711,12 +4843,12 @@ document.addEventListener('click', e => {
     /* apontamento */
     case 'ap-new': UI.draft=novoDraft(); render(); break;
     case 'ap-edit': UI.draft=JSON.parse(JSON.stringify(by('apontamentos',b.dataset.id))); render(); break;
-    case 'ap-dup': { const o=JSON.parse(JSON.stringify(by('apontamentos',b.dataset.id))); o.id=uid(); o.data=today(); o.criadoEm=new Date().toISOString(); o.criadoPorNome=quemLogado(); delete o.criadoPor; delete o.encerradoEm; o.etapas.forEach(e=>{e.realIni='';e.realFim='';e.impactos=[];}); UI.draft=o; render(); toast('Duplicado: informe os horários reais'); break; }
+    case 'ap-dup': { const o=JSON.parse(JSON.stringify(by('apontamentos',b.dataset.id))); o.id=uid(); o.data=today(); o.criadoEm=new Date().toISOString(); o.criadoPorNome=quemLogado(); delete o.criadoPor; delete o.encerradoEm; o.etapas.forEach(e=>{e.realIni='';e.realFim='';e.impactos=[];delete e.atividades;}); UI.draft=o; render(); toast('Duplicado: informe os horários reais'); break; }
     case 'ap-del': if(confirm('Excluir este apontamento? Não pode ser desfeito.')){ remove('apontamentos',b.dataset.id); render(); } break;
     case 'ap-cancel': if(confirm('Descartar as alterações deste apontamento?')){ UI.draft=null; render(); } break;
     case 'ap-save': { const err=validarDraft(d); if(err){ alert(err); break; }
-      const o=JSON.parse(JSON.stringify(d)); o.etapas.forEach(e=>delete e._open); o.gestor=(by('contratos',o.contratoId)||{}).gestor||''; o.salvoEm=new Date().toISOString(); if(o.criadoEm && !o.encerradoEm) o.encerradoEm=o.salvoEm; if(!o.criadoPorNome && !o.criadoPor) o.criadoPorNome=quemLogado(); persist('apontamentos',o);
-      lsSet('app_perf_last',{clienteId:o.clienteId,contratoId:o.contratoId,disciplinaId:o.disciplinaId,efetivo:o.efetivo,equipe:o.equipe});
+      const o=JSON.parse(JSON.stringify(d)); o.etapas.forEach(e=>delete e._open); o.gestor=(by('contratos',o.contratoId)||{}).gestor||''; o.salvoEm=new Date().toISOString(); o.lider=nm('responsaveis',o.liderId); if(o.criadoEm && !o.encerradoEm) o.encerradoEm=o.salvoEm; if(!o.criadoPorNome && !o.criadoPor) o.criadoPorNome=quemLogado(); persist('apontamentos',o);
+      lsSet('app_perf_last',{liderId:o.liderId,clienteId:o.clienteId,contratoId:o.contratoId,disciplinaId:o.disciplinaId,efetivo:o.efetivo,equipe:o.equipe});
       UI.draft=null; toast('Apontamento salvo'); render(); break; }
     case 'copy-plan': d.etapas[i].realIni=d.etapas[i].planIni; d.etapas[i].realFim=d.etapas[i].planFim; render(); break;
     case 'copy-all': d.etapas.forEach(e=>{ if(!e.realIni&&!e.realFim){ e.realIni=e.planIni; e.realFim=e.planFim; } }); render(); break;
@@ -4806,6 +4938,7 @@ document.addEventListener('change', e => {
   if(t.dataset.mesck){ const st = t.dataset.mesck==='apf' ? UI.apF : UI.f, set = new Set(mesesDe(st)); if(t.checked) set.add(t.value); else set.delete(t.value);
     st.mes = Array.from(set).sort().join(','); UI.mesOpen = true; calcPeriodo(st,'mes'); render(); return; }
   if(t.dataset.pf){ if(UI.f[t.dataset.pf]===t.value) return; UI.f[t.dataset.pf]=t.value; if(t.dataset.pf==='ano'||t.dataset.pf==='mes') calcPeriodo(UI.f,t.dataset.pf); if(t.dataset.pf==='clienteId'||t.dataset.pf==='unidade') UI.f.contratoId=''; if(t.dataset.pf==='contratoId') aoMudarContrato(UI.f); if(t.dataset.apf==='contratoId') aoMudarContrato(UI.apF); if(t.dataset.pf==='areaId') filtroDeArea('pf',t.value); render(); return; }
+  if(t.dataset.apg!==undefined){ UI.apGrupo = t.value; render(); return; }
   if(t.dataset.apf){ if(UI.apF[t.dataset.apf]===t.value) return; UI.apF[t.dataset.apf]=t.value; if(t.dataset.apf==='ano'||t.dataset.apf==='mes') calcPeriodo(UI.apF,t.dataset.apf); if(t.dataset.apf==='contratoId') aoMudarContrato(UI.apF); if(t.dataset.apf==='areaId') filtroDeArea('apf',t.value); render(); return; }
   if(t.dataset.mapcfg){ const k=t.dataset.mapcfg;
     UI.map[k]=t.value; if(k==='ano'||k==='mes') calcPeriodo(UI.map,k); render(); return; }
@@ -4813,24 +4946,31 @@ document.addEventListener('change', e => {
   /* rotina: campos editáveis (salva direto) */
   if(t.dataset.rk){ const r=rotAtual(), i=+t.closest('[data-i]').dataset.i, k=t.dataset.rk; if(k==='fim' && r.etapas[i+1] && r.etapas[i+1].ini===r.etapas[i].fim) r.etapas[i+1].ini = t.value; r.etapas[i][k] = t.type==='checkbox' ? t.checked : t.value; if(k==='tipo'){ const cd = tipoCod(t.value); if(cd) r.etapas[i].base = cd; } persist('rotinas',r); if(k!=='nome') render(); return; }
   if(t.dataset.fun){ funGravar(t.dataset.fun, t.value); return; }
+  if(t.dataset.atvc){ atvGravar(t.dataset.id, {[t.dataset.atvc]:t.value}); return; }
   /* apontamento */
   if(!d) return;
   if(t.dataset.eq){ equipeMudou(t); return; }
   if(t.dataset.f){
     const k=t.dataset.f, prev=d[k];
     if(k==='contratoId'){ trocaContrato(d,t.value); render(); return; }
+    if(k==='liderId' || k==='efetivoSem'){   // o efetivo guardado sempre inclui o líder
+      const sem = k==='efetivoSem' ? Math.max(0,Math.floor(+t.value||0)) : (linhasEquipe(d).length ? somaEquipe(d.equipe) : Math.max(0,(+d.efetivo||0)-um(d)));
+      if(k==='liderId') d.liderId = t.value;
+      d.efetivo = (sem + um(d)) || ''; render(); return; }
     d[k]=t.value;
     if(k==='areaId'){
-      const tem = d.etapas.some(x=>x.realIni||x.realFim||(x.impactos||[]).length);
+      const tem = d.etapas.some(x=>x.realIni||x.realFim||(x.impactos||[]).length||(x.atividades||[]).length);
       if(tem && !confirm('Trocar a área recarrega a rotina e descarta os horários/impactos já lançados. Continuar?')){ d.areaId=prev; render(); return; }
       d.subareaId=''; carregarRotinaNoDraft(d); render();
     } else if(k==='efetivo'){ mostrarEtapas(); refreshCalc(); }
     else if(k==='disciplinaId'){   // a equipe vale por disciplina: tira as funções que não são da nova
       const antes = d.equipe||[], ok = funcoesDe(d.disciplinaId).map(f=>f.id);
-      d.equipe = antes.filter(x=>ok.includes(x.funcaoId)); if(d.equipe.length!==antes.length) d.efetivo = somaEquipe(d.equipe)||'';
+      const tinha = um(d); if(d.liderId && !lideres(d.disciplinaId).some(r=>r.id===d.liderId)) d.liderId = '';
+      d.equipe = antes.filter(x=>ok.includes(x.funcaoId)); if(d.equipe.length!==antes.length) d.efetivo = (somaEquipe(d.equipe)+um(d))||''; else if(tinha!==um(d)) d.efetivo = (+d.efetivo-1)||'';
       render(); }
     return;
   }
+  if(t.dataset.ak){ const i=+t.dataset.i, j=+t.dataset.j, x=d.etapas[i].atividades[j]; x[t.dataset.ak]=t.value; const el=$(`#atvr-${i}-${j}`); if(el) el.innerHTML=atvResultado(d,x); return; }
   if(t.dataset.sk){ const i=+t.dataset.i; d.etapas[i][t.dataset.sk]=t.value; if(t.dataset.sk==='tipo'){ const cd = tipoCod(t.value); if(cd) d.etapas[i].base = cd; } refreshCalc(); return; }
   if(t.dataset.ik){ const i=+t.dataset.i, j=+t.dataset.j; const x = d.etapas[i].impactos[j]; x[t.dataset.ik]=t.type==='checkbox' ? t.checked : t.value; if(t.dataset.ik==='antes' && x.auto){ delete x.auto; x.minutos=''; const el=$(`input[data-ik="minutos"][data-i="${i}"][data-j="${j}"]`); if(el) el.value=''; } refreshCalc(); return; }
 });

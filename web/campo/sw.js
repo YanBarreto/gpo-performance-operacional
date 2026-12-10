@@ -4,13 +4,13 @@
    Rede lenta (4G, satélite): "rede primeiro, mas com prazo". Com cópia no aparelho, se a rede não responder em ESPERA ms
    (ou responder erro 5xx de proxy/servidor) o app abre a cópia na hora; o pedido segue em segundo plano e atualiza a cópia
    para a próxima abertura. Sem cópia (primeiro acesso) não há o que mostrar: espera a rede. */
-const V = 'gpo-campo-v36';
+const V = 'gpo-campo-v40';
 const ESPERA = 3500;          // 1º pedido: quanto esperar a rede antes de abrir a cópia
 const ESPERA_CURTA = 400;     // depois que a rede já se mostrou lenta: os demais arquivos da casca não esperam tudo de novo
 const MEMORIA_LENTA = 60000;  // por quanto tempo vale "a rede está lenta"
 const ABORTA_COM_COPIA = 20000, ABORTA_SEM_COPIA = 60000;   // solta a conexão: pedido pendurado em segundo plano ocupa uma das 6 conexões do navegador
 let lentaAte = 0;
-const CASCA = ['./', './index.html', './manifest.webmanifest', './icone_campo.svg', './logo_kw.png', '../gpo-supabase.js', '../config.js', '../precisao-amostral.js'];
+const CASCA = ['./', './index.html', './manifest.webmanifest', './icone_campo.svg', './logo_kw.png', '../gpo-supabase.js', '../config.js', '../precisao-amostral.js', '../producao.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CASCA)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
