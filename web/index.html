@@ -252,6 +252,16 @@ input[data-ik="minutos"][readonly]{background:var(--neutral-100);color:#0b57b0;f
 .desv{font-size:12px;margin:4px 0;max-width:250px}
 .withmap.ap.nomap{grid-template-columns:minmax(0,1fr)}.scroll table.apt th:last-child,.scroll table.apt td:last-child{position:sticky;right:0;box-shadow:-1px 0 0 var(--border)}
 .scroll table.apt td:last-child{background:var(--surface)}
+/* apontamento diário: colunas de mesma largura e dados centralizados */
+table.apt{table-layout:fixed;min-width:1240px}table.apt col{width:calc((100% - 214px)/14)}table.apt col.acoes{width:214px}
+table.apt th,table.apt td{text-align:center;white-space:normal;overflow-wrap:break-word;padding-left:4px;padding-right:4px}table.apt td .btn.s{padding-left:7px;padding-right:7px}table.apt td:last-child{white-space:nowrap}
+table.apt tr.grp>*{background:var(--green-50);color:var(--ink);font-weight:700;position:static}table.apt tr.grp>th{text-align:left}
+.scroll table.apt tr.grp>td:last-child{position:sticky;background:var(--green-50)}
+table.apt td.cm-r,.aptleg .cm-r{background:#fbe3e3;color:#a31d1d;font-weight:700}
+table.apt td.cm-o,.aptleg .cm-o{background:#fdebd8;color:#9a4a00;font-weight:700}
+table.apt td.cm-v,.aptleg .cm-v{background:#dff0e4;color:#1d5233;font-weight:700}
+.aptbar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;margin:0 0 8px}.aptbar label{display:flex;gap:8px;align-items:center;font:var(--text-label)}.aptbar select{width:200px}
+.aptleg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--ink-muted)}.aptleg i{font-style:normal;padding:2px 8px;border-radius:4px}
 .scroll table.apt th:last-child{z-index:2}
 .scroll input.rot-nome{width:100%;min-width:230px}
 @media(min-width:821px){.sidenav .fgrid{gap:5px!important}.sidenav .fgrid>.f:not(.fclear){display:flex;flex-direction:column;align-items:stretch;gap:3px;text-transform:none;letter-spacing:0;font-size:12px}.sidenav .fgrid>.f select,.sidenav .fgrid>.f input{margin-top:0}}
@@ -2612,14 +2622,45 @@ function celulasCadastro(a){
   const dh = iso => iso ? esc(fmtDH(iso)) : '<span class="muted">–</span>';
   return `<td>${op ? esc(op) : '<span class="muted">–</span>'}${mat ? `<div class="muted">${esc(mat)}</div>` : ''}</td><td style="white-space:nowrap">${dh(a.criadoEm)}</td><td style="white-space:nowrap">${dh(fim)}</td>`;
 }
+/* tabela do apontamento diário: agrupamento, Hh por tipo de hora e cor pela meta */
+const AP_GRUPOS = {
+  data:['Data', a => a.data, k => fmtD(k)+' '+DIAS[dateObj(k).getDay()]],
+  operador:['Operador', a => a.criadoPorNome || a.criadoPor || '', k => k || 'Sem operador'],
+  area:['Área', a => nm('areas',a.areaId), k => k || 'Sem área'],
+  subarea:['Subárea', a => nm('subareas',a.subareaId), k => k || 'Sem subárea'],
+  cliente:['Cliente', a => nm('clientes',a.clienteId), k => k || 'Sem cliente'],
+  disciplina:['Disciplina', a => nm('disciplinas',a.disciplinaId), k => k || 'Sem disciplina']
+};
+/* pessoa-minutos que entram nos indicadores (sem intervalo não remunerado) */
+function apTotais(a){
+  const k = sumSlices(apSlices(a));
+  return { real:(a.etapas||[]).reduce((s,e)=>s+(dur(e.realIni,e.realFim)||0),0), hh:k.base, esp:k.byCod['01']||0, proc:Producao.horaProcesso(k.byCod), util:(k.byCod['01']||0)+(k.byCod['02']||0) };
+}
+const somaTotais = L => L.reduce((s,x) => { for(const c in x.T) s[c] = (s[c]||0) + x.T[c]; return s; }, {});
+/* mesma régua do gráfico de evolução: até 50% da meta vermelho; abaixo de 90% laranja; daí em diante verde */
+const classeMeta = v => { if(v==null) return ''; const r = v / ((cfg().wtRef||60)/100); return r <= .5 ? 'cm-r' : r < .9 ? 'cm-o' : 'cm-v'; };
+function celulasTotais(T){
+  const h = pm => fmtN((pm||0)/60,1), wt = T.hh ? T.esp/T.hh : null;
+  return `<td class="n">${fmtHM(T.real||0)}</td><td class="n">${h(T.hh)}</td><td class="n">${h(T.esp)}</td><td class="n">${h(T.proc)}</td><td class="n ${classeMeta(wt)}">${fmtP(wt)}</td><td class="n">${fmtP(T.hh ? T.util/T.hh : null)}</td>`;
+}
 function vListaAp(){
   const f = UI.apF, list = filtAp(f).sort((a,b)=>b.data.localeCompare(a.data)||cmp(nm('areas',a.areaId),nm('areas',b.areaId)));
-  const rows = list.map(a => {
-    const k = sumSlices(apSlices(a));
-    const real = (a.etapas||[]).reduce((s,e)=>s+(dur(e.realIni,e.realFim)||0),0);
-    return `<tr><td>${fmtD(a.data)} <span class="muted">${DIAS[dateObj(a.data).getDay()]}</span></td><td>${esc(nm('areas',a.areaId))}${a.subareaId?`<div class="muted">${esc(nm('subareas',a.subareaId))}</div>`:''}</td><td title="${esc(nm('contratos',a.contratoId))}">${esc(String(nm('contratos',a.contratoId)).split(' - ')[0])}<div class="muted">${esc(nm('clientes',a.clienteId))}</div></td><td>${esc(nm('disciplinas',a.disciplinaId))}${nomeLider(a)?`<div class="muted">Líder: ${esc(nomeLider(a))}</div>`:''}</td>${celulasCadastro(a)}<td class="n" title="${esc(textoEquipe(a.equipe))}">${a.efetivo}</td><td class="n">${fmtHM(real)}</td><td class="n">${fmtP(k.wt)}</td><td class="n">${fmtP(k.util)}</td>
-    <td style="white-space:nowrap"><button class="btn s" data-act="ap-edit" data-id="${a.id}">Abrir</button> <button class="btn s" data-act="ap-dup" data-id="${a.id}" title="Duplicar para outra data/área">Duplicar</button> <button class="btn s d" data-act="ap-del" data-id="${a.id}">Excluir</button></td></tr>`;
-  }).join('');
+  const linhas = list.map(a => ({ a, T:apTotais(a) }));
+  const linha = ({a,T}) => `<tr><td>${fmtD(a.data)} <span class="muted">${DIAS[dateObj(a.data).getDay()]}</span></td><td>${esc(nm('areas',a.areaId))}${a.subareaId?`<div class="muted">${esc(nm('subareas',a.subareaId))}</div>`:''}</td><td title="${esc(nm('contratos',a.contratoId))}">${esc(String(nm('contratos',a.contratoId)).split(' - ')[0])}<div class="muted">${esc(nm('clientes',a.clienteId))}</div></td><td>${esc(nm('disciplinas',a.disciplinaId))}${nomeLider(a)?`<div class="muted">Líder: ${esc(nomeLider(a))}</div>`:''}</td>${celulasCadastro(a)}<td class="n" title="${esc(textoEquipe(a.equipe))}">${a.efetivo}</td>${celulasTotais(T)}
+    <td><button class="btn s" data-act="ap-edit" data-id="${a.id}">Abrir</button> <button class="btn s" data-act="ap-dup" data-id="${a.id}" title="Duplicar para outra data/área">Duplicar</button> <button class="btn s d" data-act="ap-del" data-id="${a.id}">Excluir</button></td></tr>`;
+  const G = AP_GRUPOS[UI.apGrupo];
+  let rows = '';
+  if(!G) rows = linhas.map(linha).join('');
+  else {
+    const m = new Map(); linhas.forEach(x => { const k = G[1](x.a); if(!m.has(k)) m.set(k, []); m.get(k).push(x); });
+    rows = Array.from(m).sort((x,y) => UI.apGrupo==='data' ? y[0].localeCompare(x[0]) : cmp(G[2](x[0]), G[2](y[0]))).map(([k,L]) =>
+      `<tr class="grp"><th colspan="8" scope="rowgroup">${G[0]}: ${esc(G[2](k))} <span class="muted">· ${L.length} apontamento${L.length>1?'s':''}</span></th>${celulasTotais(somaTotais(L))}<td></td></tr>` + L.map(linha).join('')).join('');
+  }
+  const ref = cfg().wtRef||60, pct = x => fmtN(ref*x, ref*x % 1 ? 1 : 0)+'%';
+  const barra = `<div class="aptbar"><label>Agrupar por <select data-apg>${opts([{v:'',t:'Sem agrupamento'}].concat(Object.keys(AP_GRUPOS).map(k => ({v:k,t:AP_GRUPOS[k][0]}))), UI.apGrupo||'')}</select></label>
+    <span class="aptleg">Hora Específica (meta ${ref}%): <i class="cm-r">até ${pct(.5)}</i><i class="cm-o">até ${pct(.9)}</i><i class="cm-v">${pct(.9)} ou mais</i></span></div>`;
+  const colunas = `<colgroup>${'<col>'.repeat(14)}<col class="acoes"></colgroup>`;
+  const total = `<tfoot><tr class="grp"><th colspan="8" scope="row">Total · ${linhas.length} apontamento${linhas.length>1?'s':''}</th>${celulasTotais(somaTotais(linhas))}<td></td></tr></tfoot>`;
   return `<div class="crumb">Operação › Apontamento Diário</div>
   <div class="head"><div class="grow"><h2>Apontamento diário</h2></div>${UI.mapAp?'':'<button class="btn" data-act="map-toggle">Mostrar mapa</button>'}<button class="btn p" data-act="ap-new">+ Novo apontamento</button></div>
   ${mapaChips()}${(FP = `<div class="card fp"><h4><span>Filtros</span></h4><div class="fgrid">
@@ -2628,7 +2669,7 @@ function vListaAp(){
     <label class="f">Área<select data-apf="areaId">${f.contratoId&&idsDoContrato(f,'areaIds')?optStore('areas',f.areaId,'Todas as áreas',x=>idsDoContrato(f,'areaIds').includes(x.id)):optStore('areas',f.areaId,'Todas as áreas')}</select></label>
     <label class="f">Disciplina<select data-apf="disciplinaId">${f.contratoId&&idsDoContrato(f,'disciplinaIds')?optStore('disciplinas',f.disciplinaId,'Todas as disciplinas',x=>idsDoContrato(f,'disciplinaIds').includes(x.id)):optStore('disciplinas',f.disciplinaId,'Todas as disciplinas')}</select></label>
     ${limparBtn('apf-clear', UI.apF)}</div></div>`, '')}
-  ${list.length ? `<div class="scroll"><table class="apt"><thead><tr><th>Data</th><th>Área / ativo</th><th>Contrato / cliente</th><th>Disciplina</th><th>Operador</th><th>Início do cadastro</th><th>Término do cadastro</th><th class="n">Efetivo</th><th class="n">H realizadas</th><th class="n">Hora Específica</th><th class="n">Taxa util.</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
+  ${list.length ? `${barra}<div class="scroll"><table class="apt">${colunas}<thead><tr><th>Data</th><th>Área / ativo</th><th>Contrato / cliente</th><th>Disciplina</th><th>Operador</th><th>Início cadastro</th><th>Término cadastro</th><th>Efetivo</th><th>H realizadas</th><th title="Homem-hora que entra nos indicadores (sem intervalo não remunerado)">Hh total</th><th title="Homem-hora em execução (01)">Hh espec.</th><th title="Homem-hora de apoio à execução (02 a 10)">Hh processo</th><th>Hora Específica</th><th>Taxa util.</th><th>Ações</th></tr></thead><tbody>${rows}</tbody>${total}</table></div>`
   : `<div class="empty">${S.apontamentos.length?'Nenhum apontamento no filtro.':'Nenhum apontamento registrado ainda.<br><br>Clique em <b>+ Novo apontamento</b> para começar.'}</div>`}`;
 }
 function novoDraft(){
@@ -4897,6 +4938,7 @@ document.addEventListener('change', e => {
   if(t.dataset.mesck){ const st = t.dataset.mesck==='apf' ? UI.apF : UI.f, set = new Set(mesesDe(st)); if(t.checked) set.add(t.value); else set.delete(t.value);
     st.mes = Array.from(set).sort().join(','); UI.mesOpen = true; calcPeriodo(st,'mes'); render(); return; }
   if(t.dataset.pf){ if(UI.f[t.dataset.pf]===t.value) return; UI.f[t.dataset.pf]=t.value; if(t.dataset.pf==='ano'||t.dataset.pf==='mes') calcPeriodo(UI.f,t.dataset.pf); if(t.dataset.pf==='clienteId'||t.dataset.pf==='unidade') UI.f.contratoId=''; if(t.dataset.pf==='contratoId') aoMudarContrato(UI.f); if(t.dataset.apf==='contratoId') aoMudarContrato(UI.apF); if(t.dataset.pf==='areaId') filtroDeArea('pf',t.value); render(); return; }
+  if(t.dataset.apg!==undefined){ UI.apGrupo = t.value; render(); return; }
   if(t.dataset.apf){ if(UI.apF[t.dataset.apf]===t.value) return; UI.apF[t.dataset.apf]=t.value; if(t.dataset.apf==='ano'||t.dataset.apf==='mes') calcPeriodo(UI.apF,t.dataset.apf); if(t.dataset.apf==='contratoId') aoMudarContrato(UI.apF); if(t.dataset.apf==='areaId') filtroDeArea('apf',t.value); render(); return; }
   if(t.dataset.mapcfg){ const k=t.dataset.mapcfg;
     UI.map[k]=t.value; if(k==='ano'||k==='mes') calcPeriodo(UI.map,k); render(); return; }
