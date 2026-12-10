@@ -124,6 +124,11 @@ button:not([disabled]):active{filter:brightness(.92)}
 .opt[aria-checked=true]{background:var(--green-50);box-shadow:inset 4px 0 0 var(--green-600)}
 .opt[aria-checked=true] .rd{border:7px solid var(--green-600)}
 .chips.cinco{gap:6px}.chips.cinco .chip{flex:1 1 0;min-width:0;padding-left:2px;padding-right:2px;white-space:nowrap}
+.gf{background:#fff;border:1px solid var(--n300);border-radius:10px;padding:10px 8px 8px;flex:none}.gf svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.gf-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px;padding:0 4px}.gf-tend{font-size:12px;font-weight:700;color:#1d5fa8;white-space:nowrap}
+.gf-gran{margin:8px 0 4px;gap:6px}.gf-gran .chip{flex:1 1 0}.gf-info{font-size:12px;color:var(--n600);text-align:center}
+.gf-onda{fill:none;stroke:#c62828;stroke-width:1.4;opacity:0;transform-box:fill-box;transform-origin:center}
+@media (prefers-reduced-motion:no-preference){.gf-onda{animation:gfonda 1.8s ease-out infinite}.gf-onda.dois{animation-delay:.9s}@keyframes gfonda{from{transform:scale(1);opacity:.9}to{transform:scale(3.4);opacity:0}}}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);max-width:440px;width:calc(100% - 32px);background:var(--n900);color:#fff;padding:14px 16px;border-radius:4px;font-weight:700;z-index:40;text-align:center}
 #toast[hidden]{display:none}
 .lnk{display:flex;align-items:center;min-height:44px;font-size:16px;font-weight:700;color:var(--green-700);text-decoration:underline;background:none;border:0;padding:0}
@@ -1332,17 +1337,72 @@ function vPlan(){
     <div class="sm muted">Planilha de amostragem de 2026, somente leitura. Mostra os registros mais recentes primeiro.</div>`, {back:'ind', tabs:false});
 }
 /* indicadores por dia (como no painel): dias na referência, melhor, pior e variação; planilha por dia só sem filtro de área/disciplina */
+/* evolução da Hora Específica, no mesmo desenho do painel: cor pela meta, tendência, ponta pulsando e intervalos sem registro em pontilhado */
+const corMeta = (v, ref) => v <= ref*.5 ? '#c62828' : v < ref*.9 ? '#e8710a' : '#276342';
+const diaNum = iso => Math.round(Date.parse(iso+'T00:00:00Z')/864e5);
+const numDia = n => new Date(n*864e5).toISOString().slice(0,10);
+const MESES_C = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+function graficoDias(dias){
+  if(dias.length < 2) return '';
+  const vao = diaNum(dias[dias.length-1].dia) - diaNum(dias[0].dia);
+  const gran = UI.gran || (vao > 45 ? 'sem' : 'dia'), M = new Map();
+  dias.forEach(d => { const n = diaNum(d.dia), k = gran==='mes' ? d.dia.slice(0,7)+'-01' : gran==='sem' ? numDia(n - (n+3)%7) : d.dia;   // semana começa na segunda
+    const o = M.get(k) || { dia:k, t:0, p:0 }; o.t += d.t; o.p += d.p; M.set(k, o); });
+  const L = [...M.values()].map(o => ({ ...o, n:diaNum(o.dia), w:o.p/o.t })), N = L.length, ref = metaWT();
+  const W = 340, H = 190, E = 30, D = 36, T = 14, B = 22, x0 = L[0].n, dx = (L[N-1].n - x0) || 1;
+  const X = n => E + 6 + (n-x0)/dx*(W-E-D-6), Y = v => T + (1-v)*(H-T-B), f1 = v => v.toFixed(1), pc = v => (v*100).toFixed(1).replace('.',',')+'%';
+  const salto = gran==='dia' ? 3.5 : gran==='sem' ? 10 : 45;
+  let s = '';
+  [0,.2,.4,.6,.8,1].forEach(v => { s += `<line x1="${E}" x2="${W-4}" y1="${f1(Y(v))}" y2="${f1(Y(v))}" stroke="#e3e5e0"/><text x="${E-4}" y="${f1(Y(v)+3)}" text-anchor="end" font-size="9" font-weight="700" fill="${corMeta(v,ref)}">${v*100}%</text>`; });
+  // eixo do tempo: meses (ou algumas datas, quando o trecho é curto)
+  let marcas = [];
+  if(dx > 45){ for(let [a,m] = L[0].dia.split('-').map(Number); ; ){ if(++m > 12){ m = 1; a++; } const n = diaNum(a+'-'+pad(m)+'-01'); if(n > L[N-1].n) break; marcas.push([n, MESES_C[m-1]]); } }
+  else marcas = [...new Set([0, Math.round((N-1)/2), N-1])].map(i => [L[i].n, L[i].dia.slice(8,10)+'/'+L[i].dia.slice(5,7)]);
+  const pula = Math.ceil(marcas.length/7) || 1;
+  marcas.forEach(([n,r], i) => { if(i % pula) return; s += `<line x1="${f1(X(n))}" x2="${f1(X(n))}" y1="${T}" y2="${H-B}" stroke="#d5d8d2"/><text x="${f1(X(n))}" y="${H-8}" text-anchor="middle" font-size="9" fill="#555b54">${r}</text>`; });
+  s += `<rect x="${E}" y="${T}" width="${W-E-4}" height="${H-T-B}" fill="none" stroke="#4f534d"/>`;
+  let cheio = '', pontos = '';
+  L.forEach((d,i) => { const p = f1(X(d.n))+' '+f1(Y(d.w)), longe = i && d.n - L[i-1].n > salto;
+    cheio += (i && !longe ? ' L' : ' M')+p;
+    if(longe) pontos += ` M${f1(X(L[i-1].n))} ${f1(Y(L[i-1].w))} L${p}`; });
+  s += `<path d="${cheio}" fill="none" stroke="#276342" stroke-width="1.6" stroke-linejoin="round"/>${pontos?`<path d="${pontos}" fill="none" stroke="#276342" stroke-width="1" stroke-dasharray="2 3"/>`:''}`;
+  // tendência (mínimos quadrados) e variação por semana
+  let tend = '';
+  if(N > 2){ const mx = L.reduce((a,d)=>a+d.n,0)/N, my = L.reduce((a,d)=>a+d.w,0)/N, den = L.reduce((a,d)=>a+(d.n-mx)**2,0);
+    const m = den ? L.reduce((a,d)=>a+(d.n-mx)*(d.w-my),0)/den : 0, em = n => Math.max(0, Math.min(1, my + m*(n-mx))), sem = m*7*100;
+    s += `<line x1="${f1(X(x0))}" y1="${f1(Y(em(x0)))}" x2="${f1(X(L[N-1].n))}" y2="${f1(Y(em(L[N-1].n)))}" stroke="#1d5fa8" stroke-width="1.2" stroke-dasharray="6 4"/>`;
+    tend = `<span class="gf-tend">${sem>=0?'▲ +':'▼ −'}${Math.abs(sem).toFixed(2).replace('.',',')} p.p./sem</span>`; }
+  // rótulos: poucos pontos, todos; muitos, só os que bateram a meta, sem encavalar
+  let livre = -99;
+  L.slice(0,-1).forEach(d => { const bate = d.w >= ref-1e-9; if(!(N <= 10 || bate)) return; const x = X(d.n); if(x - livre < 24) return; livre = x;
+    s += `<circle cx="${f1(x)}" cy="${f1(Y(d.w))}" r="2" fill="#276342"/><text x="${f1(x)}" y="${f1(Y(d.w)-5)}" text-anchor="middle" font-size="9" font-weight="700" fill="${corMeta(d.w,ref)}">${Math.round(d.w*100)}%</text>`; });
+  const u = L[N-1], ux = f1(X(u.n)), uy = f1(Y(u.w));
+  s += `<circle class="gf-onda" cx="${ux}" cy="${uy}" r="4"/><circle class="gf-onda dois" cx="${ux}" cy="${uy}" r="4"/><circle cx="${ux}" cy="${uy}" r="3.2" fill="#276342"/><text x="${f1(X(u.n)+7)}" y="${f1(Y(u.w)+3)}" font-size="10" font-weight="700" fill="${corMeta(u.w,ref)}">${Math.round(u.w*100)}%</text>`;
+  // toque: mostra o ponto mais próximo
+  const sel = L.find(d => d.dia === UI.gPonto) || u, quando = d => gran==='mes' ? MESES_C[+d.dia.slice(5,7)-1]+'/'+d.dia.slice(0,4) : (gran==='sem' ? 'semana de ' : '')+fmtD(d.dia);
+  s += `<line x1="${f1(X(sel.n))}" x2="${f1(X(sel.n))}" y1="${T}" y2="${H-B}" stroke="#111" stroke-width=".8" opacity="${UI.gPonto?.5:0}"/>`;
+  L.forEach((d,i) => { const a = i ? (X(L[i-1].n)+X(d.n))/2 : E, b = i<N-1 ? (X(d.n)+X(L[i+1].n))/2 : W-4;
+    s += `<rect x="${f1(a)}" y="${T}" width="${f1(Math.max(.5,b-a))}" height="${H-T-B}" fill="transparent" data-act="gf-ponto" data-v="${d.dia}"/>`; });
+  const chip = (v,rot) => `<button class="chip" data-act="gf-gran" data-v="${v}" aria-pressed="${gran===v}">${rot}</button>`;
+  return `<section class="gf" aria-label="Evolução da Hora Específica">
+    <div class="gf-top"><b>Evolução da Hora Específica</b>${tend}</div>
+    <div class="chips gf-gran" role="group" aria-label="Agrupar o gráfico por">${chip('dia','Dia')}${chip('sem','Semana')}${chip('mes','Mês')}</div>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Linha da Hora Específica, de ${quando(L[0])} a ${quando(u)}; último valor ${pc(u.w)}">${s}</svg>
+    <div class="gf-info" role="status">${quando(sel)} · <b style="color:${corMeta(sel.w,ref)}">${pc(sel.w)}</b> · ${Math.round(sel.t).toLocaleString('pt-BR')} coletas</div>
+  </section>`;
+}
 function diasCampo(aps, hist){
   const D = new Map(), nc = minColeta(), soma = (dia, cod, pm) => { const o = D.get(dia) || { t:0, p:0 }; o.t += pm/nc; if(cod==='01') o.p += pm/nc; D.set(dia, o); };
   hist.forEach(x => { if(x.dia) soma(x.dia, x.cod, x.pm); });
   aps.forEach(a => apSlices(a).forEach(x => { if(!x.fora) soma(a.data, x.cod, x.pm); }));
-  const L = [...D].filter(([, o]) => o.t > 0).map(([dia, o]) => ({ dia, w:o.p/o.t, q:o.t }));
-  if(L.length < 3) return '';
+  const L = [...D].filter(([, o]) => o.t > 0).map(([dia, o]) => ({ dia, w:o.p/o.t, q:o.t, t:o.t, p:o.p })).sort((x,y) => x.dia.localeCompare(y.dia));
+  const grafico = graficoDias(L);
+  if(L.length < 3) return grafico;
   const ref = metaWT(), med = L.reduce((a,x)=>a+x.w,0)/L.length, dp = Math.sqrt(L.reduce((a,x)=>a+(x.w-med)**2,0)/(L.length-1));
   const max = L.reduce((a,x)=>x.w>a.w?x:a), min = L.reduce((a,x)=>x.w<a.w?x:a), acima = L.filter(x=>x.w>=ref-1e-9).length;
   const dt = x => fmtD(x.dia), pc = x => (x*100).toFixed(1).replace('.',',')+'%', n0 = x => Math.round(x).toLocaleString('pt-BR');
   const c = (l,v,n) => `<div><span>${l}</span><b>${v}</b><small>${n}</small></div>`;
-  return `<section class="dias-res" aria-label="Resumo dos dias com dados">
+  return grafico+`<section class="dias-res" aria-label="Resumo dos dias com dados">
     ${c('Dias na referência (≥ '+fmtP(ref)+')', fmtP(acima/L.length), acima+' de '+L.length+' dias com dados')}
     ${c('Melhor dia', fmtP1(max.w), dt(max)+' · '+n0(max.q)+' coletas')}
     ${c('Pior dia', fmtP1(min.w), dt(min)+' · '+n0(min.q)+' coletas')}
@@ -1589,6 +1649,8 @@ document.addEventListener('click', ev => {
     case 'eye': { const i=$('#l-pwd'); if(i){ i.type = i.type==='password'?'text':'password'; b.setAttribute('aria-label', i.type==='password'?'Mostrar senha':'Ocultar senha'); } break; }
     case 'per': UI.per=+D.n; render(); break;
     case 'gt-per': if(UI.v==='ind') UI.indTudo=false; UI.gper={p:D.v, ano:'', mes:''}; render(); break;
+    case 'gf-gran': UI.gran=D.v; UI.gPonto=null; render(); break;
+    case 'gf-ponto': UI.gPonto=D.v; render(); break;
     case 'ind-tudo': UI.indTudo=true; Object.assign(UI.gper, {ano:'', mes:''}); render(); break;
     case 'gt-esc': UI.ge=D.v; render(); break;
     case 'gt-col': UI.gcol=!UI.gcol; render(); break;
