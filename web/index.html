@@ -2496,6 +2496,26 @@ function crudSave(n, mais){
    VIEW: ROTINA POR ÁREA
    ===================================================================== */
 const temEtapas = areaId => S.rotinas.some(x=>x.areaId===areaId && (x.etapas||[]).length);
+/* Alterações da rotina ainda não aplicadas ao passado: compara com a foto tirada ao abrir a área (UI.rotBase).
+   Só entram etapas que existem nos dois lados (por id); campo da rotina → campo da etapa no apontamento. */
+const ROT_CAMPOS = { nome:'nome', ini:'planIni', fim:'planFim', tipo:'tipo', base:'base', remunerado:'remunerado' };
+function rotMudancas(r){
+  const base = (UI.rotBase||{})[r.areaId]; if(!base) return [];
+  const out = [];
+  r.etapas.forEach(e => { const b = base.find(x=>x.id===e.id); if(!b) return;
+    const campos = {}; Object.keys(ROT_CAMPOS).forEach(k => { if((e[k]??'')!==(b[k]??'')) campos[k] = e[k]; });
+    if(Object.keys(campos).length) out.push({ id:e.id, nomeAntes:b.nome, campos }); });
+  return out;
+}
+/* reescreve as etapas dos apontamentos da área entre as datas (inclusive); horários reais e impactos ficam como estão */
+function rotAplicarPeriodo(areaId, de, ate, mudancas){
+  let nAp = 0;
+  S.apontamentos.filter(a => a.areaId===areaId && a.data>=de && a.data<=ate).forEach(a => { let mexeu = false;
+    (a.etapas||[]).forEach(e => { const m = mudancas.find(x => x.id===e.etapaId || (!e.etapaId && x.nomeAntes===e.nome)); if(!m) return;
+      Object.entries(m.campos).forEach(([k,v]) => { if(e[ROT_CAMPOS[k]]!==v){ e[ROT_CAMPOS[k]] = v; mexeu = true; } }); });
+    if(mexeu){ persist('apontamentos', a); nAp++; } });   // persist regrava também as linhas dos indicadores
+  return nAp;
+}
 function vRotinas(){
   const clientes = S.clientes.slice().sort((a,b)=>cmp(a.nome,b.nome));
   const todas = S.areas.slice().sort((a,b)=>cmp(a.nome,b.nome));
@@ -2504,6 +2524,9 @@ function vRotinas(){
   const areas = clientes.length ? todas.filter(a=>clienteDaArea(a)===UI.rotCli) : todas;   // as áreas surgem a partir do cliente escolhido
   if(!areas.some(a=>a.id===UI.rotArea)) UI.rotArea = areas.length ? areas[0].id : '';
   const r = S.rotinas.find(x=>x.areaId===UI.rotArea);
+  UI.rotBase = UI.rotBase || {}; if(r && !UI.rotBase[r.areaId]) UI.rotBase[r.areaId] = JSON.parse(JSON.stringify(r.etapas));
+  const mud = r ? rotMudancas(r) : [];
+  const barraPeriodo = mud.length ? `<div class="card note warn" id="rot-periodo" style="margin:10px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end"><div style="flex:1;min-width:230px"><b>${mud.length} etapa${mud.length>1?'s':''} alterada${mud.length>1?'s':''}.</b><br><span class="muted">Já vale para os apontamentos futuros. Para corrigir também os já gravados, informe o período (horários reais e impactos não mudam).</span></div><label class="f">De<input type="date" id="rotDe" max="${today()}"></label><label class="f">Até<input type="date" id="rotAte" value="${today()}"></label><button class="btn p" data-act="rot-aplicar">Aplicar ao período</button><button class="btn" data-act="rot-futuro">Só daqui para frente</button></div>` : '';
   let body = '';
   const outras = areas.filter(a=>a.id!==UI.rotArea && temEtapas(a.id));
   if(!r){
@@ -2546,6 +2569,7 @@ function vRotinas(){
       <button class="btn rj-exp" data-act="rot-export" title="Baixar as etapas em CSV">Exportar</button>${mais}</div>`:''}</header>
   <div class="card rot-sel"><div class="rs-c">${clientes.length?`<label class="f">1 · Cliente<select data-act-change="rot-cli">${clientes.map(c=>`<option value="${c.id}" ${c.id===UI.rotCli?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></label>`:'<span class="muted">Cadastre primeiro o cliente em Cadastros › Clientes.</span>'}</div>
     <div class="rs-a">${areas.length?`<label class="f">2 · Área do cliente <small class="rs-n">${areas.length}</small><select data-act-change="rot-area">${areas.map(a=>`<option value="${a.id}" ${a.id===UI.rotArea?'selected':''}>${esc(a.nome)}${temEtapas(a.id)?'':' — sem rotina'}</option>`).join('')}</select></label>`:'<span class="muted">Este cliente ainda não tem áreas cadastradas.</span>'}</div></div>
+  ${barraPeriodo}
   ${body}
   <details class="card rot-ajuda" style="margin-top:12px"><summary>Como a situação Solomon é definida</summary><div class="muted" style="margin-top:8px">Cada etapa tem um <b>tipo</b> (execução, preparação, deslocamento, pessoal, paralisação) e o tipo já define a situação Solomon — o apontador não escolhe situação no app. O tempo realizado vai para a situação do tipo, exceto os minutos consumidos por <b>impactos</b>, que assumem a situação do impacto (02–12). Ex.: “Execução” → 01 (Trabalhando); com 40 min de “Aguardando liberação”, esses 40 min vão para 06 e o restante fica em 01. Em <b>Paralisação / espera</b> a situação vem do impacto lançado (o de maior duração fica com o tempo restante); sem impacto, o tempo é 12 – Ocioso.</div></details>`;
 }
@@ -4834,6 +4858,14 @@ document.addEventListener('click', e => {
       r.etapas.forEach((e,i)=>{ const bd=baseDe(e); L.push([i+1,e.nome,e.ini,e.fim,fmtHM(dur(e.ini,e.fim)),e.tipo||tipoDeBase(e.base),bd==='AUTO'?'pelo impacto (sem impacto: 12)':catLabel(bd),e.remunerado?'Sim':'Não']); });
       const csv='\ufeff'+L.map(l=>l.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(';')).join('\r\n'), u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})), el=document.createElement('a');
       el.href=u; el.download='rotina-'+slug((ar&&ar.nome)||'area')+'.csv'; document.body.appendChild(el); el.click(); el.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); toast('Rotina exportada'); break; }
+    case 'rot-futuro': { UI.rotBase[UI.rotArea] = JSON.parse(JSON.stringify(rotAtual().etapas)); toast('Mantido só para os apontamentos futuros'); render(); break; }
+    case 'rot-aplicar': { const r=rotAtual(), de=$('#rotDe').value, ate=$('#rotAte').value, mud=rotMudancas(r);
+      if(!de || !ate){ toast('Informe as datas De e Até'); break; } if(de>ate){ toast('A data inicial é depois da final'); break; }
+      const alvo = S.apontamentos.filter(a=>a.areaId===r.areaId && a.data>=de && a.data<=ate).length;
+      if(!alvo){ toast('Nenhum apontamento desta área nesse período'); break; }
+      if(!confirm('Reescrever as etapas de '+alvo+' apontamento(s) de '+fmtD(de)+' a '+fmtD(ate)+'? Os indicadores desse período serão recalculados.')) break;
+      const n = rotAplicarPeriodo(r.areaId, de, ate, mud); UI.rotBase[r.areaId] = JSON.parse(JSON.stringify(r.etapas));
+      toast(n+' apontamento(s) atualizado(s)'); render(); break; }
     case 'rot-add': { const r=rotAtual(); const last=r.etapas[r.etapas.length-1]; r.etapas.push({id:uid(),nome:'Nova etapa',ini:last?.fim||'07:00',fim:last?.fim||'07:00',tipo:'execucao',base:'01',remunerado:true}); persist('rotinas',r); render(); break; }
     case 'rot-del': { const r=rotAtual(); if(!confirm('Remover a etapa "'+r.etapas[i].nome+'"?')) break; r.etapas.splice(i,1); persist('rotinas',r); render(); break; }
     case 'rot-up': { const r=rotAtual(); if(i>0){ [r.etapas[i-1],r.etapas[i]]=[r.etapas[i],r.etapas[i-1]]; persist('rotinas',r); render(); } break; }
