@@ -516,6 +516,8 @@ async function syncNow(manual){
     // as listas são o espelho dos cadastros do painel: o que não veio na carga completa sai do aparelho
     if(completa){ STORES.filter(n=>n!=='apontamentos').forEach(n => { const vivos = new Set(r.changes.filter(c=>c.store===n && !c.deleted && c.doc).map(c=>c.id));
       S[n].filter(x=>!vivos.has(x.id) && !naFila.has(n+'|'+x.id)).forEach(x => { removeDoc(n,x.id); mudou=true; }); }); SY.espelho = 1; }
+    // rotina alterada no painel: o apontamento aberto neste aparelho passa a usar as etapas novas
+    [cur(), by('apontamentos',lsGet('kwc_apant',null))].forEach(a => { if(a && atualizaAbertoComRotina(a)){ persistAp(a); mudou=true; } });
     SY.rev = r.rev; SY.ultimo = nowHM(); saveSY();
     syncFalhas = 0; syncProx = 0; syncMotivo = '';
     syncState = SY.outbox.length ? 'pend' : 'ok';
@@ -557,6 +559,17 @@ function editarDados(){
 const rotinaDaArea = areaId => S.rotinas.find(r => r.areaId===areaId && (r.etapas||[]).length);   // rotina sem etapas conta como sem rotina
 const etapasDaRotina = rot => rot.etapas.map(e => ({ etapaId:e.id, nome:e.nome, planIni:e.ini, planFim:e.fim, tipo:e.tipo||tipoDeBase(e.base), base:e.base, remunerado:e.remunerado, realIni:'', realFim:'', impactos:[] }));
 const temLancamento = a => a.etapas.some(e => e.realIni || e.realFim || (e.impactos||[]).length || (e.atividades||[]).length);
+/* O apontamento em andamento guarda uma cópia das etapas da rotina. Quando o painel altera a rotina, a cópia acompanha:
+   sem nada lançado, as etapas são trocadas pelas da rotina; com lançamentos, só nome, horário previsto, tipo e remunerada
+   são atualizados (por id), preservando horários reais, impactos e atividades. Devolve true se algo mudou. */
+function atualizaAbertoComRotina(a){
+  const rot = a && a.status==='aberto' && rotinaDaArea(a.areaId); if(!rot) return false;
+  const antes = JSON.stringify(a.etapas);
+  if(!temLancamento(a)) a.etapas = etapasDaRotina(rot);
+  else rot.etapas.forEach(r => { const e = a.etapas.find(x => x.etapaId===r.id); if(!e) return;
+    Object.assign(e, { nome:r.nome, planIni:r.ini, planFim:r.fim, tipo:r.tipo||tipoDeBase(r.base), base:r.base, remunerado:r.remunerado }); });
+  return JSON.stringify(a.etapas)!==antes;
+}
 function salvarDados(){
   const a = by('apontamentos',UI.edit.id), F = UI.F, total = totalEquipe(), rot = rotinaDaArea(F.areaId), c = by('contratos',F.contratoId)||{};
   if(!a || !total || !F.liderId) return;
